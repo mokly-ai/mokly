@@ -3,7 +3,7 @@
 //! control characters escaped. The mock of `module_imports` gives a `'static`
 //! value, so the test leaks the loaded inputs and the source tree.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -30,6 +30,7 @@ fn module_warnings_keep_each_value_raw_and_print_its_controls_escaped() {
             ImportKind::Package,
         ),
     ])));
+    let links: &'static BTreeSet<String> = Box::leak(Box::default());
     let tree: &'static dyn SourceTree = Box::leak(Box::new(Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
@@ -46,17 +47,12 @@ fn module_warnings_keep_each_value_raw_and_print_its_controls_escaped() {
             .each_call(matching!(_))
             .answers(&|_, _| Ok(br#"{"name":"@to\tken/ui"}"#.to_vec())),
     ))));
-    let head = Unimock::new(
-        RenderGenerationMock::module_imports
-            .each_call(matching!())
-            .answers_arc(Arc::new(move |_| {
-                Some(ModuleImports {
-                    javascript: None,
-                    stylesheet_inputs: inputs,
-                    tree,
-                })
-            })),
-    );
+    let head = head(ModuleImports {
+        javascript: None,
+        stylesheet_inputs: inputs,
+        stylesheet_links: links,
+        tree,
+    });
     let repository = Unimock::new(
         RepositoryMock::working_path_statuses
             .each_call(matching!(_))
@@ -109,18 +105,14 @@ fn module_warnings_keep_each_value_raw_and_print_its_controls_escaped() {
 fn an_ignored_renderer_that_no_module_graph_holds_gets_a_warning() {
     let javascript: &'static JavaScriptGeneration = Box::leak(Box::default());
     let inputs: &'static BTreeMap<String, ImportKind> = Box::leak(Box::default());
+    let links: &'static BTreeSet<String> = Box::leak(Box::default());
     let tree: &'static dyn SourceTree = Box::leak(Box::new(Unimock::new(())));
-    let head = Unimock::new(
-        RenderGenerationMock::module_imports
-            .each_call(matching!())
-            .answers_arc(Arc::new(move |_| {
-                Some(ModuleImports {
-                    javascript: Some(javascript),
-                    stylesheet_inputs: inputs,
-                    tree,
-                })
-            })),
-    );
+    let head = head(ModuleImports {
+        javascript: Some(javascript),
+        stylesheet_inputs: inputs,
+        stylesheet_links: links,
+        tree,
+    });
     let repository = Unimock::new(
         RepositoryMock::working_path_statuses
             .each_call(matching!(_))
@@ -162,18 +154,16 @@ fn an_import_link_gets_a_warning_only_when_git_ignores_it() {
         ..JavaScriptGeneration::default()
     }));
     let inputs: &'static BTreeMap<String, ImportKind> = Box::leak(Box::default());
+    let links: &'static BTreeSet<String> = Box::leak(Box::new(
+        ["linked/a.js", "linked/skin.css"].map(str::to_owned).into(),
+    ));
     let tree: &'static dyn SourceTree = Box::leak(Box::new(Unimock::new(())));
-    let head = Unimock::new(
-        RenderGenerationMock::module_imports
-            .each_call(matching!())
-            .answers_arc(Arc::new(move |_| {
-                Some(ModuleImports {
-                    javascript: Some(javascript),
-                    stylesheet_inputs: inputs,
-                    tree,
-                })
-            })),
-    );
+    let head = head(ModuleImports {
+        javascript: Some(javascript),
+        stylesheet_inputs: inputs,
+        stylesheet_links: links,
+        tree,
+    });
     let repository = Unimock::new(
         RepositoryMock::working_path_statuses
             .each_call(matching!(_))
@@ -196,7 +186,10 @@ fn an_import_link_gets_a_warning_only_when_git_ignores_it() {
 
     assert_eq!(
         texts,
-        ["module linked/a.js is ignored by Git, so a later base cannot load it"]
+        [
+            "module linked/a.js is ignored by Git, so a later base cannot load it",
+            "module linked/skin.css is ignored by Git, so a later base cannot load it",
+        ]
     );
 }
 
@@ -211,6 +204,7 @@ fn two_spellings_of_one_file_give_one_warning() {
         .map(|(path, kind)| (path.to_owned(), kind))
         .into(),
     ));
+    let links: &'static BTreeSet<String> = Box::leak(Box::default());
     let tree: &'static dyn SourceTree = Box::leak(Box::new(Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
@@ -225,17 +219,12 @@ fn two_spellings_of_one_file_give_one_warning() {
             .each_call(matching!(_))
             .answers(&|_, _| Ok(br#"{"name":"@token/ui"}"#.to_vec())),
     ))));
-    let head = Unimock::new(
-        RenderGenerationMock::module_imports
-            .each_call(matching!())
-            .answers_arc(Arc::new(move |_| {
-                Some(ModuleImports {
-                    javascript: None,
-                    stylesheet_inputs: inputs,
-                    tree,
-                })
-            })),
-    );
+    let head = head(ModuleImports {
+        javascript: None,
+        stylesheet_inputs: inputs,
+        stylesheet_links: links,
+        tree,
+    });
     let repository = Unimock::new(
         RepositoryMock::working_path_statuses
             .each_call(matching!(_))
@@ -272,6 +261,14 @@ fn two_spellings_of_one_file_give_one_warning() {
             "module generated/Te\u{301}/a.css is ignored by Git, so a later base cannot load it",
         ]
     );
+}
+
+fn head(imports: ModuleImports<'static>) -> Unimock {
+    Unimock::new(
+        RenderGenerationMock::module_imports
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| Some(ModuleImports { ..imports }))),
+    )
 }
 
 fn classified(path: &RepoPath) -> ClassifiedPath {

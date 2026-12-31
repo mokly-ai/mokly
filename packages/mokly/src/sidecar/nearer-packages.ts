@@ -12,7 +12,7 @@ import { namedPackage } from "./specifier.js";
 
 /**
  * Record where a nearer copy of a package can win the next lookup of `target`
- * from `directory`: its `package.json` in each `node_modules` folder up to the
+ * from `directories`, in order: its `package.json` in each `node_modules` folder up to the
  * folder that supplied `chosen`. A package can name an entry outside its folder.
  * Then no folder shows where the search stopped, so each folder counts. When no
  * folder has the package, something else than the package search supplied the
@@ -21,7 +21,7 @@ import { namedPackage } from "./specifier.js";
 export function recordNearerPackages(
   paths: ModulePaths,
   target: string,
-  directory: string,
+  directories: readonly string[],
   chosen: string | undefined,
   unplaced = false,
 ): void {
@@ -30,7 +30,7 @@ export function recordNearerPackages(
   const vacancies: string[] = [];
   const manifests: string[] = [];
   let searched = unplaced;
-  for (const folder of packageDirectories(paths, name, directory)) {
+  for (const folder of packageDirectories(paths, name, ...directories)) {
     const place = lookupPlace(paths, folder);
     if (!place) continue;
     if (place.missing) {
@@ -64,7 +64,7 @@ export async function recordBundlePackages(
       recordNearerPackages(
         paths,
         request.name,
-        request.directory,
+        [request.directory],
         selection.file,
       );
   }

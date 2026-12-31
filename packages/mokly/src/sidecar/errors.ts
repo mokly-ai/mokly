@@ -2,6 +2,8 @@ import type { PostcssFailure } from "../generated/sidecar/PostcssFailure.js";
 import type { RemoteCode } from "../generated/sidecar/RemoteCode.js";
 import type { RemoteError } from "../generated/sidecar/RemoteError.js";
 
+import { thrownText } from "./diagnostic-text.js";
+
 export class SidecarError extends Error {
   /** The files whose change can repair the failure. */
   lookups?: RemoteError["lookups"];
@@ -20,7 +22,7 @@ export class SidecarError extends Error {
 }
 
 export function detail(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return thrownText(error, (error) => error instanceof Error);
 }
 
 export function protocol(message: string): never {

@@ -246,6 +246,9 @@ function* graphLinks({ open, compile }: CompiledViteGraph): Generator<string> {
       )
         for (const link of links) yield paths.name(link);
   }
+  // A stylesheet that a module imports for its text keeps the links of its own imports.
+  for (const [link, file] of paths.lookups.links)
+    if (files.has(file)) yield paths.name(link);
 }
 
 function imported({ imports, valueImports = [] }: Module, file: string) {

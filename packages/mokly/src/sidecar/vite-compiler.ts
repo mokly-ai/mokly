@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import type { build } from "esbuild";
 
 import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
@@ -8,7 +10,8 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
-import type { ModulePaths } from "./module-paths.js";
+import { storybookFileLinks } from "./storybook-file-links.js";
+import { storybookFolders } from "./storybook-folders.js";
 import { storybookLinks } from "./storybook-links.js";
 import type { StorybookLinks } from "./storybook-links.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
@@ -24,6 +27,7 @@ import {
 import { viteLookups } from "./vite-failed-lookups.js";
 import { compileViteGraph } from "./vite-graph-compile.js";
 import { viteImportLinks } from "./vite-import-links.js";
+import { ViteInstallState } from "./vite-install-state.js";
 import { verifyOwnerAliasManifests } from "./vite-owner-aliases.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
 import type { ViteInputs } from "./vite-plugin.js";
@@ -103,6 +107,7 @@ export class ViteCompiler {
   ): Promise<Bundled> {
     const paths = await viteModulePaths(params);
     params = { ...params, sourceRoot: paths.sourceRoot };
+    const install = new ViteInstallState(paths);
     const writes = await this.contexts.startWrites(paths, expectedWrites);
     let version: string | undefined;
     const started: ViteInputs[] = [];
@@ -120,6 +125,7 @@ export class ViteCompiler {
           graphs.map(({ setup, entry }) => ({ setup, entry: entry.contents })),
           reactSetup(params, setups),
           started,
+          install,
         );
         const main = new Map(
           [...opened.values()].flatMap(({ setup }) => [...setup.main]),
@@ -153,6 +159,18 @@ export class ViteCompiler {
           probes,
           links,
         );
+        const mains = [...main].map(([file, read]) => [
+          path.dirname(file),
+          read,
+        ]);
+        importLinks.push(
+          ...storybookFileLinks(
+            paths,
+            compiled.storybookPreviews,
+            Object.fromEntries(mains),
+            storybookFolders(params),
+          ),
+        );
         if (importLinks.length) compiled.importLinks = importLinks;
         const generation = restore(params, compiled, modules);
         const readStates: Record<string, string> = {};
@@ -167,11 +185,13 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
-      const evidence = await this.failed(started, params, paths, writes);
+      const evidence = await this.failed(started, params, install, writes);
       throw Object.assign(
         viteFailure(error, paths, undefined, version),
         evidence,
       );
+    } finally {
+      await install.settle();
     }
   }
 
@@ -181,6 +201,7 @@ export class ViteCompiler {
   ): Promise<ViteCssResult> {
     const paths = await viteModulePaths(request.setup);
     const params = { ...request.setup, sourceRoot: paths.sourceRoot };
+    const install = new ViteInstallState(paths);
     const writes = await this.contexts.startWrites(
       paths,
       request.expectedWrites,
@@ -203,6 +224,7 @@ export class ViteCompiler {
           requested.map((setup) => ({ setup })),
           undefined,
           started,
+          install,
         );
         const { setup, input } = opened.get(graphSetup.key)!;
         const { css } = this.contexts.context(graphSetup);
@@ -242,13 +264,15 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
-      const evidence = await this.failed(started, params, paths, writes);
+      const evidence = await this.failed(started, params, install, writes);
       throw Object.assign(
         error instanceof ViteSetupError
           ? error
           : viteStylesheetFailure(error, paths, request.stylesheet),
         evidence,
       );
+    } finally {
+      await install.settle();
     }
   }
 
@@ -256,10 +280,15 @@ export class ViteCompiler {
   private async failed(
     started: readonly ViteInputs[],
     params: BundleParams,
-    paths: ModulePaths,
+    install: ViteInstallState,
     writes: RequestWrites | undefined,
   ) {
-    const lookups = await viteLookups(started, params, paths);
+    const lookups = await viteLookups(
+      started,
+      params,
+      install.paths,
+      install.files,
+    );
     const changedLayouts = await this.contexts.settleFailure(writes);
     await this.dispose();
     return { lookups, changedLayouts };

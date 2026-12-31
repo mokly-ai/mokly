@@ -27,6 +27,8 @@ pub struct Stylesheet {
     pub dependencies: BTreeMap<String, Option<String>>,
     /// Importers of stylesheet inputs that the transform did not report.
     pub imported_by: BTreeMap<String, String>,
+    /// Paths through a link by which its imports reached a dependency.
+    pub import_links: Vec<String>,
     /// Vite setup files and resolution candidates, separate from the closure.
     pub metadata: BTreeMap<String, Option<String>>,
 }
@@ -124,6 +126,8 @@ pub fn bundle(
                     .insert(dependency.clone(), origin.clone());
             }
         }
+        let links = source.import_links.iter().cloned();
+        prepared.result.import_links.extend(links);
         for (path, digest) in source.dependencies.iter().chain(&source.metadata) {
             prepared.result.resolution_files.insert(path.clone());
             if let Some(digest) = digest {

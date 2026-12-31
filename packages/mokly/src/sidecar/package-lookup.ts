@@ -38,12 +38,14 @@ export function nearestPackage(
 export function* packageDirectories(
   paths: ModulePaths,
   name: string,
-  directory: string,
+  ...directories: readonly string[]
 ): Generator<string> {
   const identifier = packageName(name);
   const roots = new Set([
-    ...ancestorNodeModules(directory),
-    ...ancestorNodeModules(importerDirectory(paths, name, directory)),
+    ...directories.flatMap((directory) => [
+      ...ancestorNodeModules(directory),
+      ...ancestorNodeModules(importerDirectory(paths, name, directory)),
+    ]),
     ...resolutionOptions(paths.sourceRoot, paths.settings).nodePaths,
   ]);
   for (const root of roots) yield path.join(root, identifier);

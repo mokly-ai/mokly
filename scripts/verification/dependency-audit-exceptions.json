@@ -99,6 +99,146 @@
   },
   {
     "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config-plugins",
+      "node_modules/@expo/config-plugins/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/config-plugins in Expo 56 uses glob 13 to find native Android and iOS project files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config",
+      "node_modules/@expo/config/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/config in Expo 56 uses glob 13 to detect native Xcode and Gradle projects. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/fingerprint",
+      "node_modules/@expo/fingerprint/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/fingerprint in Expo 56 uses glob 13 to find .gitignore files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/metro-config",
+      "node_modules/@expo/metro-config/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/metro-config in Expo 56 uses glob 13 to find workspace package.json files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/expo/node_modules/@expo/cli",
+      "node_modules/expo/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "Expo CLI 56 uses glob 13 to find project, template, and native build files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-w4g8-mp59-hhc3",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config-plugins",
+      "node_modules/@expo/config-plugins/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/config-plugins in Expo 56 uses glob 13 to find native Android and iOS project files. The defect returns ignored files only when the ignore option is a custom object with childrenIgnored(). It passes only text patterns, so ignored files stay out of the results and the only effect is an extra directory read. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.14.",
+    "tracking": "https://github.com/advisories/GHSA-w4g8-mp59-hhc3"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-w4g8-mp59-hhc3",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config",
+      "node_modules/@expo/config/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/config in Expo 56 uses glob 13 to detect native Xcode and Gradle projects. The defect returns ignored files only when the ignore option is a custom object with childrenIgnored(). It sets no ignore option, so the defect has no effect. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.14.",
+    "tracking": "https://github.com/advisories/GHSA-w4g8-mp59-hhc3"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-w4g8-mp59-hhc3",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/fingerprint",
+      "node_modules/@expo/fingerprint/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/fingerprint in Expo 56 uses glob 13 to find .gitignore files. The defect returns ignored files only when the ignore option is a custom object with childrenIgnored(). It passes only the text pattern node_modules, so ignored files stay out of the results and the only effect is an extra directory read. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.14.",
+    "tracking": "https://github.com/advisories/GHSA-w4g8-mp59-hhc3"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-w4g8-mp59-hhc3",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/metro-config",
+      "node_modules/@expo/metro-config/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/metro-config in Expo 56 uses glob 13 to find workspace package.json files. The defect returns ignored files only when the ignore option is a custom object with childrenIgnored(). It passes only a text pattern, so ignored files stay out of the results and the only effect is an extra directory read. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.14.",
+    "tracking": "https://github.com/advisories/GHSA-w4g8-mp59-hhc3"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-w4g8-mp59-hhc3",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/expo/node_modules/@expo/cli",
+      "node_modules/expo/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "Expo CLI 56 uses glob 13 to find project, route, template, and native build files. The defect returns ignored files only when the ignore option is a custom object with childrenIgnored(). It passes only text patterns, so ignored files stay out of the results and the only effect is an extra directory read. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.14.",
+    "tracking": "https://github.com/advisories/GHSA-w4g8-mp59-hhc3"
+  },
+  {
+    "kind": "private-app",
     "advisory": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "path": [

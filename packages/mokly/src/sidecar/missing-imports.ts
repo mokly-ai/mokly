@@ -89,13 +89,27 @@ export class MissingImports {
   /** Record each file that can give the absolute path `base` a target. */
   recordPath(base: string, lookup: PathLookup): void {
     if (!this.accepts([base, lookup])) return;
-    this.keep(this.module(base, lookup));
-    if (lookup.prefix)
-      this.keep(
-        this.module(
-          path.join(path.dirname(base), lookup.prefix + path.basename(base)),
-          lookup,
-        ),
+    for (const written of spellings(base, lookup))
+      this.keep(this.module(written, lookup));
+  }
+
+  /**
+   * Each file of the package copy at `pkg` that can supply the import `name`,
+   * without a record. An `exports` field allows only its own targets.
+   */
+  copyPlaces(pkg: string, name: string, lookup: PathLookup): string[] {
+    const subpath = "." + name.slice(packageName(name).length);
+    const manifest = this.manifest(pkg);
+    if (!manifest?.values("exports").length)
+      return spellings(path.join(pkg, subpath), lookup).flatMap((written) => [
+        ...this.module(written, lookup),
+      ]);
+    return manifest
+      .values("exports")
+      .flatMap((value) =>
+        [...packageMapTargets(value, subpath, undefined, 0, true)]
+          .filter(({ target }) => target.startsWith("./"))
+          .map(({ target }) => packageTarget(pkg, target)),
       );
   }
 
@@ -207,4 +221,11 @@ export class MissingImports {
       true,
     );
   }
+}
+
+/** A path, and the path with the prefix that a Sass import can omit. */
+function spellings(base: string, { prefix }: PathLookup): string[] {
+  return prefix
+    ? [base, path.join(path.dirname(base), prefix + path.basename(base))]
+    : [base];
 }

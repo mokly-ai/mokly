@@ -17,6 +17,9 @@ use crate::serve_watch_state::State;
 pub(super) enum Way {
     /// The platform names the move of a folder at a watch root or above it.
     Named,
+    /// Another folder took the place of a folder that a failed plugin reported, or of one above
+    /// it, before Serve watched that place.
+    Unwatched,
     /// A later change of a folder hides its move.
     Hidden,
     /// A watch rule matches the change only behind a link.

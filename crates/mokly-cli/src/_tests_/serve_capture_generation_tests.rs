@@ -213,6 +213,7 @@ impl StylesheetWorker for Threads {
             inputs: Default::default(),
             imported_by: Default::default(),
             repository_aliases: Default::default(),
+            import_links: Default::default(),
             delivered: Default::default(),
             dependency_digests: Default::default(),
             plugin_inputs: Default::default(),

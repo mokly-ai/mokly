@@ -11,6 +11,7 @@ import {
   initializeReadEvidenceGeneration,
   loadedModulePaths,
   observeBytes,
+  observeRange,
   preloadedObserver,
   readEvidence,
 } from "../packages/mokly/src/sidecar/postcss-evidence.js";
@@ -72,6 +73,23 @@ test("PostCSS hashing scales with observed reads and storage retains only distin
     context.mock.restoreAll();
     syncBuiltinESMExports();
   }
+});
+
+test("the last version of a file in the evidence is the last one that a plugin read", () => {
+  const file = path.resolve("/inputs/restored.txt");
+  for (const text of ["old", "new", "old"]) {
+    observeBytes(file, Buffer.from(text));
+    observeRange(file, 0, Buffer.from(text), 3);
+  }
+  const hash = (text: string) =>
+    crypto.createHash("sha256").update(text).digest("hex");
+  const reads = readEvidence([]).reads.filter((read) => read.path === file);
+  for (const kind of ["whole-file", "byte-range"])
+    assert.deepEqual(
+      reads.filter((read) => read.kind === kind).map((read) => read.digest),
+      [hash("new"), hash("old")],
+      kind,
+    );
 });
 
 test("PostCSS read evidence stays bounded to one simulated generation", (context) => {
