@@ -60,7 +60,8 @@ a step names the variant.
 
 ## How a flow behaves
 
-The flow opens on the canvas as one row of step frames, in step order. Each
+The flow opens on the canvas as one row of its steps, in step order. Each
+step shows the viewports and color schemes that the reader turns on. Each
 frame shows the document that its screen already publishes; the flow writes no
 document of its own. A link whose destination is a use case opens the flow.
 When a screen changes, Changes carries that through to the flows it appears

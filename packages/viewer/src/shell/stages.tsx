@@ -6,7 +6,6 @@
 
 import { CanvasReadingStage } from "./canvas_reading.js";
 import { CanvasUseCaseStage } from "./canvas_use_case.js";
-import type { UseCaseFramesChoice } from "./canvas_use_case_frames.js";
 import {
   CanvasWorkspaceStage,
   type WorkspaceCanvas,
@@ -14,6 +13,7 @@ import {
 import type { Catalogue } from "./catalogue.js";
 import { useRouteDelivery } from "./data_context.js";
 import { useEntryOwner } from "./entry_owner.js";
+import type { FramesChoice } from "./frames_filter.js";
 import { RetryContent, useRetryFocus } from "./retry_focus.js";
 import { routedEntries } from "./selection.js";
 import { StageDelivery } from "./stage_delivery.js";
@@ -26,8 +26,8 @@ export function TargetStage(props: {
   catalogue: Catalogue;
   fragment?: string;
   target: RouteTarget;
-  /** The viewport and the scheme that a use case's step frames show. */
-  useCaseChoice?: UseCaseFramesChoice | undefined;
+  /** The viewports and the schemes that a use case's step frames show. */
+  useCaseChoice?: FramesChoice | undefined;
   /** The step frame that the compact layout shows of a use case. */
   useCaseStep?: string | undefined;
 }) {

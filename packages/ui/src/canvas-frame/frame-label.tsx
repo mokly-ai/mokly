@@ -7,7 +7,8 @@
  * of Side by side leads the name with its version's tag: `Before` in the
  * dark tag, or `Current` in the signal tag. The name of a frame that a press
  * selects, such as a variant set's frame, is a button, pressed while the
- * frame holds the selection.
+ * frame holds the selection. A frame under a step's head names its step for
+ * assistive technology only, because the head shows it.
  */
 
 import type { Ref } from "react";
@@ -46,16 +47,16 @@ const GLYPHS: Readonly<Record<CanvasFrameKind, CanvasIconName>> = {
 };
 
 /** The frame's name, as text, as the link that it is, or as a button. */
-function FrameName({
+export function FrameName({
   label,
   link,
   onSelect,
-  selected,
+  selected = false,
 }: {
   label: string;
   link: CanvasFrameLink | undefined;
-  onSelect: (() => void) | undefined;
-  selected: boolean;
+  onSelect?: (() => void) | undefined;
+  selected?: boolean;
 }) {
   const name = <span className="mbk-canvas-frame-name mbk-reset">{label}</span>;
   if (onSelect !== undefined)
@@ -82,6 +83,18 @@ function FrameName({
   );
 }
 
+/** A step's number in its dark tag, which reads as `Step 1`. */
+export function StepTag({ step }: { step: number }) {
+  return (
+    <>
+      <span className="mbk-canvas-frame-step mbk-reset">
+        <span className="mbk-canvas-frame-step-word mbk-reset">Step </span>
+        {step}
+      </span>{" "}
+    </>
+  );
+}
+
 export function FrameLabel({
   kind,
   label,
@@ -93,6 +106,7 @@ export function FrameLabel({
   side,
   size,
   step,
+  under,
 }: {
   kind: CanvasFrameKind;
   label: string;
@@ -108,6 +122,8 @@ export function FrameLabel({
   /** The size tag, such as `1280 × 800`; none for a reading frame. */
   size: string | undefined;
   step: number | undefined;
+  /** What the frame stands under, such as `Step 1 Welcome`. */
+  under: string | undefined;
 }) {
   // The spaces keep the parts apart in the caption's text; the flex layout
   // spaces them on screen.
@@ -122,16 +138,12 @@ export function FrameLabel({
             </span>{" "}
           </>
         )}
-        {step === undefined ? null : (
-          <>
-            <span className="mbk-canvas-frame-step mbk-reset">
-              <span className="mbk-canvas-frame-step-word mbk-reset">
-                Step{" "}
-              </span>
-              {step}
-            </span>{" "}
-          </>
+        {under === undefined ? null : (
+          <span className="mbk-canvas-frame-step-word mbk-reset">
+            {under},{" "}
+          </span>
         )}
+        {step === undefined ? null : <StepTag step={step} />}
         <FrameName
           label={label}
           link={link}

@@ -8,15 +8,13 @@
  * both schemes shown at a full page load. In the compact layout the
  * selection's viewport names the picked frame, so the picker lists the frames
  * of both viewports. A variant set reads its scheme toggles. A use case keeps
- * a choice of its own, one viewport and one scheme. An axis always keeps one
- * of its toggles on.
+ * a choice of its own. An axis always keeps one of its toggles on.
  */
 
 import type { ColorScheme, Viewport } from "@mokly/model";
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
 
 import type { CanvasShown } from "./canvas_frames.js";
-import type { UseCaseFramesChoice } from "./canvas_use_case_frames.js";
 import type { ShellState } from "./store_state.js";
 
 /** The toggles of the Frames filter: its shown viewports and schemes. */
@@ -201,14 +199,4 @@ export function hidesChangedView(
       ? view.viewport === name
       : view.colorScheme === name,
   );
-}
-
-/** A use case's choice after one of its radio buttons is chosen. */
-export function chosenUseCase(
-  choice: UseCaseFramesChoice,
-  name: FramesToggleName,
-): UseCaseFramesChoice {
-  return name === "desktop" || name === "mobile"
-    ? { ...choice, viewport: name }
-    : { ...choice, scheme: name };
 }

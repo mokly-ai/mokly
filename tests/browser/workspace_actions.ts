@@ -78,8 +78,7 @@ export async function chooseViewport(
 
 /**
  * Turn toggles of the Frames filter on or off: the ones to turn on first,
- * because an axis keeps one of its toggles on. A use case's filter is radio
- * pairs, so only the toggles to turn on act there.
+ * because an axis keeps one of its toggles on.
  */
 export async function setFrames(
   scope: Page | Locator,
@@ -91,12 +90,7 @@ export async function setFrames(
   for (const [name, on] of entries)
     if (on && !(await toggle(name).isChecked())) await toggle(name).check();
   for (const [name, on] of entries)
-    if (
-      !on &&
-      (await toggle(name).getAttribute("type")) === "checkbox" &&
-      (await toggle(name).isChecked())
-    )
-      await toggle(name).uncheck();
+    if (!on && (await toggle(name).isChecked())) await toggle(name).uncheck();
 }
 
 /**

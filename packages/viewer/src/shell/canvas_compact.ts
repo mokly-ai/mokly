@@ -23,7 +23,10 @@ function screenFrame(frame: CanvasFramePlan): boolean {
   return frame.kind === "desktop" || frame.kind === "mobile";
 }
 
-function screenRank(frame: CanvasFramePlan): number {
+/** A view's place in the picker's order. */
+export function screenRank(
+  frame: Pick<CanvasFramePlan, "scheme" | "viewport">,
+): number {
   return (
     VIEWPORT_ORDER.indexOf(frame.viewport) * SCHEME_ORDER.length +
     SCHEME_ORDER.indexOf(frame.scheme)

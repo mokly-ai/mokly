@@ -238,9 +238,9 @@ test("an embedded root with dark previews draws the preview scheme control of a 
     component.views = withDarkViews(component.views);
   }
   // A use case and a document each show one preview scheme: the use case's
-  // Frames filter chooses it, and the document's Dark preview button.
+  // Frames filter shows it, and the document's Dark preview button.
   for (const [screenPath, control, count] of [
-    ["tour", /data-frames-toggle="(?:light|dark)"[^>]*type="radio"/gu, 2],
+    ["tour", /data-frames-toggle="(?:light|dark)"[^>]*type="checkbox"/gu, 2],
     ["product", /aria-label="Dark preview"[^>]*data-workspace-scheme=""/gu, 1],
   ] as const) {
     const html = heldEmbeddedMarkup({ index, selection: { screenPath } });

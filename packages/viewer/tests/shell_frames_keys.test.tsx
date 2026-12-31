@@ -5,12 +5,11 @@ import { getByRole } from "@testing-library/react";
 import { useLayoutEffect, useState } from "react";
 
 import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
-import type { FramesToggleName } from "@mokly/ui/frames-filter";
 
-import type { UseCaseFramesChoice } from "../src/shell/canvas_use_case_frames.js";
-import { chosenUseCase, framesChoice } from "../src/shell/frames_filter.js";
-import { InspectFrames, UseCaseFrames } from "../src/shell/inspect_frames.js";
+import { framesChoice } from "../src/shell/frames_filter.js";
+import { InspectFrames } from "../src/shell/inspect_frames.js";
 import { useShownCanvas } from "../src/shell/root_context.js";
+import { useUseCaseChoice } from "../src/shell/use_case_choice.js";
 
 import {
   commandStore,
@@ -137,62 +136,40 @@ test("h toggles Highlight components only while Browse shows an enabled switch",
   assert.equal(checked("Highlight components", "switch"), false);
 });
 
-function CaseFrames({
-  available = false,
-  browse = true,
-  hasDark,
-}: {
-  available?: boolean;
-  browse?: boolean;
-  hasDark: boolean;
-}) {
-  const [highlight, setHighlight] = useState(false);
-  const [choice, setChoice] = useState<UseCaseFramesChoice>({
-    scheme: "light",
-    viewport: "desktop",
-  });
-  const choose = (name: FramesToggleName) =>
-    setChoice(chosenUseCase(choice, name));
+function StepFrames() {
+  const [choice, choose] = useUseCaseChoice("tour", true);
   return (
     <>
       <ShownSection />
-      <UseCaseFrames
-        browse={browse}
-        choice={choice}
-        count={2}
-        hasDark={hasDark}
-        highlight={{
-          state: { active: highlight, available },
-          onHighlight: () => setHighlight(!highlight),
+      <InspectFrames
+        highlight={{}}
+        model={{
+          changed: [],
+          choice,
+          count: 2,
+          hasDark: true,
+          viewports: true,
         }}
-        onChoose={choose}
+        onToggle={choose}
       />
     </>
   );
 }
 
-test("a use case chooses one viewport and alternates its two offered schemes", (t) => {
+test("a use case turns each view on beside the others, and l cycles its three scheme states", (t) => {
   const show = commandView(t);
-  show(<CaseFrames hasDark={false} />);
-  assert.equal(press("l"), false);
-  show(<CaseFrames hasDark />);
+  show(<StepFrames />);
+  const shown = () =>
+    [/Mobile/u, /Desktop/u, "Light", "Dark"].map((name) => checked(name));
+  assert.deepEqual(shown(), [false, true, true, false]);
   assert.equal(press("m"), true);
-  assert.equal(checked("Mobile", "radio"), true);
-  assert.equal(press("d"), true);
-  assert.equal(checked("Desktop", "radio"), true);
-  assert.equal(press("l"), true);
-  assert.equal(checked("Dark", "radio"), true);
-  assert.equal(press("l"), true);
-  assert.equal(checked("Light", "radio"), true);
-});
-
-test("h toggles a use case's Highlight components only while Browse shows an enabled switch", (t) => {
-  const show = commandView(t);
-  show(<CaseFrames hasDark />);
-  assert.equal(press("h"), false);
-  show(<CaseFrames available browse={false} hasDark />);
-  assert.equal(press("h"), false);
-  show(<CaseFrames available hasDark />);
-  assert.equal(press("h"), true);
-  assert.equal(checked("Highlight components", "switch"), true);
+  assert.deepEqual(shown(), [true, true, true, false]);
+  for (const schemes of [
+    [false, true],
+    [true, true],
+    [true, false],
+  ]) {
+    assert.equal(press("l"), true);
+    assert.deepEqual(shown(), [true, true, ...schemes]);
+  }
 });
