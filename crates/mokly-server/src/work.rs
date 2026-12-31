@@ -19,10 +19,13 @@ use crate::background_dispatch::Dispatch;
 use crate::diagnostics::Diagnostics;
 use crate::error::Result;
 use crate::foreground::Foreground;
+use crate::live_files::LiveFile;
 use crate::preview::{PreparedPreview, PreviewStore};
 use crate::priority::Priority;
+use crate::publication::Publications;
 use crate::render_request::Rejection;
 use crate::revision::RenderLease;
+use crate::snapshot::Snapshot;
 use crate::work_active::ActiveJobs;
 use crate::work_page::Page;
 
@@ -72,6 +75,23 @@ pub trait Work: Send + Sync {
     /// caller prints nothing more.
     async fn generated(&self, documents: Arc<dyn Documents>, route: String)
     -> Result<Option<File>>;
+    /// Render a declared document for the isolated frame origin.
+    async fn generated_on_live_port(
+        &self,
+        _documents: Arc<dyn Documents>,
+        _route: String,
+    ) -> Result<Option<File>> {
+        Ok(None)
+    }
+    /// Read a browser module or table, compiling an admitted part if needed.
+    async fn browser_file(
+        &self,
+        _snapshot: Arc<Snapshot>,
+        _publications: Arc<dyn Publications>,
+        _name: String,
+    ) -> Result<Option<Arc<LiveFile>>> {
+        Ok(None)
+    }
     /// Render a stylesheet and prepare its validator on the native worker.
     async fn stylesheet(
         &self,
@@ -169,6 +189,39 @@ impl Work for Workers {
     ) -> Result<Option<File>> {
         self.file_delivery(move || documents.generated(&route))
             .await
+    }
+    async fn generated_on_live_port(
+        &self,
+        documents: Arc<dyn Documents>,
+        route: String,
+    ) -> Result<Option<File>> {
+        self.file_delivery(move || documents.generated_on_live_port(&route))
+            .await
+    }
+    async fn browser_file(
+        &self,
+        snapshot: Arc<Snapshot>,
+        publications: Arc<dyn Publications>,
+        name: String,
+    ) -> Result<Option<Arc<LiveFile>>> {
+        let Some(live) = snapshot.documents.live_views().cloned() else {
+            return Ok(None);
+        };
+        let Some((number, part)) = live.part(&name) else {
+            return Ok(live.file(&name));
+        };
+        let gate = part.admission.clone().lock_owned().await;
+        if !part.pending() {
+            return Ok(live.file(&name));
+        }
+        self.file_delivery(move || {
+            let _gate = gate;
+            if live.compile(number, &part) {
+                publications.live_availability(&snapshot)?;
+            }
+            Ok(live.file(&name))
+        })
+        .await
     }
     async fn stylesheet(
         &self,

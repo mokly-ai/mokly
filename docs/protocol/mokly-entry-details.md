@@ -1,6 +1,6 @@
 # Entry Details
 
-Status: No receiver checks the placement of the usage lists yet, until the receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud. The `relatedComponents` of a component can still name a changed component that it renders only inside another entry's view, until the enclosing component rows item (`plans/follow-ups/enclosing-component-rows-borrow-other-uses.md`) settles which uses the list counts. The `live` marker in Serve waits for Milestone 7 of the live screens plan (`plans/live-screens.md#milestone-7-serve`).
+Status: No receiver checks the placement of the usage lists yet, until the receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud. The `relatedComponents` of a component can still name a changed component that it renders only inside another entry's view, until the enclosing component rows item (`plans/follow-ups/enclosing-component-rows-borrow-other-uses.md`) settles which uses the list counts.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the detail files that the
@@ -109,10 +109,10 @@ because it adds a request and a second source.
 
 A view of a current screen or component carries `live: true` exactly when it
 is a [live view](./mokly-live-screens.md#which-views-run-live). Serve writes the
-marker for each view of a live entry before it compiles the part, and a
-historical file never carries it. The marker is an additive optional field, so
-it keeps the detail version. A reader accepts it on any view of a current
-entry.
+marker for each eligible view before it compiles the part. Serve removes the
+marker when the saved render or the browser compile rules out live delivery.
+A historical file never carries it. The marker is an additive optional field,
+so it keeps the detail version. A reader accepts it on any view of a current entry.
 
 ## Usage Lists
 

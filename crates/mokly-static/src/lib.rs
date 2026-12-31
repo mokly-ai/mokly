@@ -30,9 +30,10 @@ mod detail_files;
 pub mod frame_probe;
 mod identity;
 pub mod live_build;
+pub mod live_compile;
 pub mod live_document;
 pub mod live_links;
-mod live_warnings;
+pub mod live_warnings;
 
 pub mod fingerprint;
 mod fingerprint_evidence;

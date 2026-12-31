@@ -24,8 +24,8 @@ use crate::rebuilds::{MemoryRebuilds, Rebuilds};
 use crate::snapshot::Snapshot;
 use crate::work::Work;
 use crate::{
-    asset_response, build_state, comparison_routes, generated_routes, live, preview_route,
-    response, security,
+    asset_response, build_state, comparison_routes, generated_routes, live, live_routes,
+    preview_route, response, security,
 };
 
 /// Application services are independent of socket and signal ownership.
@@ -174,28 +174,42 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
         return response::bytes(StatusCode::OK, &file.content_type, file.bytes.clone());
     }
     if let Some(route) = path.strip_prefix(&generated("")) {
-        return generated_routes::route(app, snapshot, route, request.headers()).await;
+        if app.host_origin.is_some()
+            && let Some(file) = live_routes::browser_name(route)
+        {
+            return live_routes::browser_file(app, snapshot.clone(), file, request.headers()).await;
+        }
+        return generated_routes::route(app, snapshot, route, request.headers(), false).await;
     }
     if let Some(path) = path.strip_prefix("static/") {
-        let head = RequestHead {
-            method: request.method().clone(),
-            headers: request.headers().clone(),
-        };
-        return match app
-            .work
-            .authored(snapshot.documents.clone(), path.into(), head)
-            .await
-        {
-            Ok(Some(answer)) => asset_response::authored(answer, request.headers()),
-            Ok(None) => response::missing(),
-            Err(_) => response::error(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "render-failed",
-                "The asset could not be rendered. Try again.",
-            ),
-        };
+        return authored(app, snapshot, path, request).await;
     }
     response::missing()
+}
+
+pub(crate) async fn authored(
+    app: &Application,
+    snapshot: &Snapshot,
+    path: &str,
+    request: Request,
+) -> Response {
+    let head = RequestHead {
+        method: request.method().clone(),
+        headers: request.headers().clone(),
+    };
+    match app
+        .work
+        .authored(snapshot.documents.clone(), path.into(), head)
+        .await
+    {
+        Ok(Some(answer)) => asset_response::authored(answer, request.headers()),
+        Ok(None) => response::missing(),
+        Err(_) => response::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "render-failed",
+            "The asset could not be rendered. Try again.",
+        ),
+    }
 }
 
 fn shell(path: &str, snapshot: &Snapshot) -> Option<StatusCode> {

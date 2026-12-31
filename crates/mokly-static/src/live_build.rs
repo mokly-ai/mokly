@@ -9,19 +9,15 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_model::fixed;
-use mokly_model::message_text::MessageText;
 use mokly_sidecar::live_bundle::{BundleLiveParams, LivePartResult};
-use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::SidecarPool;
-use mokly_sidecar::wire::MethodResult;
 
 use crate::error::{Error, InternalError, Result};
+use crate::live_compile::{Outcomes, compile};
 use crate::live_document::{self, LiveDefinition, LiveMap, file_path};
 use crate::live_links::LinkTableKind;
 use crate::live_warnings::{self, Reason};
 use crate::stage_writer::StageWriter;
-
-type Outcomes = std::result::Result<BTreeMap<u32, LivePartResult>, MessageText>;
 
 /// The outcome of a single head compile, shared by the view pass and final assembly.
 pub struct LiveBuild {
@@ -205,80 +201,10 @@ impl LiveBuild {
             let Some(definition) = LiveDefinition::resolve(entry, &catalogue.javascript) else {
                 continue;
             };
-            let handle = definition.handle;
-            let reason = match outcomes {
-                Err(error) => Reason::RequestFailed(error),
-                Ok(parts) => match parts.get(&part) {
-                    Some(LivePartResult::Compiled {
-                        unavailable,
-                        modules,
-                        ..
-                    }) => {
-                        if let Some(diagnostic) = unavailable.get(handle) {
-                            Reason::NodeBuiltin(diagnostic)
-                        } else if !modules.contains_key(handle) {
-                            Reason::MissingModule
-                        } else {
-                            Reason::Oversized
-                        }
-                    }
-                    Some(LivePartResult::Unsupported { diagnostic, .. }) => {
-                        Reason::Unsupported(diagnostic)
-                    }
-                    Some(LivePartResult::Failed { diagnostic, .. }) => Reason::Failed(diagnostic),
-                    None => Reason::MissingPart,
-                },
-            };
+            let reason =
+                Reason::unavailable(outcomes, part, definition.handle).unwrap_or(Reason::Oversized);
             warnings.add(part, reason, route);
         }
         warnings.finish(config)
-    }
-}
-
-#[tracing::instrument(name = "live.compile", skip_all)]
-fn compile(pool: &dyn SidecarPool, params: BundleLiveParams) -> Outcomes {
-    match pool.request(Call::BundleLive(params)) {
-        Ok(MethodResult::BundleLive(result)) => Ok(result
-            .parts
-            .into_iter()
-            .map(|outcome| match &outcome {
-                LivePartResult::Compiled {
-                    part,
-                    files,
-                    modules,
-                    ..
-                } => {
-                    let names: BTreeSet<_> = files.iter().map(|file| file.name.as_str()).collect();
-                    let valid_name = |name: &&str| {
-                        (name.ends_with(".js") || name.ends_with(".mjs"))
-                            && name
-                                .as_bytes()
-                                .first()
-                                .is_some_and(u8::is_ascii_alphanumeric)
-                            && name
-                                .bytes()
-                                .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
-                    };
-                    if names.iter().all(valid_name)
-                        && modules.values().all(|name| names.contains(name.as_str()))
-                    {
-                        (*part, outcome)
-                    } else {
-                        (
-                            *part,
-                            LivePartResult::Failed {
-                                part: *part,
-                                diagnostic: "the sidecar returned invalid browser files".into(),
-                            },
-                        )
-                    }
-                }
-                LivePartResult::Unsupported { part, .. } | LivePartResult::Failed { part, .. } => {
-                    (*part, outcome)
-                }
-            })
-            .collect()),
-        Ok(_) => Err(fixed!("the sidecar gave an unexpected browser compile reply").into()),
-        Err(error) => Err(error.text()),
     }
 }

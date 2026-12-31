@@ -17,6 +17,7 @@ use mokly_server::snapshot::{Snapshot, SnapshotFactory, SnapshotInput};
 use mokly_source_interface::tree::SourceTree;
 
 use crate::serve_changes::ChangeSources;
+use crate::serve_live::ServeLive;
 use crate::serve_warnings::AttemptWarnings;
 
 #[cfg_attr(test, unimock::unimock(api = ServeStateFactoryMock))]
@@ -46,6 +47,8 @@ pub(super) struct NativeServeState {
     pub(super) base: Option<String>,
     /// Reused by each replacement document backend.
     pub(super) host_origin: Option<HostHeaders>,
+    /// The generator and isolated listener for the process.
+    pub(super) live: Option<Arc<ServeLive>>,
     /// The text of each failed render, which every document backend keeps.
     pub(super) failures: Arc<dyn FailureText>,
 }
@@ -89,7 +92,7 @@ impl NativeServeState {
             Ok(policy) => policy.with_document_resources(&model.entries),
             Err(source) => return Err(ServerError::Render { source }),
         };
-        let documents = GraphDocuments::new(
+        let mut documents = GraphDocuments::new(
             prepared.generation.clone(),
             Arc::new(ConfinedReader {
                 repo_root: config.repo_root.clone(),
@@ -100,6 +103,15 @@ impl NativeServeState {
         )
         .with_host_origin(self.host_origin.clone())
         .with_failure_text(self.failures.clone());
+        if let Some(live) = &self.live {
+            let delivery = live.prepare(
+                prepared,
+                previous,
+                self.host_origin.is_some(),
+                warnings.clone(),
+            )?;
+            documents = documents.with_live(delivery.port, delivery.views);
+        }
         let documents = Arc::new(match previous {
             Some(previous) => documents.with_replaced(previous),
             None => documents,

@@ -19,7 +19,8 @@ use crate::live_links::LinkTableKind;
 
 pub(crate) const MAP_ATTRIBUTE: Fixed = fixed!("data-mokly-live-map");
 const MAP_LIMIT: usize = 262_144;
-const DIRECTORY: &str = "mokly.live";
+/// The browser file directory inside the generated namespace.
+pub const DIRECTORY: &str = "mokly.live";
 
 /// The path of a browser compile file relative to the catalogue origin's root.
 pub fn file_path(name: &str) -> String {
@@ -27,6 +28,7 @@ pub fn file_path(name: &str) -> String {
 }
 
 /// A bounded version 1 map, ready to place in a document's head.
+#[derive(Clone)]
 pub struct LiveMap(String);
 
 /// The browser module lookup and runtime selection for a saved definition.

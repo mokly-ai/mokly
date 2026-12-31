@@ -18,13 +18,12 @@ use crate::backend_stylesheets::StylesheetSlot;
 use crate::background_read::BackgroundRead;
 use crate::diagnostics::{FailureText, NoFailureText};
 use crate::error::{Result, ServerError};
-use crate::evidence::Completion;
-use crate::host_origin::HostHeaders;
+use crate::live_port::LivePort;
+use crate::live_views::LiveViews;
 use crate::probe_completion::ProbeCompletions;
 use crate::public_read::PublicReader;
 use crate::render_record::RenderSlot;
 pub use crate::render_record::{RenderRecord, RenderState};
-use crate::snapshot::Snapshot;
 use crate::warnings::RenderWarnings;
 
 /// Encoded preview data before bounded memory admission.
@@ -46,6 +45,22 @@ pub trait Documents: Send + Sync {
     }
     /// Read a declared generated document.
     fn generated(&self, route: &str) -> Result<Option<File>>;
+    /// Deliver the current document with the live port's probe and optional live map.
+    fn generated_on_live_port(&self, _route: &str) -> Result<Option<File>> {
+        Ok(None)
+    }
+    /// The exact listener reserved for this publication, if any.
+    fn live_port(&self) -> Option<Arc<LivePort>> {
+        None
+    }
+    /// The saved live maps, tables, and browser files of this generation.
+    fn live_views(&self) -> Option<&Arc<LiveViews>> {
+        None
+    }
+    /// Whether the current saved render has not ruled out live delivery.
+    fn accepts_live(&self, _route: &str) -> bool {
+        false
+    }
     /// Read a rendered stylesheet and prepare its validator.
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>>;
     /// Reserve shared storage with no IO before foreground worker admission.
@@ -107,6 +122,9 @@ pub struct GraphDocuments {
     pub(crate) slots: BTreeMap<String, Arc<RenderSlot>>,
     /// Settings for settling the newest render result of each declared document.
     pub(crate) renders: Renders,
+    pub(crate) probe_on_main: bool,
+    pub(crate) live_port: Option<Arc<LivePort>>,
+    pub(crate) live_views: Option<Arc<LiveViews>>,
     /// Only live requests and responses own the capture and its temporary file.
     pub(crate) asset_copies: Mutex<BTreeMap<String, Weak<Capture>>>,
     pub(crate) stylesheets: Mutex<BTreeMap<String, StylesheetSlot>>,
@@ -133,46 +151,19 @@ impl GraphDocuments {
             warnings,
             slots,
             renders: Renders::new(Arc::new(NoFailureText), false),
+            probe_on_main: false,
+            live_port: None,
+            live_views: None,
             asset_copies: Mutex::new(BTreeMap::new()),
             stylesheets: Mutex::default(),
             authored_assets: AuthoredAssets::default(),
         }
     }
 
-    /// Enable the hosted frame probe in current and temporary documents.
-    pub fn with_host_origin(mut self, host_origin: Option<HostHeaders>) -> Self {
-        self.renders.hosted = host_origin.is_some();
-        self
-    }
-
     /// Keep the text that the command's reporter prints for each failed render, so the
     /// build state route can list it.
     pub fn with_failure_text(mut self, text: Arc<dyn FailureText>) -> Self {
         self.renders.text = text;
-        self
-    }
-
-    /// Share the probe completions of the replaced publication, and the render record of
-    /// each view whose ready usage this generation reuses. Call this after
-    /// [`Self::with_host_origin`], because a backend without a host origin shares nothing.
-    pub fn with_replaced(mut self, previous: &Snapshot) -> Self {
-        let Some(probes) = previous
-            .documents
-            .probe_completions()
-            .filter(|_| self.renders.hosted)
-        else {
-            return self;
-        };
-        self.renders.probes = probes.clone();
-        for (route, plan) in self.generation.plans() {
-            if previous.completed.get(route) == Some(&Completion::Ready)
-                && previous.document_keys.get(route) == Some(&plan.key.0)
-                && let Some(record) = previous.documents.render_record(route)
-                && let Some(slot) = RenderSlot::reusing(record)
-            {
-                self.slots.insert(route.clone(), Arc::new(slot));
-            }
-        }
         self
     }
 }
@@ -187,7 +178,21 @@ impl Documents for GraphDocuments {
     }
 
     fn generated(&self, route: &str) -> Result<Option<File>> {
-        self.render(route, true, |artifact| self.document_file(route, artifact))
+        self.served_document(route, self.probe_on_main)
+    }
+    fn generated_on_live_port(&self, route: &str) -> Result<Option<File>> {
+        self.served_document(route, true)
+    }
+    fn live_port(&self) -> Option<Arc<LivePort>> {
+        self.live_port.clone()
+    }
+    fn live_views(&self) -> Option<&Arc<LiveViews>> {
+        self.live_views.as_ref()
+    }
+    fn accepts_live(&self, route: &str) -> bool {
+        self.slots
+            .get(route)
+            .is_some_and(|slot| slot.record.accepts_live())
     }
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
         self.read_stylesheet(route)

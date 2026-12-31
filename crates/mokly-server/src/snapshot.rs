@@ -6,11 +6,9 @@ use std::sync::Arc;
 
 use mokly_compare::projection_index;
 use mokly_graph::types::RenderGeneration;
-use mokly_model::canonical;
 use mokly_model::namespace::viewer;
 use mokly_model::projection::{self, Publication};
 use mokly_model::public_detail::EntryDetail;
-use mokly_model::public_detail::{LiveDescriptorV3, RenderCapability};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::shell;
@@ -23,10 +21,13 @@ use crate::detail_publication::RecentDetails;
 use crate::error::Result;
 use crate::evidence::{Completion, RenderRoute};
 use crate::generation::Generation;
+use crate::live_publication;
 use crate::publication::PublicationWriter;
 use crate::replacement;
 use crate::revision::{RenderLease, RevisionLease};
 use crate::revision_file::RevisionFile;
+use crate::snapshot_json::live_descriptor;
+pub(crate) use crate::snapshot_json::{encode, encode_index};
 
 /// One immutable publication; replacement swaps this whole value.
 #[derive(Clone)]
@@ -197,6 +198,7 @@ impl Projector {
             .map(|(route, plan)| (route.clone(), plan.key.0.clone()))
             .collect();
         let mut details = projection::pending_details(&generation.catalogue().model, &index, &keys);
+        live_publication::mark(&mut details, input.documents.as_ref());
         let completed = replacement::reuse_usage(
             &mut details,
             &index,
@@ -221,16 +223,10 @@ impl Projector {
             RevisionFile::new(encode_index(&index)),
         );
         let render_token = self.render_token.clone();
-        let descriptor = LiveDescriptorV3 {
-            schema_version: 3,
-            generation: live_generation,
-            render: RenderCapability {
-                url: format!("/{}", viewer("components/render")),
-                token: render_token.clone(),
-                instances: Some(true),
-            },
-        };
-        assets.insert(viewer("live.json"), encode(&descriptor));
+        assets.insert(
+            viewer("live.json"),
+            live_descriptor(live_generation, &render_token, input.documents.as_ref()),
+        );
         let mut plans: Vec<_> = generation.plans().values().collect();
         plans.sort_by_key(|plan| (plan.entry, plan.viewport, plan.color_scheme));
         let routes: Vec<RenderRoute> = plans
@@ -282,18 +278,4 @@ impl Projector {
             files,
         }))
     }
-}
-
-pub(crate) fn encode(value: &impl serde::Serialize) -> File {
-    let text = canonical::to_string(value)
-        .expect("The private Serve encoder receives only Mokly JSON shapes with string map keys");
-    File {
-        bytes: text.into_bytes().into(),
-        content_type: "application/json; charset=utf-8".into(),
-    }
-}
-
-#[tracing::instrument(name = "index.build", skip_all)]
-pub(crate) fn encode_index(index: &CatalogueReadModel) -> File {
-    encode(index)
 }

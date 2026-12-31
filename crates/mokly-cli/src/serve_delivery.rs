@@ -25,15 +25,18 @@ use mokly_server::publication::SharedPublication;
 use mokly_server::rebuilds::Rebuilds;
 use mokly_server::snapshot::{Projector, Snapshot};
 use mokly_server::work::Workers;
+use tokio::sync::{mpsc, watch};
 
 use crate::allocator::MimallocPurgeDelay;
 use crate::serve_changes::ServeChanges;
 use crate::serve_eager_native::NativeEagerFactory;
 use crate::serve_git::GitWork;
+use crate::serve_live::ServeLive;
 use crate::serve_pool::PoolScheduling;
 use crate::serve_progress::Progress;
+use crate::serve_rebuild::{ServeActions, Serving};
 use crate::serve_reporter::ServeLines;
-use crate::serve_services::ServeServices;
+use crate::serve_services::{ServeOutput, ServeServices};
 use crate::serve_state::{NativeServeState, ServeStateFactory};
 use crate::serve_warnings::WarningScopes;
 use crate::terminal::Terminal;
@@ -44,6 +47,7 @@ pub(super) struct StateInputs<'a> {
     pub(super) common: &'a Common,
     /// The external origin shared by each publication and the application.
     pub(super) host_origin: Option<HostHeaders>,
+    pub(super) automatic_live_port: bool,
     pub(super) style: &'a Style,
     pub(super) entropy: Arc<dyn Entropy>,
     pub(super) git: Arc<dyn GitWork>,
@@ -56,7 +60,9 @@ pub(super) struct StateInputs<'a> {
     pub(super) redactor: Arc<Redactor>,
 }
 
-pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory>> {
+pub(super) fn states(
+    input: StateInputs<'_>,
+) -> Result<(Arc<dyn ServeStateFactory>, Arc<ServeLive>)> {
     let assets: &dyn ViewerAssets = &PackageAssets {
         tree: input.services.tree.clone(),
     };
@@ -77,9 +83,9 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         runtime: input.services.runtime.clone(),
         git: input.git,
         cancellation: input.cancellation,
-        terminal: input.terminal,
+        terminal: input.terminal.clone(),
         style: input.style.clone(),
-        redactor: input.redactor,
+        redactor: input.redactor.clone(),
         base: input.common.base.clone(),
         reported: Arc::default(),
         install_scripts: input.common.base_install_scripts_override(),
@@ -100,7 +106,16 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
             install_scripts: changes.install_scripts,
         }),
     );
-    Ok(Arc::new(NativeServeState {
+    let live = Arc::new(ServeLive::new(
+        input.automatic_live_port,
+        input.services.pool.clone(),
+        ServeOutput {
+            terminal: input.terminal,
+            style: input.style.clone(),
+            redactor: input.redactor,
+        },
+    ));
+    let states = Arc::new(NativeServeState {
         changes,
         tree: input.services.tree.clone(),
         projector: Arc::new(Projector {
@@ -110,14 +125,37 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         assets: assets.load(&dist)?,
         base: input.common.base.clone(),
         host_origin: input.host_origin,
+        live: Some(live.clone()),
         failures: input.reporter,
-    }))
+    });
+    Ok((states, live))
 }
 
 pub(super) struct Delivery {
     pub(super) publications: Arc<SharedPublication>,
     pub(super) background: Arc<dyn Background>,
     pub(super) app: Arc<Application>,
+}
+
+pub(super) async fn serve(
+    actions: &dyn ServeActions,
+    main: Serving<'_>,
+    requests: mpsc::Receiver<()>,
+    background: Arc<dyn Background>,
+    app: Arc<Application>,
+    stop: watch::Sender<bool>,
+) -> Result<()> {
+    let background_stop = stop.subscribe();
+    let background = tokio::spawn(async move { background.run(background_stop).await });
+    let live = tokio::spawn(mokly_server::live_port::serve(app, stop.subscribe()));
+    let result = actions.run(main, requests).await;
+    stop.send_replace(true);
+    let _ = background.await;
+    let live = match live.await {
+        Ok(result) => result,
+        Err(source) => Err(mokly_server::error::InternalError::Task { source }.into()),
+    };
+    result.and(live)
 }
 
 /// Create the delivery of one Serve process. Its `Application` answers the build state

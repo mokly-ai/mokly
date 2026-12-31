@@ -15,6 +15,7 @@ use crate::detail_encoding::DetailEncoder;
 use crate::detail_family;
 use crate::detail_publication::{PublicationKind, equivalent_with};
 use crate::error::Result;
+use crate::live_publication;
 use crate::revision::RevisionLease;
 use crate::revision_file::RevisionFile;
 use crate::snapshot::{Snapshot, encode_index};
@@ -111,11 +112,14 @@ pub(crate) fn project<'a>(
             let view = current.views.get(route)?;
             if current.completed.contains_key(route) {
                 let UsageValue::Probe(usage) = &value else {
-                    return None;
+                    return live_publication::marker_changed(current, route)
+                        .then_some((view, value));
                 };
                 let detail = current.details.get(&view.path)?;
                 let index = view_index(detail, view)?;
-                if detail.views[index].usage == **usage {
+                if detail.views[index].usage == **usage
+                    && !live_publication::marker_changed(current, route)
+                {
                     return None;
                 }
             }
@@ -268,9 +272,16 @@ fn write_usage(next: &mut Snapshot, view: &RenderRoute, usage: &CatalogueUsage) 
     let Some(index) = view_index(detail, view) else {
         return false;
     };
-    if detail.views[index].usage == *usage {
+    let live = if next.generation.documents.live_views().is_some() {
+        live_publication::marker(next.generation.documents.as_ref(), &view.route)
+    } else {
+        detail.views[index].live.clone()
+    };
+    if detail.views[index].usage == *usage && detail.views[index].live == live {
         return false;
     }
-    Arc::make_mut(detail).views[index].usage = usage.clone();
+    let view = &mut Arc::make_mut(detail).views[index];
+    view.usage = usage.clone();
+    view.live = live;
     true
 }

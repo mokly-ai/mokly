@@ -13,6 +13,10 @@ schemaVersion: 3,
  */
 generation: string,
 /**
+ * The separately bound loopback port for live frames, when available.
+ */
+livePort?: number,
+/**
  * Private render capability.
  */
 render: RenderCapability, };

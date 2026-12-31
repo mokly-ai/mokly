@@ -1,6 +1,6 @@
 //! Declared document renders and the settlement of each result.
 
-use std::sync::Arc;
+use std::sync::{Arc, atomic::Ordering};
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::cache::Artifact;
@@ -11,8 +11,10 @@ use mokly_static::frame_probe;
 use crate::backend::GraphDocuments;
 use crate::diagnostics::FailureText;
 use crate::error::{InternalError, Result, ServerError};
+use crate::evidence::Completion;
 use crate::probe_completion::ProbeCompletions;
 use crate::render_record::{RenderSlot, SettledUsage, UsageSource};
+use crate::snapshot::Snapshot;
 
 /// Render settlement settings shared by the backend and its deferred misses.
 #[derive(Clone)]
@@ -47,6 +49,15 @@ impl Renders {
             Ok(artifact) => self.check_artifact(route, artifact),
             Err(source) => Err(ServerError::Render { source }),
         };
+        if self.hosted {
+            let live = result.as_ref().is_ok_and(|artifact| {
+                artifact
+                    .document
+                    .as_ref()
+                    .is_some_and(|document| document.story_render_failure().is_none())
+            });
+            slot.record.live_declined.store(!live, Ordering::Release);
+        }
         let previous = slot.settled();
         let mut failure = None;
         let usage = match &result {
@@ -122,6 +133,29 @@ impl Renders {
 }
 
 impl GraphDocuments {
+    /// Share probe completions and the render records of views with reusable usage.
+    /// Set the new frame delivery mode before calling this method.
+    pub fn with_replaced(mut self, previous: &Snapshot) -> Self {
+        let Some(probes) = previous
+            .documents
+            .probe_completions()
+            .filter(|_| self.renders.hosted)
+        else {
+            return self;
+        };
+        self.renders.probes = probes.clone();
+        for (route, plan) in self.generation.plans() {
+            if previous.completed.get(route) == Some(&Completion::Ready)
+                && previous.document_keys.get(route) == Some(&plan.key.0)
+                && let Some(record) = previous.documents.render_record(route)
+                && let Some(slot) = RenderSlot::reusing(record)
+            {
+                self.slots.insert(route.clone(), Arc::new(slot));
+            }
+        }
+        self
+    }
+
     /// Render, settle, and deliver a declared route under its lock. A foreground render
     /// reports its warnings here. A background render leaves them to the usage pass.
     pub(crate) fn render<T>(

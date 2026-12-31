@@ -117,6 +117,9 @@ fn internal(error: &InternalError) -> Message {
         InternalError::Detail { .. } | InternalError::MissingDetail { .. } => {
             fixed!("Serve could not publish catalogue data. Restart Serve.").into()
         }
+        InternalError::LiveDocument { .. } => {
+            fixed!("Serve could not prepare a live view. Restart Serve.").into()
+        }
         InternalError::Provider { source } => Message::new().input(source),
         InternalError::Io { source } => Message::new().input(source),
         InternalError::Json { source } => Message::new().input(source),

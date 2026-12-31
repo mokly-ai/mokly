@@ -7,19 +7,60 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::{LIVE_UNAVAILABLE, Warning, WarningSubject};
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
+use mokly_sidecar::live_bundle::LivePartResult;
 
-pub(crate) enum Reason<'a> {
+use crate::live_compile::Outcomes;
+
+/// The browser compile or map outcome that leaves a view static.
+pub enum Reason<'a> {
+    /// The sidecar request itself failed.
     RequestFailed(&'a MessageText),
+    /// The compiler failed this part.
     Failed(&'a str),
+    /// No browser compiler supports this part.
     Unsupported(&'a str),
+    /// A definition reaches a Node built-in.
     NodeBuiltin(&'a str),
+    /// The reply omitted the requested part.
     MissingPart,
+    /// The compiler omitted a module without a diagnostic.
     MissingModule,
+    /// The saved view data exceeds the map limit.
     Oversized,
 }
 
+impl<'a> Reason<'a> {
+    /// Why this compile does not supply the requested definition.
+    pub fn unavailable(outcomes: &'a Outcomes, part: u32, handle: &str) -> Option<Self> {
+        Some(match outcomes {
+            Err(error) => Self::RequestFailed(error),
+            Ok(parts) => match parts.get(&part) {
+                Some(LivePartResult::Compiled {
+                    unavailable,
+                    modules,
+                    ..
+                }) => {
+                    if let Some(diagnostic) = unavailable.get(handle) {
+                        Self::NodeBuiltin(diagnostic)
+                    } else if modules.contains_key(handle) {
+                        return None;
+                    } else {
+                        Self::MissingModule
+                    }
+                }
+                Some(LivePartResult::Unsupported { diagnostic, .. }) => {
+                    Self::Unsupported(diagnostic)
+                }
+                Some(LivePartResult::Failed { diagnostic, .. }) => Self::Failed(diagnostic),
+                None => Self::MissingPart,
+            },
+        })
+    }
+}
+
+/// Collect one bounded diagnostic for each part and cause.
 #[derive(Default)]
-pub(crate) struct Parts(BTreeMap<u32, BTreeMap<Kind, Group>>);
+pub struct Parts(BTreeMap<u32, BTreeMap<Kind, Group>>);
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
@@ -37,7 +78,8 @@ struct Group {
 }
 
 impl Parts {
-    pub(crate) fn add(&mut self, part: u32, reason: Reason<'_>, route: &str) {
+    /// Record one static fallback in document route order.
+    pub fn add(&mut self, part: u32, reason: Reason<'_>, route: &str) {
         let kind = match reason {
             Reason::RequestFailed(_) | Reason::Failed(_) | Reason::MissingPart => Kind::Failed,
             Reason::Unsupported(_) => Kind::Unsupported,
@@ -70,7 +112,8 @@ impl Parts {
         }
     }
 
-    pub(crate) fn finish(self, config: &ResolvedConfig) -> Vec<Warning> {
+    /// Name each part with the configuration's diagnostic setting syntax.
+    pub fn finish(self, config: &ResolvedConfig) -> Vec<Warning> {
         let subject = WarningSubject::Configuration(relative(&config.file, &config.repo_root));
         self.0
             .into_iter()

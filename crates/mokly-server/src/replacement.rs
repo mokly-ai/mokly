@@ -80,7 +80,7 @@ fn reusable(
     route: &str,
     published: &CatalogueUsage,
 ) -> Option<CatalogueUsage> {
-    if previous.render_record(route).is_some() {
+    if previous.render_record(route).is_some() || documents.render_record(route).is_some() {
         documents
             .reused_usage(route)
             .map(|usage| usage.as_ref().clone())

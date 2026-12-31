@@ -23,7 +23,7 @@ impl GraphDocuments {
         let document = generated(route);
         files.insert(
             document.clone(),
-            self.document_file(route, rendered.artifact.clone())?,
+            self.document_file(route, rendered.artifact.clone(), self.probe_on_main, None)?,
         );
         let mut remaining = MAX_BYTES
             .checked_sub(files.values().map(|file| file.bytes.len()).sum())
