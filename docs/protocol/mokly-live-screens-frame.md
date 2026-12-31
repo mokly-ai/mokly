@@ -1,6 +1,6 @@
 # Live Screen Frames
 
-Status: The Vite and Storybook compiles wait for Milestone 4 of the live screens plan (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`). Writing the live nodes in Serve waits for Milestone 7 (`plans/live-screens.md#milestone-7-serve`).
+Status: Writing the live nodes in Serve waits for Milestone 7 of the live screens plan (`plans/live-screens.md#milestone-7-serve`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the live nodes of a live document, the module that the probe starts,

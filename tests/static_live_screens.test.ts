@@ -220,7 +220,7 @@ test("one strict warning groups the views that stay static for each cause", asyn
   }
 });
 
-test("an unsupported Vite browser compile still writes a strict static build", async (context) => {
+test("a Vite screen writes a live module in a strict build", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": '{"compiler":"vite","colorSchemes":["light"]}',
     "specs/screen.mockup.ts": definition("screen", '"Static view"'),
@@ -231,22 +231,14 @@ test("an unsupported Vite browser compile still writes a strict static build", a
     "plain",
     context.signal,
   );
-  const warnings = result.stderr
-    .split("\n")
-    .filter((line) => line.startsWith("[mokly/warning]"));
-  assert.equal(warnings.length, 1, result.stderr);
-  assert.match(
-    warnings[0]!,
-    /the browser compile is unsupported, so 2 views stay static/u,
-  );
-  assert.match(warnings[0]!, /browser compile does not support Vite/u);
-  await assert.rejects(fs.stat(path.join(result.output, liveDir)), {
-    code: "ENOENT",
-  });
+  assert.doesNotMatch(result.stderr, /^\[mokly\/warning\]/mu);
+  const files = await fs.readdir(path.join(result.output, liveDir));
+  assert.ok(files.length > 0);
+  assert.ok(files.every((file) => /\.(?:m?js)$/u.test(file)));
   const detail = await currentDetail(result.output, "screen");
   assert.deepEqual(
     detail.views.map(({ live }) => live),
-    [undefined, undefined],
+    [true, true],
   );
 });
 

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use mokly_catalogue::render_sources::{JavaScriptCatalogue, RenderMethod};
 use mokly_graph::types::DocumentPlan;
 use mokly_html::links;
 use mokly_html::tree::{self, Node};
@@ -30,6 +31,36 @@ pub fn file_path(name: &str) -> String {
 /// A bounded version 1 map, ready to place in a document's head.
 pub struct LiveMap(String);
 
+/// The browser module lookup and runtime selection for a saved definition.
+pub struct LiveDefinition<'a> {
+    /// The handle that the browser compile maps to its module.
+    pub handle: &'a str,
+    variant: Option<&'a str>,
+}
+
+impl<'a> LiveDefinition<'a> {
+    /// Resolve JavaScript views only. A story variant uses its parent's module.
+    pub fn resolve(entry: &'a ModelEntry, javascript: &'a JavaScriptCatalogue) -> Option<Self> {
+        let metadata = &entry.metadata;
+        let source = javascript.entries.get(&metadata.path)?;
+        if source.method == RenderMethod::Page {
+            return None;
+        }
+        let (handle, variant) = match metadata.variant_of.as_deref() {
+            Some(parent) if source.method == RenderMethod::Story => (
+                javascript.entries.get(parent)?.handle.as_str(),
+                Some(source.handle.rsplit_once('#')?.1),
+            ),
+            Some(parent) => (
+                source.handle.as_str(),
+                metadata.path.strip_prefix(parent)?.strip_prefix('/'),
+            ),
+            None => (source.handle.as_str(), None),
+        };
+        Some(Self { handle, variant })
+    }
+}
+
 #[derive(Serialize)]
 struct Map {
     version: u8,
@@ -52,6 +83,7 @@ impl LiveDocuments {
         &self,
         entries: &[ModelEntry],
         plan: &DocumentPlan,
+        definition: &LiveDefinition<'_>,
         module: &str,
     ) -> Result<Option<LiveMap>> {
         let entry = &entries[plan.entry];
@@ -67,13 +99,6 @@ impl LiveDocuments {
             _ => return Ok(None),
         };
         let metadata = &entry.metadata;
-        let variant = metadata.variant_of.as_ref().and_then(|parent| {
-            metadata
-                .path
-                .strip_prefix(parent)?
-                .strip_prefix('/')
-                .map(str::to_owned)
-        });
         let map = Map {
             version: 1,
             module: format!("/{}", file_path(module)),
@@ -88,7 +113,7 @@ impl LiveDocuments {
                     ColorScheme::Light => methods::ColorScheme::Light,
                     ColorScheme::Dark => methods::ColorScheme::Dark,
                 },
-                variant,
+                variant: definition.variant.map(str::to_owned),
                 link_base: links::view_link_base(entry, entries),
                 links: self.links(entries, plan),
             },

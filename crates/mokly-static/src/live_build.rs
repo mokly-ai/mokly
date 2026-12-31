@@ -7,7 +7,6 @@ use std::thread;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
-use mokly_catalogue::render_sources::RenderMethod;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
@@ -17,7 +16,7 @@ use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::wire::MethodResult;
 
 use crate::error::{Error, Result};
-use crate::live_document::{LiveDocuments, LiveMap, file_path};
+use crate::live_document::{LiveDefinition, LiveDocuments, LiveMap, file_path};
 use crate::live_warnings::{self, Reason};
 use crate::stage_writer::StageWriter;
 
@@ -62,10 +61,7 @@ impl LiveBuild {
             .iter()
             .enumerate()
             .filter_map(|(index, entry)| {
-                let source = catalogue.javascript.entries.get(&entry.metadata.path)?;
-                if source.method == RenderMethod::Page {
-                    return None;
-                }
+                LiveDefinition::resolve(entry, &catalogue.javascript)?;
                 let part = config.part_index_for_root(entry.metadata.root_index);
                 if config.modules.disabled_live_parts.contains(&part) {
                     return None;
@@ -135,11 +131,15 @@ impl LiveBuild {
         };
         let catalogue = self.head.catalogue();
         let entry = &catalogue.model.entries[plan.entry];
-        let source = &catalogue.javascript.entries[&entry.metadata.path];
-        let Some(module) = modules.get(&source.handle) else {
+        let Some(definition) = LiveDefinition::resolve(entry, &catalogue.javascript) else {
             return Ok(None);
         };
-        let map = self.documents.map(&catalogue.model.entries, plan, module)?;
+        let Some(module) = modules.get(definition.handle) else {
+            return Ok(None);
+        };
+        let map = self
+            .documents
+            .map(&catalogue.model.entries, plan, &definition, module)?;
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if map.is_some() {
             state.used_parts.insert(part);
@@ -191,7 +191,10 @@ impl LiveBuild {
                 continue;
             };
             let entry = &catalogue.model.entries[plan.entry];
-            let handle = &catalogue.javascript.entries[&entry.metadata.path].handle;
+            let Some(definition) = LiveDefinition::resolve(entry, &catalogue.javascript) else {
+                continue;
+            };
+            let handle = definition.handle;
             let reason = match outcomes {
                 Err(error) => Some(Reason::RequestFailed(error)),
                 Ok(parts) => match parts.get(&part) {
