@@ -140,3 +140,18 @@ export function viteContainerResolver(
         : [],
     });
 }
+
+/**
+ * Ask Vite for the file that Node loads. With `root`, Vite takes a deduped
+ * package from that root instead of the root of its setup.
+ */
+export function viteRootedFetch(environment: DevEnvironment) {
+  return (source: string, importer: string, root?: string) => {
+    const rooted: DevEnvironment = root
+      ? Object.create(environment, {
+          config: { value: { ...environment.config, root } },
+        })
+      : environment;
+    return rooted.fetchModule(source, importer, { cached: false });
+  };
+}
