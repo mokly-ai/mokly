@@ -134,3 +134,46 @@ export default {
   );
   await fixture.sidecar.call("shutdown");
 });
+
+test("a TypeScript PostCSS config of a base loads its TypeScript helpers and the packages of the base", async (context) => {
+  const fixture = await reviewFixture(context, "base");
+  const [head] = fixture.params.repositoryRoots;
+  assert.ok(head);
+  fixture.params.moduleResolution.packageRoots.unshift(head);
+  const modules = path.join(head, "node_modules");
+  await fs.unlink(modules);
+  for (const name of ["vite", "react", "react-dom"])
+    await link(path.resolve("node_modules", name), path.join(modules, name));
+  await link(path.join(head, "packages/size"), path.join(modules, "size"));
+  for (const [root, size] of [
+    [head, "1"],
+    [fixture.root, "2"],
+  ] as const) {
+    const folder = path.join(root, "packages/size");
+    await write(path.join(folder, "package.json"), '{ "name": "size" }');
+    await write(path.join(folder, "index.js"), `module.exports = ${size};`);
+  }
+  await fixture.write("src/review.css", "body { --color: x; --size: x; }");
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage("css", 'import css from "./review.css?inline";'),
+  );
+  // Node cannot load an enum itself, so Vite uses `tsx`.
+  await fixture.write("tools/color.ts", 'export enum Color { Main = "red" }');
+  await fixture.write(
+    "postcss.config.ts",
+    `import { Color } from "./tools/color";
+import size from "size";
+export default {
+  plugins: [{
+    postcssPlugin: "values",
+    Declaration(node: { prop: string; value: string }) {
+      node.value = node.prop === "--size" ? String(size) : Color.Main;
+    },
+  }],
+};`,
+  );
+  const { html } = await fixture.render(await fixture.compile());
+  await fixture.sidecar.call("shutdown");
+  assert.match(html, /<body>body { --color: red; --size: 2; }<\/body>/);
+});

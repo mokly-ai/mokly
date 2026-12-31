@@ -1,6 +1,6 @@
 import { realpathSync } from "node:fs";
 import fs from "node:fs/promises";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
 import type { Alias, DevEnvironment } from "vite";
 
@@ -17,6 +17,7 @@ import {
 } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
+import { loaderQuery, nodeFile } from "./vite-node-files.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import { recordViteImport, viteImportState } from "./vite-package-copies.js";
 import type { loadVite } from "./vite-peers.js";
@@ -258,10 +259,11 @@ export class ViteLookup {
     resolve: (specifier: string, parent: string) => string,
   ): string {
     const url = this.syncTarget(source, importer, resolve);
-    if (!url.startsWith("file:")) return url;
+    const file = nodeFile(url);
+    if (file === undefined) return url;
     const target = new URL(url);
     const confined = pathToFileURL(
-      this.resolveFileSync(fileURLToPath(target), source),
+      this.resolveFileSync(file, source) + loaderQuery(url),
     );
     confined.search = target.search;
     confined.hash = target.hash;
@@ -278,8 +280,8 @@ export class ViteLookup {
     for (const { importer: candidate, keeps } of plan.candidates) {
       try {
         const url = resolve(source, pathToFileURL(candidate).href);
-        if (!url.startsWith("file:")) return url;
-        const file = fileURLToPath(url);
+        const file = nodeFile(url);
+        if (file === undefined) return url;
         if (!keeps(() => realpathSync(file))) continue;
         return url;
       } catch (error) {
