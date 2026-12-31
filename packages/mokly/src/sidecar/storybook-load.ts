@@ -71,11 +71,11 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
       )
     )
       throw error;
-    loaded = {
+    loaded = nativeRequire(url, context, {
       format: "commonjs",
       source: fs.readFileSync(new URL(url), "utf8"),
       shortCircuit: true,
-    };
+    });
   }
   // The hooks of Vite do this in the other releases, for the modules of Vite only.
   return node22 ? nativeRequire(url, context, loaded) : loaded;
