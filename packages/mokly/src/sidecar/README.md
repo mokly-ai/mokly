@@ -1309,10 +1309,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`base-resolve-hooks.ts`](./base-resolve-hooks.ts). Node before 24.15 runs no
   hook for `require.resolve`. There, `registerBaseHooks` replaces the internal
   `Module._resolveFilename`, and on a base the same resolve hooks answer. For an
-  importer in the base sources, the hooks answer first. For another importer, Node
-  answers, and the hooks only map a repository file of another side. When the hooks
-  find nothing, the result or the error of Node stays. A probe finds such a
-  release, so a later one keeps its own function.
+  importer in the base sources, the hooks answer first. For another importer, and
+  for a call with `paths`, Node finds the file, and the hooks only map a
+  repository file that the base has. When `paths` names a folder of the base that
+  finds nothing, the matching folder of the installation is tried. Another caller
+  of `_resolveFilename`, such as an instrumentation of `require`, gets the answer
+  of Node. A probe finds such a release, so a later one keeps its own function.
   [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that

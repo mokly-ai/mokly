@@ -29,6 +29,9 @@ text, which Vite looks up with `require.resolve`.
   because `tsx` compiles it.
 - A package that no installation has keeps the error of Node.
 - The base never loads the file of the working tree in place of a missing one.
+- Before Node 24.15, a `require.resolve` of an installed package still gives the
+  path of the working tree when the base has no file at that path. Later releases
+  fail the lookup.
 
 ## Key Inputs
 

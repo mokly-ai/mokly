@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import nodeModule, {
   createRequire,
   isBuiltin,
@@ -14,7 +14,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
-import { inside } from "./path-scope.js";
+import { inside, logical } from "./path-scope.js";
+import { viteMissingImport } from "./vite-lookup-paths.js";
 
 /** The paths of the base that a hook serves now, or nothing on another side. */
 type BasePaths = () => ModulePaths | undefined;
@@ -29,18 +30,32 @@ interface ActiveHook {
   paths: ModulePaths;
 }
 
+interface ResolveOptions {
+  paths?: string[];
+  /** Node gives this option only after it ran the hooks for the request. */
+  conditions?: unknown;
+}
+
 /** The arguments of the function with which Node finds the file of a `require`. */
 type FilenameArguments = [
   request: string,
   parent?: { filename?: string | null },
   isMain?: boolean,
-  options?: { paths?: string[] },
+  options?: ResolveOptions,
 ];
+
+type Find = (request: string, options?: ResolveOptions) => string;
+
+interface Request {
+  request: string;
+  importer: string;
+  options: ResolveOptions | undefined;
+  /** The answer of Node alone. */
+  find: Find;
+}
 
 /** The registered hooks, with the newest one first, as Node runs them. */
 const hooks: BaseHook[] = [];
-/** Whether Node now finds a file for a hook that already ran. */
-let forwarded = false;
 let installed = false;
 
 /**
@@ -52,71 +67,58 @@ export function registerBaseHooks(
   basePaths: BasePaths,
   { resolve, load }: { resolve: ResolveHookSync; load: LoadHookSync },
 ): void {
-  registerHooks({
-    resolve: (specifier, context, nextResolve) =>
-      during(false, () =>
-        resolve(specifier, context, (...args) =>
-          during(true, () => nextResolve(...args)),
-        ),
-      ),
-    load,
-  });
+  registerHooks({ resolve, load });
   hooks.unshift({ resolve, basePaths });
   if (installed) return;
   installed = true;
-  if (!resolveRunsHooks()) answerResolve();
+  const conditions = resolveConditions();
+  if (conditions) answerResolve(conditions);
 }
 
-function during<T>(next: boolean, run: () => T): T {
-  const previous = forwarded;
-  forwarded = next;
-  try {
-    return run();
-  } finally {
-    forwarded = previous;
-  }
-}
-
-/** Node 24.15 is the first release that runs the hooks for `require.resolve`. */
-function resolveRunsHooks(): boolean {
-  let ran = false;
+/**
+ * The conditions of a `require`, or nothing when `require.resolve` runs the
+ * hooks itself. Node does so from 24.15 on. The newest hook runs first, and it
+ * ends each request, so no hook of the project sees one.
+ */
+function resolveConditions(): string[] | undefined {
+  let conditions: string[] | undefined;
   const probe = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      ran = true;
-      return nextResolve(specifier, context);
+    resolve(_specifier, context) {
+      conditions = Array.from(context.conditions);
+      return { url: "node:module", format: "builtin", shortCircuit: true };
     },
   });
   try {
-    const file = fileURLToPath(import.meta.url);
-    createRequire(file).resolve(file);
+    const require = createRequire(import.meta.url);
+    try {
+      require.resolve(fileURLToPath(import.meta.url));
+    } catch {
+      // Without a hook, a resolver of the project can refuse the request.
+    }
+    if (conditions) return undefined;
+    require("node:module");
+    return conditions;
   } finally {
     probe.deregister();
   }
-  return ran;
 }
 
-function answerResolve(): void {
+function answerResolve(conditions: string[]): void {
   const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
   if (typeof native !== "function") return;
   Reflect.set(nodeModule, "_resolveFilename", (...args: FilenameArguments) => {
-    const [request, parent, , options] = args;
-    const find = () => String(Reflect.apply(native, nodeModule, args));
-    const active = forwarded ? [] : activeHooks();
-    if (!active.length || !parent?.filename || isBuiltin(request))
-      return find();
-    if (!options?.paths)
-      return baseFile(active, request, parent.filename, find);
-    for (const folder of options.paths) {
-      const importer = path.resolve(folder, "index.js");
-      try {
-        return baseFile(active, request, importer, () =>
-          during(true, () => createRequire(importer).resolve(request)),
-        );
-      } catch {
-        // The next folder can still have the package.
-      }
-    }
-    return find();
+    const [request, parent, isMain, options] = args;
+    // Only `require.resolve` gives `false` without the conditions of the hooks.
+    const active =
+      isMain === false && !options?.conditions ? activeHooks() : [];
+    const importer = parent?.filename;
+    if (!active.length || !importer || isBuiltin(request))
+      return Reflect.apply(native, nodeModule, args);
+    const find: Find = (request, options) =>
+      String(
+        Reflect.apply(native, nodeModule, [request, parent, false, options]),
+      );
+    return baseFile(active, conditions, { request, importer, options, find });
   });
 }
 
@@ -129,44 +131,87 @@ function activeHooks(): ActiveHook[] {
 
 /**
  * The file that an importer gets on the base. For an importer in the base
- * sources, the hooks answer first. Node alone finds the file for any other
- * importer, and the hooks only map a repository file to the base.
+ * sources, the hooks answer first. With `paths`, and for another importer, Node
+ * finds the file, and the hooks only map a repository file that the base has.
  */
 function baseFile(
   active: readonly ActiveHook[],
-  request: string,
-  importer: string,
-  find: () => string,
+  conditions: string[],
+  call: Request,
 ): string {
-  if (!active.some(({ paths }) => baseSource(paths, importer))) {
-    const file = find();
-    if (!active.some(({ paths }) => otherSource(paths, realFile(file))))
-      return file;
+  const { request, importer, options, find } = call;
+  let found: string | undefined;
+  if (
+    options?.paths ||
+    !active.some(({ paths }) => baseSource(paths, importer))
+  ) {
+    found = options?.paths ? findInPaths(active, call) : find(request, options);
+    const real = realFile(found);
+    if (!active.some(({ paths }) => hasBaseFile(paths, real))) return found;
   }
   try {
-    return fileURLToPath(
-      runHooks(active, request, find, {
-        conditions: ["require", "node", "module-sync", "node-addons"],
-        importAttributes: {},
-        parentURL: pathToFileURL(importer).href,
-      }).url,
-    );
+    // The hooks do not know `paths`, so they only get the file.
+    return runHooks(active, conditions, {
+      ...call,
+      request: (options?.paths && found) || request,
+    });
   } catch {
     // The error of Node names the request. A load of the file has its own check.
-    return find();
+    return found ?? find(request, options);
+  }
+}
+
+/** Search the folders of the installation when the folders of the base have no result. */
+function findInPaths(
+  active: readonly ActiveHook[],
+  { request, options, find }: Request,
+): string {
+  try {
+    return find(request, options);
+  } catch (error) {
+    if (!viteMissingImport(error)) throw error;
+    const folders = options?.paths?.map((folder) => {
+      for (const { paths } of active)
+        if (paths.dependencyRoot && inside(paths.sourceRoot, folder))
+          return path.join(
+            paths.dependencyRoot,
+            logical(paths.sourceRoot, folder),
+          );
+      return folder;
+    });
+    try {
+      return find(request, { ...options, paths: folders ?? [] });
+    } catch {
+      throw error;
+    }
   }
 }
 
 function runHooks(
-  [hook, ...rest]: readonly ActiveHook[],
-  specifier: string,
-  find: () => string,
-  context: ResolveHookContext,
-): ResolveFnOutput {
-  if (!hook) return { url: pathToFileURL(find()).href };
-  return hook.resolve(specifier, context, (specifier, changed) =>
-    runHooks(rest, specifier, find, { ...context, ...changed }),
-  );
+  active: readonly ActiveHook[],
+  conditions: string[],
+  { request, importer, options, find }: Request,
+): string {
+  let [name, foundUrl] = ["", ""];
+  const next = (
+    [hook, ...rest]: readonly ActiveHook[],
+    specifier: string,
+    context: ResolveHookContext,
+  ): ResolveFnOutput => {
+    if (hook)
+      return hook.resolve(specifier, context, (specifier, changed) =>
+        next(rest, specifier, { ...context, ...changed }),
+      );
+    name = find(specifier, options);
+    foundUrl = isBuiltin(name) ? `node:${name}` : pathToFileURL(name).href;
+    return { url: foundUrl };
+  };
+  const { url } = next(active, request, {
+    conditions,
+    importAttributes: {},
+    parentURL: pathToFileURL(importer).href,
+  });
+  return url === foundUrl ? name : fileURLToPath(url);
 }
 
 /** The real path of a file, or the name itself when only a loader knows it. */
@@ -182,12 +227,17 @@ function baseSource(paths: ModulePaths, file: string): boolean {
   return inside(paths.sourceRoot, file) && paths.repositoryOwned(file);
 }
 
-/** Whether a file is a repository file of another side, such as the working tree. */
-function otherSource(paths: ModulePaths, real: string): boolean {
+/** Whether the base has the repository file of another side, such as the working tree. */
+function hasBaseFile(paths: ModulePaths, real: string): boolean {
+  if (
+    inside(paths.sourceRoot, real) ||
+    real.split(path.sep).includes("node_modules") ||
+    paths.dependencyDirectory(real)
+  )
+    return false;
+  const root = paths.repositoryRoots.find((root) => inside(root, real));
   return (
-    !inside(paths.sourceRoot, real) &&
-    !real.split(path.sep).includes("node_modules") &&
-    !paths.dependencyDirectory(real) &&
-    paths.repositoryRoots.some((root) => inside(root, real))
+    root !== undefined &&
+    existsSync(path.join(paths.sourceRoot, logical(root, real)))
   );
 }
