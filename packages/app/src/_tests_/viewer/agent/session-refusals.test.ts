@@ -195,6 +195,28 @@ for (const [reason, notice] of [
     await page.answer(taken());
     assert.deepEqual(page.shown(), [notice, undefined]);
   });
+
+  test(`the ${notice} notice that stood at the press of Send ends once Mokly takes the message, also after a wait for its files`, async (t) => {
+    const page = await twoSessions(t);
+    await page.sendA(refused(reason));
+    await page.sendB(taken());
+    assert.deepEqual(page.shown(), [undefined, undefined]);
+  });
+
+  test(`the ${notice} notice ends with the first message of a failed turn that Mokly takes, also when it refuses the second`, async (t) => {
+    const page = await twoSessions(t);
+    await page.sendA(refused(reason));
+    act(() =>
+      page.tab.current.sendAgain(b!.session, [
+        { body: "One" },
+        { body: "Two" },
+      ]),
+    );
+    await page.answer(taken());
+    assert.deepEqual(page.shown(), [undefined, undefined]);
+    await page.answer(refused("unavailable"));
+    assert.deepEqual(page.shown(), [undefined, "unavailable"]);
+  });
 }
 
 test("a refusal that comes after the reader left the branch shows neither there nor after a return", async (t) => {

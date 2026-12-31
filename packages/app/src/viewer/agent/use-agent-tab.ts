@@ -136,7 +136,7 @@ export function useAgentTab(input: {
   // Send messages to a session one at a time, oldest first: each waits for
   // the answer to the one before it, so the first starts a turn or waits,
   // and each later one steers that turn or waits with it. `sent` hears the
-  // messages left after each one that went. Each message and each start
+  // messages left after each one that Mokly took. Each message and each start
   // carries the composer's model and effort, and its context.
   const toSession = useCallback(
     async (
@@ -170,7 +170,7 @@ export function useAgentTab(input: {
       if (message.trim().length === 0 || files.held) return;
       forget(key);
       const { model: chosen, effort } = model;
-      const sendWith = async (ids: readonly string[]) => {
+      const sendWith = async (ids: readonly string[], taken: () => void) => {
         const given = { ...withContext(shown), ...withAttachments(ids) };
         if (place.kind === "session") {
           const attachments = ids.map((attachmentId) => ({ attachmentId }));
@@ -200,11 +200,14 @@ export function useAgentTab(input: {
             }),
           );
         }
+        taken();
         change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
         files.sent();
         contextSent();
       };
-      files.send((ids, later) => write(key, () => sendWith(ids), later));
+      files.send((ids) =>
+        write(key, (taken) => sendWith(ids, taken), refusals),
+      );
     },
     [
       texts,
@@ -213,6 +216,7 @@ export function useAgentTab(input: {
       scope,
       model,
       write,
+      refusals,
       forget,
       toSession,
       projectId,
@@ -236,14 +240,20 @@ export function useAgentTab(input: {
       const works = send.pending || filesOf(key).renewing;
       if (messages.length === 0 || works) return;
       setRest(key, messages);
-      write(key, () =>
-        forgetSettled(
-          toSession(session.id, messages, (rest) => setRest(key, rest)),
-          () => setRest(key),
-        ),
+      write(
+        key,
+        (taken) =>
+          forgetSettled(
+            toSession(session.id, messages, (rest) => {
+              taken();
+              setRest(key, rest);
+            }),
+            () => setRest(key),
+          ),
+        refusals,
       );
     },
-    [setRest, filesOf, send.pending, write, toSession],
+    [setRest, filesOf, send.pending, write, refusals, toSession],
   );
 
   return {

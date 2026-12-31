@@ -23,12 +23,17 @@ export interface TabWrite {
   /**
    * Send from the place of the key, and answer whether the send began: nothing
    * goes while another send works. The refusal of the place goes as its send
-   * begins, and the refusals of the other places stay. A message that Mokly
-   * takes ends the notices of the other places, because a login or a sandbox
-   * can run it. A send that waited for its files, as `later` says, leaves
-   * them in view, because the reader may not have seen them.
+   * begins, and the refusals of the other places stay. `work` calls `taken`
+   * for each message that Mokly takes. It ends the notices of the other places
+   * among `seen`, the refusals at the reader's press, because a login or a
+   * sandbox can run the message. A notice that came after the press stays,
+   * because the reader may not have seen it.
    */
-  write: (key: string, work: () => Promise<void>, later?: boolean) => boolean;
+  write: (
+    key: string,
+    work: (taken: () => void) => Promise<void>,
+    seen: Refusals,
+  ) => boolean;
   /** Forget the refusal of a place. */
   forget: (key: string) => void;
   /** Forget the refusal of each place whose message no login could run. */
@@ -88,22 +93,28 @@ export function useTabWrite(
   // Every send and start of the tab runs here, so none leaves out the report
   // of its refusal.
   const write = useCallback<TabWrite["write"]>(
-    (key, work, later = false) => {
+    (key, work, seen) => {
       let began = false;
       void run(async () => {
         began = true;
         const from = visit.current;
+        const answered: typeof change = (next) => {
+          if (visit.current === from) change(next);
+        };
+        const taken = () =>
+          answered((all) =>
+            keep(
+              all,
+              (error, other) => !holdsNotice(error) || seen[other] !== error,
+            ),
+          );
         forget(key);
         try {
-          await noted(work());
+          await noted(work(taken));
         } catch (caught) {
           const error = asApiError(caught) ?? unexpectedError();
-          if (visit.current === from)
-            change((all) => ({ ...all, [key]: error }));
-          return;
+          answered((all) => ({ ...all, [key]: error }));
         }
-        if (visit.current === from && !later)
-          change((all) => keep(all, (error) => !holdsNotice(error)));
       });
       return began;
     },

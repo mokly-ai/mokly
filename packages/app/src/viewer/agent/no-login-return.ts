@@ -7,7 +7,10 @@ import type { AgentFoot } from "./state";
  * notice: the refusal goes, so the composer shows again with the reader's
  * message, its field takes the focus, and the next send asks Mokly again. A
  * send that no login can run brings the notice back, with the message kept.
- * The settings can close with no change, so only the next send tells.
+ * The settings can close with no change, so only the next send tells. The
+ * reader can repair a login from any session, so each close of the settings
+ * ends the no-login notice of every session, and only a notice in view gives
+ * its field the focus.
  */
 export function useNoLoginReturn(input: {
   /** Whether the address opens a settings pane. */
@@ -26,9 +29,9 @@ export function useNoLoginReturn(input: {
   useEffect(() => {
     const closed = wasOpen.current && !settingsOpen;
     wasOpen.current = settingsOpen;
-    if (!closed || foot !== "no-login") return;
+    if (!closed) return;
     clear();
-    setReturning(true);
+    if (foot === "no-login") setReturning(true);
   }, [settingsOpen, foot, clear]);
 
   // The field takes the focus once the composer stands in the notice's place.

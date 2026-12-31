@@ -191,9 +191,9 @@ Agent tab of the viewer's right panel, and the live stage.
   refusal at the limit of two and the
   [no-login notice](./agent-logins.md#login-order) state a fact outside the
   message, so they also end once Mokly takes a message that the reader sends
-  from another place. A message that waited for its
-  [files](./agent-sessions-attachments.md#the-composer) ends neither, because
-  the reader may not have seen the refusal.
+  from another place after the refusal. A refusal that comes while a message
+  waits for its [files](./agent-sessions-attachments.md#the-composer) stays,
+  because the reader may not have seen it.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
   changes the screens. It takes its expanded height only while a notice or a

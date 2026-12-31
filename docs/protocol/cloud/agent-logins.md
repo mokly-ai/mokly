@@ -216,9 +216,10 @@ cache headers and error envelopes. `{agent}` is `claude`.
   raise the limit.
 - The notice comes from the refusal of a send or a start. When the settings
   dialog closes over the Agent tab's notice, the composer comes back with the
-  reader's message, and its field takes the focus. The notice also ends in
-  every other session of the tab. The next send asks Mokly again. A send that
-  no login can run brings the notice back, with the message kept.
+  reader's message, and its field takes the focus. Each close of the dialog
+  also ends the notice in the tab's other sessions, because one login serves
+  them all. The next send asks Mokly again. A send that no login can run
+  brings the notice back, with the message kept.
 - Decision: the composer comes back when the settings dialog closes, rather
   than when a read says that a login can run the next turn, because no read
   says so, and the refusal at the send stays the check. The accepted cost:
