@@ -16,9 +16,8 @@ export type StylesheetWay = (
 ) => Promise<string | undefined>;
 
 interface StylesheetImport {
-  /** The name in the stylesheet. */
   source: string;
-  /** The name after the alias rules. */
+  /** The source after the alias rules. */
   target: string;
   from: string;
   selected: string;
@@ -26,8 +25,11 @@ interface StylesheetImport {
 
 /**
  * Record the paths through a symbolic link by which an import reached `selected`. Vite gives only
- * the real path. The way with the links also covers a name that a `package.json` maps. Tailwind
- * looks up a file with another suffix, and then reads another file.
+ * the real path, and `way` gives the path with the links.
+ *
+ * Vite also looks up each CSS file that the text of a Sass or Less file names, in a comment and in
+ * a branch that does not run too. So such a name gives no path. Tailwind looks up a file with
+ * another suffix, and then reads another file.
  */
 export async function recordStylesheetLinks(
   { paths, root }: Pick<ViteLookup, "paths" | "root">,
@@ -35,46 +37,49 @@ export async function recordStylesheetLinks(
   way: StylesheetWay,
   options: VitePathOptions,
 ): Promise<void> {
-  if (!paths.repositoryOwned(from) || !viteStylesheet(selected)) return;
-  if (onlyCommented(from, source)) return;
-  const directory = path.dirname(from);
-  const named = await way(source, from).catch(() => undefined);
-  const file = named && viteFile(named);
+  const native = options.extensions?.join() === ".css";
+  if (!paths.repositoryOwned(from) || (!native && source.endsWith(".css")))
+    return;
+  const id = await way(source, from).catch(() => undefined);
+  const named = path.normalize((id && viteFile(id)) || selected);
+  if (!viteStylesheet(named)) return;
   const links = new LinkRoutes(paths).of([target], selected, () => [
-    ...(file ? [path.normalize(file)] : []),
-    ...stylesheetCandidates(root, target, directory, options),
+    named,
+    ...stylesheetCandidates(root, target, path.dirname(from), options),
   ]);
   for (const link of links) paths.lookups.link(link, selected);
 }
 
 /**
- * Whether only comments of a Sass or Less file have the import. Vite also looks up the CSS
- * imports in the comments of a file that another file loads.
+ * Record the links of a stylesheet of the public directory, which Vite selects without a lookup.
+ * Without that file, the same URL names a file below the Vite root.
  */
-function onlyCommented(file: string, source: string): boolean {
-  if (!/\.(?:scss|sass|less)$/i.test(file)) return false;
-  const text = fs.readFileSync(file, "utf8");
-  const code = text.replace(/\/\*[^]*?\*\/|\/\/.*/g, "");
-  return text.includes(source) && !code.includes(source);
-}
-
-/** Record the links of a stylesheet of the public directory, which Vite selects without a lookup. */
 export function recordPublicLinks(
-  paths: ModulePaths,
+  { paths, root }: Pick<ViteLookup, "paths" | "root">,
   publicDir: string,
   file: string,
 ): void {
-  if (publicDir && inside(publicDir, file)) recordNamedLinks(paths, file);
+  if (publicDir && inside(publicDir, file))
+    recordNamedLinks(paths, file, [
+      path.join(root, path.relative(publicDir, file)),
+    ]);
 }
 
-/** Record the links of a stylesheet that an absolute path names. */
+/** Record the links of a stylesheet that an absolute path names, unless `others` need no link. */
 export function recordNamedLinks(
   paths: ModulePaths,
   file: string | undefined,
+  others: readonly string[] = [],
 ): void {
-  if (!file || !viteStylesheet(file) || !fs.existsSync(file)) return;
-  const selected = fs.realpathSync.native(file);
-  for (const link of new LinkRoutes(paths).of([file], selected, () => [file]))
+  if (!file || !viteStylesheet(file)) return;
+  let selected: string;
+  try {
+    selected = fs.realpathSync.native(file);
+  } catch {
+    return;
+  }
+  const files = [file, ...others];
+  for (const link of new LinkRoutes(paths).of([file], selected, () => files))
     paths.lookups.link(link, selected);
 }
 
@@ -85,6 +90,8 @@ function* stylesheetCandidates(
   directory: string,
   { extensions = [], tryIndex = true, tryPrefix }: VitePathOptions,
 ): Generator<string> {
+  // A `package.json` maps a name that starts with a hash.
+  if (target.startsWith("#")) return;
   const name = target.replace(/[?#].*$/, "");
   const files = function* (file: string) {
     for (const extension of extensions) yield file + extension;

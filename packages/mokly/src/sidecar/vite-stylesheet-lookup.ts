@@ -34,14 +34,13 @@ export async function resolveViteStylesheet(
   options: VitePathOptions,
 ): Promise<string | undefined> {
   const { paths } = lookup;
-  const written = source;
   source = await lookup.withOwnerAlias(source, importer);
   const from = viteLookupImporter(lookup.directory, importer);
   const target = await lookup.aliased(source, importer);
   const recordLinks = (selected: string) =>
     recordStylesheetLinks(
       lookup,
-      { source: written, target, from, selected },
+      { source, target, from, selected },
       way,
       options,
     );

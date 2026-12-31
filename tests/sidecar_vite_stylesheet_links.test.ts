@@ -69,7 +69,7 @@ const alias = (transformer: string) => `export default {
 
 for (const transformer of ["postcss", "lightningcss"])
   test(`a stylesheet of ${transformer} names each way of an import through a link`, async (context) => {
-    const { links } = await project(
+    const { root, links } = await project(
       context,
       {
         "vite.config.mjs": alias(transformer),
@@ -81,8 +81,12 @@ for (const transformer of ["postcss", "lightningcss"])
 @import "/f.css";
 @import "../one.css";
 @import "#mapped";
+@import "../suffix.css";
 @import "./nested.css";`,
-        "package.json": '{ "imports": { "#mapped": "./mapped/h.css" } }',
+        "lib/plain": ".plain { color: red }",
+        "package.json": JSON.stringify({
+          imports: { "#mapped": "./mapped/h.css" },
+        }),
         "styles/nested.css": '@import "../deep/g.css";',
       },
       [
@@ -96,6 +100,8 @@ for (const transformer of ["postcss", "lightningcss"])
         "mapped",
       ],
     );
+    const suffix = path.join(root, "suffix.css");
+    await link(path.join(root, "lib/plain"), suffix, "file");
     assert.deepEqual(await links("styles/main.css"), [
       "aliased/d.css",
       "deep/g.css",
@@ -105,6 +111,7 @@ for (const transformer of ["postcss", "lightningcss"])
       "public/f.css",
       "styles/beside/c.css",
       "styles/near/a.css",
+      "suffix.css",
       "url/e.css",
     ]);
   });
@@ -118,10 +125,14 @@ test("a stylesheet import that needs no link names none", async (context) => {
 @import /* "../unused/b.css" */ "../lib/c.css";
 @import "@real/d.css";
 @import "kit/kit.css";
+@import "/public.css";
 .text::before { content: '@import "../unused/e.css"'; }`,
+      "public.css": ".public { color: red }",
     },
     ["unused"],
   );
+  const top = path.join(root, "public.css");
+  await link(top, path.join(root, "public/public.css"), "file");
   await packageAt(path.join(root, "packages/kit"), "kit", "");
   await write(path.join(root, "packages/kit/kit.css"), ".kit { color: red }");
   for (const name of ["node_modules/kit", "styles/kit"])
@@ -135,10 +146,9 @@ test("a Sass stylesheet names the file that a link leads to", async (context) =>
     {
       "lib/_part.scss": ".part { color: red }",
       "lib/_index.scss": ".index { color: red }",
-      // Vite rewrites the CSS imports of a file in another folder, also in its comments.
+      // Vite looks up each CSS file that the text of a file in another folder names.
       "nested/_part.scss": `// @import "../unused/b.css";
-/* @import "../unused/c.css"; */
-@import "../rewritten/d.css";`,
+@if false { @import "../unused/b.css"; }`,
       "packed/package.json": '{ "style": "theme.scss" }',
       "packed/theme.scss": ".theme { color: red }",
       "styles/main.scss": `// @use "../unused/a";
@@ -149,7 +159,7 @@ test("a Sass stylesheet names the file that a link leads to", async (context) =>
 @use "../folder";
 @use "../plain/a";`,
     },
-    ["partial", "folder", "plain", "rewritten", "unused"],
+    ["partial", "folder", "plain", "unused"],
   );
   await fs.rename(path.join(root, "packed"), path.join(root, "real"));
   await link(path.join(root, "real"), path.join(root, "packed"));
@@ -158,7 +168,6 @@ test("a Sass stylesheet names the file that a link leads to", async (context) =>
     "packed/theme.scss",
     "partial/_part.scss",
     "plain/a.css",
-    "rewritten/d.css",
   ]);
 });
 
