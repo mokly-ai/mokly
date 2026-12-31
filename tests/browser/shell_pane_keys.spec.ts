@@ -21,6 +21,8 @@ test("F6 cycles visible panes in both directions from the catalogue search", asy
     await page.keyboard.press("F6");
     await expect(pane).toBeFocused();
   }
+  // The canvas is a region, not a control, so its keyboard focus draws no mark.
+  await expect(canvas).toHaveCSS("outline-style", "none");
   await search.focus();
   for (const pane of [panel, canvas, catalogue, panel]) {
     await page.keyboard.press("Shift+F6");
