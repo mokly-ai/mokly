@@ -6,6 +6,7 @@ import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
 import { inside, repositoryOwned } from "./path-scope.js";
+import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import {
   linkedFile,
@@ -116,8 +117,9 @@ export function withViteNodePeers<T>(
       load(url, context, nextLoad) {
         const generation = active.getStore();
         const loaded = nextLoad(url, context);
-        return generation && mappedPaths(generation)
-          ? nativeRequire(context, loaded)
+        return generation &&
+          (!mixedLoadHooksSupported || mappedPaths(generation))
+          ? nativeRequire(url, context, loaded)
           : loaded;
       },
     });

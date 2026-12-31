@@ -321,11 +321,23 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
     `nextDirectory`. It first calls `refreshNextEnv`, and it passes its plugins
     through `withNextFonts`, both with that directory.
 
-  On Node 22, the load hook also reads the source of a CommonJS module that
-  the asynchronous loader leaves empty, and it keeps Node's own `require` for
-  a CommonJS module that an ES module imports. The guard changes no
-  environment value, so presets and stories read the environment of the
-  process.
+  `mixedLoadHooksSupported` in
+  [`src/sidecar/postcss-loader-options.ts`](./postcss-loader-options.ts) tells
+  the Node releases that load CommonJS right when a hook takes part: 22.22.3,
+  24.11.1, 25.1, and later releases of each line. In the other releases, the
+  load hook reads the source of a CommonJS module that an asynchronous loader
+  leaves empty, such as the one of Storybook. There, Node also looks up the
+  packages of an imported CommonJS module before any resolve hook runs.
+  `nativeRequire` in [`src/sidecar/vite-node-files.ts`](./vite-node-files.ts) keeps
+  Node's own `require` for such a module, which has no such fault. The hook
+  applies it to each module whose source it reads, and on Node 22 to every
+  load. The Vite hooks of `vite-node-peers.ts` and `vite-config-resolution.ts`
+  apply it in the other affected releases, and on a base in every release. The
+  hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
+  Node's own `require` skips the asynchronous loaders of a project, so no other
+  load gets it. It also needs a file, so a module that only a hook knows stays
+  as it is. The guard changes no environment value, so presets and stories read
+  the environment of the process.
 
 ### esbuild Compilation and Reuse
 
@@ -1193,8 +1205,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   file that was absent changes the setup when it appears, and the manifests above
   each module, which decide its format and its `#` imports. Under
   `recordStorybookSetup`, it also records each module that Node resolves in a dependency directory, such as a preset
-  module. It adds no `load` hook, because a process-wide `load` hook breaks
-  some CommonJS imports on Node 22.
+  module. Its `load` hook only keeps Node's own `require`, as `storybook-load.ts`
+  above describes.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each
   bundled file and sets each script's values for `__dirname`, `__filename`, and
   `import.meta`.
