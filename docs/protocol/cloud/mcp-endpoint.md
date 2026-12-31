@@ -39,7 +39,7 @@ Decision: a project key is refused, because the endpoint acts for a person.
 
 These answers use the [REST error envelope](./rest-transport.md). A 401 also
 carries `WWW-Authenticate: Bearer` with `resource_metadata`, the address of the
-[resource metadata](./oauth-outside-apps.md#resource), and `scope`, the three
+[resource metadata](./oauth-outside-apps.md#resource), and `scope`, the four
 scopes of the tools. It adds `error="invalid_token"` when the request carried a
 credential. A 403 `scope-missing` carries `error="insufficient_scope"`, the
 same `resource_metadata`, and the missing scope in `scope`.
@@ -105,7 +105,7 @@ request, then the entries of its publication and its comments.
 | `read_entry`          | `publications:read` | The HTML of one view of an entry, and its address in the viewer |
 | `list_comments`       | `reviews:read`      | The comment threads of a branch or a pull request               |
 | `read_comment_thread` | `reviews:read`      | The comments of one comment thread                              |
-| `create_thread`       | `agents:write`      | Nothing. It [creates a thread](./mcp-endpoint-threads.md)       |
+| `create_thread`       | `threads:write`     | Nothing. It [creates a thread](./mcp-endpoint-threads.md)       |
 
 `tools/list` gives the tools whose scope the credential holds, in this order.
 Each tool that reads is marked as read only.

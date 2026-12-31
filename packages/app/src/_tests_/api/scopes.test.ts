@@ -11,6 +11,7 @@ import {
   levelWords,
 } from "../../api/scopes";
 import type { Area } from "../../api/scopes";
+import { accessChoice, accessLevelsOf } from "../../settings/panes/key-access";
 import { personalKey, projectKey } from "../../settings/panes/key-kinds";
 import { repositoryRoot } from "../root";
 
@@ -59,9 +60,10 @@ test("a credential reads one line for each area it reaches", () => {
     "Everything you can do in Mokly",
   ]);
   const cli = everyScope.filter((scope) => scope !== "keys:write");
-  assert.equal(accessLines(cli).length, 11);
-  assert.equal(accessLines(cli).at(-2), "API keys: read");
-  assert.equal(accessLines(cli).at(-1), "Agents: read and write");
+  assert.equal(accessLines(cli).length, 12);
+  assert.equal(accessLines(cli).at(-3), "API keys: read");
+  assert.equal(accessLines(cli).at(-2), "Agents: read and write");
+  assert.equal(accessLines(cli).at(-1), "Threads: read and write");
 });
 
 test("a project key names its one project in the area of projects", () => {
@@ -103,4 +105,28 @@ test("a form offers the levels its kind may hold, and publishing alone", () => {
     "none",
     "read",
   ]);
+});
+
+test("the threads choice shows and keeps what the agents choice includes", () => {
+  const threads = areaOf("threads:write");
+  for (const [held, level, choices] of [
+    [["projects:read"], "none", ["none", "read", "both"]],
+    [["agents:read"], "read", ["read", "both"]],
+    [["agents:read", "threads:write"], "both", ["read", "both"]],
+    [["agents:read", "agents:write"], "both", ["both"]],
+  ] as const)
+    assert.deepEqual(
+      accessChoice(personalKey, accessLevelsOf(personalKey, held), threads),
+      { level, choices },
+      held.join(" "),
+    );
+});
+
+test("an older app that names only the agent scopes reads its threads too", () => {
+  assert.deepEqual(accessLines(["agents:read", "agents:write"]), [
+    "Agents: read and write",
+    "Threads: read and write",
+  ]);
+  const older = everyScope.filter((scope) => !scope.startsWith("threads:"));
+  assert.deepEqual(accessLines(older), ["Everything you can do in Mokly"]);
 });

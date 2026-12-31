@@ -83,6 +83,10 @@ define_scopes!(
     AgentsRead = "agents:read",
     /// `agents:write`.
     AgentsWrite = "agents:write",
+    /// `threads:read`.
+    ThreadsRead = "threads:read",
+    /// `threads:write`.
+    ThreadsWrite = "threads:write",
 );
 
 /// A scope outside the protocol inventory.
@@ -111,9 +115,20 @@ impl Scope {
     const fn bit(self) -> u32 {
         1 << self as u8
     }
+
+    /// The bits of this scope and of the scope that it includes. A message to Claude makes the
+    /// thread of its branch, so each agent scope includes the thread scope of its kind.
+    const fn bits(self) -> u32 {
+        let included = match self {
+            Self::AgentsRead => Self::ThreadsRead.bit(),
+            Self::AgentsWrite => Self::ThreadsWrite.bit(),
+            _ => 0,
+        };
+        self.bit() | included
+    }
 }
 
-/// The scopes granted to one credential.
+/// The scopes granted to one credential, with the scopes that they include.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ScopeSet(u32);
 
@@ -139,6 +154,14 @@ impl ScopeSet {
 
 impl FromIterator<Scope> for ScopeSet {
     fn from_iter<T: IntoIterator<Item = Scope>>(scopes: T) -> Self {
-        Self(scopes.into_iter().fold(0, |bits, scope| bits | scope.bit()))
+        Self(
+            scopes
+                .into_iter()
+                .fold(0, |bits, scope| bits | scope.bits()),
+        )
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/scopes_tests.rs"]
+mod scopes_tests;

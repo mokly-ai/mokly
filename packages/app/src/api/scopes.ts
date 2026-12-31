@@ -31,6 +31,7 @@ export const areas = [
   { label: "Billing", read: "billing:read", write: "billing:write" },
   { label: "API keys", read: "keys:read", write: "keys:write" },
   { label: "Agents", read: "agents:read", write: "agents:write" },
+  { label: "Threads", read: "threads:read", write: "threads:write" },
 ] as const satisfies readonly Area[];
 
 /** Every scope, in the order of the scope list: each read before its write. */
@@ -42,6 +43,18 @@ export const everyScope: readonly Scope[] = areas.flatMap((area) => [
 /** Whether one value names a scope of the scope list. */
 export function isScope(value: string): value is Scope {
   return everyScope.some((scope) => scope === value);
+}
+
+/**
+ * The scopes that the given ones include, as `scopes.md` says: a message to
+ * Claude makes the thread of its branch, so each agent scope includes the
+ * thread scope of its kind.
+ */
+export function includedScopes(held: readonly Scope[]): Scope[] {
+  const included: Scope[] = [];
+  if (held.includes("agents:read")) included.push("threads:read");
+  if (held.includes("agents:write")) included.push("threads:write");
+  return included;
 }
 
 /** What a credential may do in one area. */
@@ -105,15 +118,18 @@ export const everything = "Everything you can do in Mokly";
 
 /**
  * What a credential holds: one line for each area it reaches, in the words of
- * its level, or one line for a credential that holds every scope.
+ * its level, or one line for a credential that holds every scope. The scopes
+ * that the held ones include count too, because an older app names only the
+ * agent scopes.
  */
 export function accessLines(
   held: readonly Scope[],
   within: readonly Area[] = areas,
 ): string[] {
-  if (everyScope.every((scope) => held.includes(scope))) return [everything];
+  const reached = [...held, ...includedScopes(held)];
+  if (everyScope.every((scope) => reached.includes(scope))) return [everything];
   return within.flatMap((area) => {
-    const level = levelOf(area, held);
+    const level = levelOf(area, reached);
     return level === "none"
       ? []
       : [area.label + ": " + levelWords(area, level).toLowerCase()];

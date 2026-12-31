@@ -87,7 +87,7 @@ pub struct OAuthClientView {
 pub struct McpResourceMetadata {
     resource: String,
     authorization_servers: [String; 1],
-    scopes_supported: [&'static str; 3],
+    scopes_supported: [&'static str; 4],
     bearer_methods_supported: [&'static str; 1],
     resource_name: &'static str,
 }

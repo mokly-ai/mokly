@@ -74,15 +74,16 @@ test("the page opens only the redirects that an outside app may use", () => {
     );
 });
 
-test("an outside app gets the read scopes that it names, or all three", () => {
-  const all = "projects:read publications:read reviews:read";
+test("an outside app gets the scopes that it names, or all four", () => {
+  const all = "projects:read publications:read reviews:read threads:write";
   const cases: [string, Record<string, string | readonly string[]>, string][] =
     [
       ["no scope", {}, all],
       ["an empty scope", { scope: "" }, all],
-      ["one of the three", { scope: "reviews:read" }, "reviews:read"],
+      ["one of the four", { scope: "reviews:read" }, "reviews:read"],
+      ["only reads", { scope: "projects:read agents:write" }, "projects:read"],
       [
-        "more than the three",
+        "more than the four",
         { scope: "publish projects:read x" },
         "projects:read",
       ],

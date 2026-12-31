@@ -64,7 +64,8 @@ the known OAuth clients with their redirects and scopes. `mkc-auth`
 parses it into its client registry, and the app imports the same file.
 `VERIFIED_OAUTH_CLIENTS_JSON` lists the exact document addresses that Mokly
 has checked. `MCP_OAUTH_SCOPES` and `MCP_RESOURCE_PATH` describe the outside
-app's access on the API origin. `REFUSED_OAUTH_REDIRECT_SCHEMES_JSON` lists
+app's access on the API origin, and the app reads the same scopes from
+`data/outside-app-scopes.json`. `REFUSED_OAUTH_REDIRECT_SCHEMES_JSON` lists
 the schemes and prefixes that cannot be used in an outside app redirect.
 
 `entry_path` owns the portable Mokly entry grammar. `entry_path::entry_path`

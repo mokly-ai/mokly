@@ -23,7 +23,12 @@ import {
 const page = "app/account/oauth-authorize/outside";
 
 /** What every outside approval says an app may do. */
-const access = ["Projects: read", "Publications: read", "Reviews: read"];
+const access = [
+  "Projects: read",
+  "Publications: read",
+  "Reviews: read",
+  "Threads: write",
+];
 
 /** The controls of a confirmation, Allow first. */
 const confirm = [
@@ -37,7 +42,7 @@ function warnings(html: string): number {
   return html.split('data-testid="firna-badge-warning"').length - 1;
 }
 
-test("an outside app's approval names the app, where its access goes and the three reads", () => {
+test("an outside app's approval names the app, where its access goes and what it may do", () => {
   const signedIn = "Signed in as " + onboarding.email;
   for (const [state, title, rows, badged] of [
     [

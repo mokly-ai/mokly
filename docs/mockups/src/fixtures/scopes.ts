@@ -29,6 +29,8 @@ export const scopes = [
   "keys:write",
   "agents:read",
   "agents:write",
+  "threads:read",
+  "threads:write",
 ] as const;
 
 export type Scope = (typeof scopes)[number];
@@ -53,6 +55,7 @@ export const areas = [
   { label: "Billing", read: "billing:read", write: "billing:write" },
   { label: "API keys", read: "keys:read", write: "keys:write" },
   { label: "Agents", read: "agents:read", write: "agents:write" },
+  { label: "Threads", read: "threads:read", write: "threads:write" },
 ] as const satisfies readonly Area[];
 
 /** What a credential may do in one area. */

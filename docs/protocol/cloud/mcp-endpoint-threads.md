@@ -30,7 +30,7 @@ workspace.
 - A `branch` that the project does not list is an error, and the tool makes no
   branch. Decision: a typing mistake must leave no branch on GitHub.
 
-The call needs the scope `agents:write` and the role of a session start. A new
+The call needs the scope `threads:write` and the role of a session start. A new
 branch also needs the connected GitHub account of the person.
 
 `tools/list` leaves the tool out where the API answers `operation-unavailable`

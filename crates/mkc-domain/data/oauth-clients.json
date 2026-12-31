@@ -34,7 +34,9 @@
       "billing:write",
       "keys:read",
       "agents:read",
-      "agents:write"
+      "agents:write",
+      "threads:read",
+      "threads:write"
     ]
   },
   {
@@ -68,7 +70,9 @@
       "keys:read",
       "keys:write",
       "agents:read",
-      "agents:write"
+      "agents:write",
+      "threads:read",
+      "threads:write"
     ]
   }
 ]

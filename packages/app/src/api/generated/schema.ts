@@ -2394,7 +2394,7 @@ export interface components {
             owner: components["schemas"]["ApiKeyOwner"];
             name: string;
             prefix: string;
-            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "keys:write" | "agents:read" | "agents:write")[];
+            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "keys:write" | "agents:read" | "agents:write" | "threads:read" | "threads:write")[];
             projectIds: string[] | null;
             /** Format: date-time */
             expiresAt: string | null;
@@ -2972,7 +2972,7 @@ export interface components {
         };
         CreatePersonalApiKey: {
             name: string;
-            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "agents:read" | "agents:write")[];
+            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "agents:read" | "agents:write" | "threads:read" | "threads:write")[];
             /** @default 90-days */
             expiresIn: components["schemas"]["KeyEnd"];
             projectIds?: string[];
@@ -3430,7 +3430,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             clientId: string;
-            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "keys:write" | "agents:read" | "agents:write")[];
+            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "keys:write" | "agents:read" | "agents:write" | "threads:read" | "threads:write")[];
             deviceLabel: string | null;
             /** Format: date-time */
             lastUsedAt: string | null;

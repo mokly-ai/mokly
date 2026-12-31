@@ -82,8 +82,9 @@ makes one. A conversation of comments is a
 
 Every route follows [REST transport](./rest-transport.md). Every route needs
 [member access](./agent-sessions.md#roles) and answers `not-found` without it,
-so a public reader reads no thread. The reads need `agents:read` and the
-writes `agents:write`.
+so a public reader reads no thread. The reads need `threads:read` and the
+writes `threads:write`. `createThread` with a message starts Claude, so it also
+needs `agents:write`.
 
 | Operation      | Method and path                                      | Body           | Success             |
 | -------------- | ---------------------------------------------------- | -------------- | ------------------- |
@@ -187,7 +188,7 @@ interface Thread {
 ## Live Notices
 
 Threads send one [notice kind](./live-channel.md#notices) to the sockets of
-their project whose credential holds `agents:read`.
+their project whose credential holds `threads:read`.
 
 | Kind     | Sent on                                                         | `id`          | `sequence` |
 | -------- | --------------------------------------------------------------- | ------------- | ---------- |
