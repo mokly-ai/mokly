@@ -41,8 +41,8 @@ fn two_paths_never_print_the_same_text() {
         (format!("$'site-{UNIT}'").into(), format!("$'site-{UNIT}'")),
         (unit("$'site-", "'"), format!("./$'$\\'site-{UNIT}\\''")),
         (
-            unit(&format!("{UNIT}-"), ""),
-            format!("./$'\\{UNIT}-{UNIT}'"),
+            unit(&format!("x{UNIT}-"), ""),
+            format!("./$'x\\{UNIT}-{UNIT}'"),
         ),
         ("a b\"c".into(), "a b\"c".to_owned()),
         ("a\\u000ab".into(), "a\\u000ab".to_owned()),
