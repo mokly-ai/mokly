@@ -10,7 +10,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { useCaseStep, useCaseSteps } from "./use_case_steps.js";
-import { expectFrameSource } from "./workspace_actions.js";
+import { expectFramePath } from "./workspace_actions.js";
 
 const TOUR = "/view/example/tour/";
 
@@ -87,7 +87,7 @@ test("with every view chosen, each step is a block of Desktop beside Mobile and 
     useCaseStep(page, step).filter({
       has: page.locator(`iframe[title$="${view}"]`),
     });
-  await expectFrameSource(
+  await expectFramePath(
     frame(1, "desktop — dark").locator("iframe"),
     /example\/screens\/welcome\/index\.desktop\.dark\.html$/u,
   );

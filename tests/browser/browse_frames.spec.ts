@@ -19,7 +19,7 @@ import {
   canvasFrame,
   chooseScheme,
   chooseViewport,
-  expectFrameSource,
+  expectFramePath,
   NARROW_WINDOW,
 } from "./workspace_actions.js";
 
@@ -54,19 +54,19 @@ test("each canvas frame keeps its own scheme and surface through the Appearance"
 }) => {
   await page.goto(WELCOME);
   const expectOwnSchemes = async () => {
-    await expectFrameSource(
+    await expectFramePath(
       page.locator(canvasFrame("mobile", "light")),
       /example\/screens\/welcome\/index\.mobile\.html$/,
     );
-    await expectFrameSource(
+    await expectFramePath(
       page.locator(canvasFrame("mobile", "dark")),
       /example\/screens\/welcome\/index\.mobile\.dark\.html$/,
     );
-    await expectFrameSource(
+    await expectFramePath(
       page.locator(canvasFrame("desktop", "light")),
       /example\/screens\/welcome\/index\.desktop\.html$/,
     );
-    await expectFrameSource(
+    await expectFramePath(
       page.locator(canvasFrame("desktop", "dark")),
       /example\/screens\/welcome\/index\.desktop\.dark\.html$/,
     );
@@ -130,11 +130,11 @@ test("the viewport choice keeps the canvas frames mounted with their sources", a
   await chooseViewport(page, "mobile");
   expect(await mobile?.evaluate((node) => node.isConnected)).toBe(true);
   expect(await desktop?.evaluate((node) => node.isConnected)).toBe(true);
-  await expectFrameSource(
+  await expectFramePath(
     page.locator(canvasFrame("mobile", "dark")),
     /example\/screens\/welcome\/index\.mobile\.dark\.html$/,
   );
-  await expectFrameSource(
+  await expectFramePath(
     page.locator(canvasFrame("desktop", "dark")),
     /example\/screens\/welcome\/index\.desktop\.dark\.html$/,
   );
@@ -176,11 +176,11 @@ test("use-case steps keep the use case's own Light frames under Dark, each label
   await expect(page.locator("#mb-main h2")).toHaveText("Example tour");
 
   await expect(useCaseSteps(page)).toHaveCount(2);
-  await expectFrameSource(
+  await expectFramePath(
     useCaseStepFrame(page, 1),
     /example\/screens\/welcome\/index\.desktop\.html$/,
   );
-  await expectFrameSource(
+  await expectFramePath(
     useCaseStepFrame(page, 2),
     /example\/screens\/details\/index\.desktop\.html$/,
   );

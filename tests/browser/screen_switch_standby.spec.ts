@@ -29,6 +29,9 @@ import { canvasFrame } from "./workspace_actions.js";
 const DETAILS = "/view/example/screens/details/";
 const DETAILS_HEADING = "Example catalogue details";
 const DETAILS_PAGE = "/example/screens/details/index.desktop.html";
+/** The details page on any origin, with or without a query. */
+const DETAILS_ADDRESS =
+  /\/example\/screens\/details\/index\.desktop\.html(?:\?.*)?$/u;
 const STANDBYS = "[data-mokly-stage] .mbk-frag-standby";
 
 /** The reads of the details screen's desktop page, as the page asks for them. */
@@ -57,12 +60,13 @@ async function paintedStandby(page: Page, frame: Locator) {
   await expect(standby.contentFrame().locator("h1").first()).toHaveText(
     DETAILS_HEADING,
   );
+  // The frame's own document answers, also when it runs on another origin.
   await expect
     .poll(() =>
-      standby.evaluate(
-        (element: HTMLIFrameElement) =>
-          element.contentDocument?.readyState === "complete",
-      ),
+      standby
+        .contentFrame()
+        .locator("html")
+        .evaluate(() => document.readyState === "complete"),
     )
     .toBe(true);
   await nextPaint(page);
@@ -144,9 +148,8 @@ test("a pointer that crosses the catalogue's list loads no page, and a rest on o
 test("a standby whose page fails goes with no message, and the click loads the page as with no standby", async ({
   page,
 }) => {
-  await answerFirst(page, `**${DETAILS_PAGE}`, (route) =>
-    route.abort("failed"),
-  );
+  // A live page of Serve carries `mokly-host` in its query.
+  await answerFirst(page, DETAILS_ADDRESS, (route) => route.abort("failed"));
   await openWelcome(page, "Browse");
   const frame = page.locator(canvasFrame("desktop"));
   const reads = detailsReads(page);

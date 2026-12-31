@@ -136,6 +136,32 @@ export async function expectFrameSource(
 }
 
 /**
+ * The path of the document that `frame` shows, whatever its origin and its
+ * query, as for a live frame of Serve, which loads from the live port with
+ * `mokly-host`.
+ */
+export async function frameDocumentPath(frame: Locator): Promise<string> {
+  const href = await frame.evaluate((element: HTMLIFrameElement) => {
+    try {
+      return element.contentWindow?.location.href ?? element.src;
+    } catch {
+      return element.src;
+    }
+  });
+  return new URL(href, "http://frame.invalid").pathname;
+}
+
+/** Wait until `frame` shows the document at `path`, under `frameDocumentPath`. */
+export async function expectFramePath(
+  frame: Locator,
+  path: RegExp | string,
+): Promise<void> {
+  const value = () => frameDocumentPath(frame);
+  if (typeof path === "string") await expect.poll(value).toBe(path);
+  else await expect.poll(value).toMatch(path);
+}
+
+/**
  * The selector of one canvas frame of the routed screen or component, by its
  * viewport and its own scheme: from 900px wide, a screen shows Desktop beside
  * Mobile in Light and Dark, and a component its rows of desktop frames.

@@ -89,7 +89,8 @@ test("a live frame starts on Serve's second port without access to its parent or
       if (url.origin === origin && url.pathname.startsWith(liveDirectory))
         requests.push(url.pathname);
     });
-    await page.goto(`${main}/view/counter/`);
+    // The catalogue's home holds no frame, so only the test frame runs live.
+    await page.goto(`${main}/`);
     await page.addScriptTag({ content: await adapterScript() });
     await page.evaluate(
       ({ origin, route }) => {
