@@ -40,7 +40,7 @@ test("a cross-origin mount lists its layers and measures its elements by session
           (message) => message.type === "ready",
         )?.version,
     ),
-  ).toBe(10);
+  ).toBe(11);
   const idOf = await listedIds(page);
   const measured = idOf("measured");
   const hidden = idOf("hidden");

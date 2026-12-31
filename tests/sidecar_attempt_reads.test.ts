@@ -72,9 +72,27 @@ export const value = "native";`;
       },
     );
     const reads = new Map<string, number>();
+    const opened = new Map<number, string>();
+    const open = nodeFs.openSync;
+    const close = nodeFs.closeSync;
+    context.mock.method(
+      nodeFs,
+      "openSync",
+      (...[file, ...args]: Parameters<typeof open>) => {
+        const handle = open(file, ...args);
+        const name = String(file);
+        if (sources.has(name)) opened.set(handle, name);
+        return handle;
+      },
+    );
+    context.mock.method(nodeFs, "closeSync", (handle: number) => {
+      close(handle);
+      opened.delete(handle);
+    });
     const count = (file: unknown) => {
-      const name = String(file);
-      if (sources.has(name)) reads.set(name, (reads.get(name) ?? 0) + 1);
+      const name = typeof file === "number" ? opened.get(file) : String(file);
+      if (name !== undefined && sources.has(name))
+        reads.set(name, (reads.get(name) ?? 0) + 1);
     };
     const syncRead = nodeFs.readFileSync;
     context.mock.method(

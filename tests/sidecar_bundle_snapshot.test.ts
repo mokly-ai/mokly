@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import nodeFs from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -20,18 +19,10 @@ test("bundling hashes the source snapshot that esbuild compiles", async (context
   );
   context.after(() => fs.rm(root, { recursive: true, force: true }));
   const entry = path.join(root, "entry.mjs");
-  const code = (value: string) =>
-    `import {definePage} from "@mokly/mokly"; export default definePage({title:"Snapshot",description:"Snapshot",render:()=>${JSON.stringify(value)}});`;
-  await fs.writeFile(entry, "export default incomplete =>");
-  const original = nodeFs.readFileSync;
-  const reads = context.mock.method(
-    nodeFs,
-    "readFileSync",
-    (file: Parameters<typeof nodeFs.readFileSync>[0], ...args: unknown[]) => {
-      if (String(file) === entry) return Buffer.from(code("selected snapshot"));
-      return Reflect.apply(original, nodeFs, [file, ...args]);
-    },
-  );
+  const snapshot =
+    'import {definePage} from "@mokly/mokly"; export default definePage({title:"Snapshot",description:"Snapshot",render:()=>"selected snapshot"});';
+  const replacement = "export default incomplete =>";
+  await fs.writeFile(entry, snapshot);
   const built = await bundle(
     bundleParams({
       sourceRoot: root,
@@ -39,15 +30,23 @@ test("bundling hashes the source snapshot that esbuild compiles", async (context
       parts: [{}],
       storiesFiles: [],
     }),
-    build,
+    async (options) => {
+      const compiled = await build(options);
+      await fs.writeFile(entry, replacement);
+      return compiled;
+    },
   );
-  reads.mock.restore();
   built.generation.maps = {};
   await describe(built.generation);
   const data = definitionData(
     built.generation.handles.get("entry.mjs#default"),
   );
   assert.equal((data!.input.render as () => string)(), "selected snapshot");
+  assert.equal(await fs.readFile(entry, "utf8"), replacement);
+  assert.equal(
+    built.result.modules.find((module) => module.path === "entry.mjs")?.digest,
+    createHash("sha256").update(snapshot).digest("hex"),
+  );
 });
 
 for (const fixture of [
