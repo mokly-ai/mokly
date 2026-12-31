@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-
 import type { OnLoadResult, OnResolveArgs } from "esbuild";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
@@ -23,16 +21,11 @@ export function stylesheetLoader(
   params: BundleParams,
   inputs: BundleInputs,
   paths: ModulePaths,
-  reads: Map<string, Uint8Array>,
   browserCss?: (file: string) => string,
 ): (path: string) => Promise<OnLoadResult> {
   const loaders = params.moduleResolution.loaders;
   return async (path) => {
-    let contents = reads.get(path);
-    if (contents === undefined) {
-      contents = await fs.readFile(path);
-      reads.set(path, contents);
-    }
+    const contents = await inputs.sources.read(path);
     inputs.files.set(path, contents);
     if (
       !path.endsWith(".module.css") ||

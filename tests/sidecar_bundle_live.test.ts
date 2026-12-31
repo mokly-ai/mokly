@@ -218,4 +218,18 @@ test("browser exports and field maps keep the server's authored import settings"
     "shadow-react",
   ])
     assert.ok(!code.includes(marker), marker);
+
+  await write(
+    path.join(root, "catalogue-path.ts"),
+    'export default "current-file-value";',
+  );
+  const updated = await sidecar.call<BundleLiveResult>("bundleLive", {
+    generation,
+    parts: [0],
+  });
+  const updatedCode = compiledPart(updated.parts[0])
+    .files.map(({ text }) => text)
+    .join("\n");
+  assert.equal(updatedCode.includes("current-file-value"), true);
+  assert.equal(updatedCode.includes("catalogue-path-value"), false);
 });

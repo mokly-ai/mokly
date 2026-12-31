@@ -6,7 +6,8 @@ export interface LookupRequest {
   directory: string;
 }
 
-type ResolutionRequest = { kind: "plugin" | "builtin" } | LookupRequest;
+type ResolutionRequest =
+  { kind: "plugin" } | { kind: "builtin"; name: string } | LookupRequest;
 
 /** Plugins claim written names; native built-ins follow the effective alias. */
 export function resolutionRequest(
@@ -26,6 +27,6 @@ export function resolutionRequest(
     directory = aliasDirectory;
   }
   return isBuiltin(name)
-    ? { kind: "builtin" }
+    ? { kind: "builtin", name }
     : { kind: "lookup", name, directory };
 }

@@ -36,20 +36,32 @@ function bindingFiles(generation: Generation) {
   return bindings;
 }
 
+export function liveModuleInputs(generation: Generation) {
+  let source: Promise<string> | undefined;
+  return {
+    bindings: bindingFiles(generation),
+    assets: new Set(
+      generation.modules.flatMap((module) =>
+        module.importedAsset ? [module.path] : [],
+      ),
+    ),
+    maps: generation.maps,
+    clientSource: () =>
+      (source ??= fs.readFile(
+        new URL("../live/client.bundle.mjs", import.meta.url),
+        "utf8",
+      )),
+  };
+}
+
 export function liveModules(
-  generation: Generation,
+  { bindings, assets, maps, clientSource }: ReturnType<typeof liveModuleInputs>,
   paths: ModulePaths,
   handles: readonly string[],
   renderer: string | undefined,
   nodeImports: BrowserModules["nodeImports"],
 ): BrowserModules {
-  const bindings = bindingFiles(generation);
   const registered = new Set<string>();
-  const assets = new Set(
-    generation.modules.flatMap((module) =>
-      module.importedAsset ? [module.path] : [],
-    ),
-  );
   const key = randomBytes(16).toString("hex");
   const runtimePath = `${prefix}:runtime:${key}`;
   const selfPath = `${prefix}:self:${key}`;
@@ -57,12 +69,10 @@ export function liveModules(
   const self = JSON.stringify(selfPath);
   const roots = handles.map((handle) => splitHandle(handle));
   const rendererPath = renderer && path.resolve(paths.sourceRoot, renderer);
-  const clientSource = () =>
-    fs.readFile(new URL("../live/client.bundle.mjs", import.meta.url), "utf8");
   return {
     nodeImports,
     css(file) {
-      const map = generation.maps?.[file];
+      const map = maps?.[file];
       if (!map) throw new Error(`no server CSS Module class map for ${file}`);
       const named = Object.entries(namedClasses(map)).map(
         ([name, value]) => `export const ${name} = ${JSON.stringify(value)};`,

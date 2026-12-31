@@ -24,23 +24,46 @@ export function transformSource(
     : transformSpreadKeys(source, form);
 }
 
-/** Edit a repository module before esbuild compiles it. */
-export function transformEsbuildSource(
-  bytes: Uint8Array,
-  file: string,
-  loader: string,
-  paths: ModulePaths,
-  storyUses: boolean,
-): EditedModule | undefined {
-  const jsx = loader === "jsx" || loader === "tsx";
-  if (!jsx && !(storyUses && (loader === "js" || loader === "ts"))) return;
-  if (!transformedFile(paths, file)) return;
-  const typescript = loader.startsWith("ts");
-  return transformSource(
-    Buffer.from(bytes).toString("utf8"),
-    { file, siteName: file, kind: "source", typescript, jsx },
-    storyUses,
-  );
+/** Edit a repository module once for equal esbuild input bytes and settings. */
+export class EsbuildTransforms {
+  private readonly edits = new WeakMap<
+    Uint8Array,
+    Map<string, EditedModule | undefined>
+  >();
+
+  transform(
+    bytes: Uint8Array,
+    file: string,
+    loader: string,
+    paths: ModulePaths,
+    storyUses: boolean,
+  ): EditedModule | undefined {
+    const jsx = loader === "jsx" || loader === "tsx";
+    if (!jsx && !(storyUses && (loader === "js" || loader === "ts"))) return;
+    if (!transformedFile(paths, file)) return;
+    const key = `${loader}\0${storyUses}\0${file}`;
+    let edits = this.edits.get(bytes);
+    if (!edits) {
+      edits = new Map();
+      this.edits.set(bytes, edits);
+    }
+    if (!edits.has(key))
+      edits.set(
+        key,
+        transformSource(
+          Buffer.from(bytes).toString("utf8"),
+          {
+            file,
+            siteName: file,
+            kind: "source",
+            typescript: loader.startsWith("ts"),
+            jsx,
+          },
+          storyUses,
+        ),
+      );
+    return edits.get(key);
+  }
 }
 
 /** The form of a repository module, also of a query variant, that the Vite plugins compile. */

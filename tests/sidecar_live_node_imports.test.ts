@@ -28,9 +28,9 @@ test("Node imports leave the affected definitions static, but other errors fail 
     [transitive]: `import { label } from "./middle";\n${authoring}\nexport default ${screen("Transitive", "label()")};`,
     "middle.ts": 'export { label } from "./last";',
     "last.ts":
-      'import { platform } from "os";\nexport const label = () => "only-transitive-marker " + platform();',
+      'import { platform } from "platform-api";\nexport const label = () => "only-transitive-marker " + platform();',
     [broken]: [
-      'import label from "browser-failure";',
+      'import label from "path";',
       'import { basename } from "node:path";',
       authoring,
       `export default ${screen("Broken", "basename(label)")};`,
@@ -55,6 +55,10 @@ test("Node imports leave the affected definitions static, but other errors fail 
       storiesFiles: [],
       parts: [{}, {}],
       fileParts: { [healthy]: 0, [direct]: 0, [transitive]: 0, [broken]: 1 },
+      moduleResolution: {
+        ...bundleParams().moduleResolution,
+        aliases: { path: "browser-failure", "platform-api": "os" },
+      },
     }),
   );
   await installBindings(sidecar, generation);
@@ -76,5 +80,8 @@ test("Node imports leave the affected definitions static, but other errors fail 
   assert.doesNotMatch(code, /only-(direct|transitive)-marker|node:path/u);
   const failed = parts[0];
   assert.equal(failed?.status, "failed", JSON.stringify(failed));
-  assert.match(failed.diagnostic, /Could not resolve "browser-failure"/u);
+  assert.match(
+    failed.diagnostic,
+    /broken\.mockup\.tsx:1:19: Could not resolve "path"/u,
+  );
 });

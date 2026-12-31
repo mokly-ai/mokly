@@ -1,4 +1,4 @@
-import { isBuiltin } from "node:module";
+import { builtinModules } from "node:module";
 import path from "node:path";
 
 import type { OnResolveResult, PluginBuild, ResolveResult } from "esbuild";
@@ -7,8 +7,11 @@ import type { BaseCopies } from "./base-copies.js";
 import { detail } from "./errors.js";
 import { importPath, resolveImport } from "./importer-resolution.js";
 import type { ModulePaths } from "./module-paths.js";
+import { resolutionRequest } from "./resolution-request.js";
 
 export const nodeImportDiagnostic = Symbol("live Node import");
+
+const builtinPatterns = ["node:", `(?:${builtinModules.join("|")})$`];
 
 export function disabledBrowserModule(resolved: ResolveResult): boolean {
   return (
@@ -54,8 +57,24 @@ export function browserResolution(
     }
     return resolved;
   });
-  build.onResolve({ filter: /^[^./]/ }, async (args) => {
-    if (args.pluginData !== undefined || !isBuiltin(args.path)) return;
+  const aliases = Object.entries(paths.settings.aliases).sort(
+    ([a], [b]) => b.length - a.length,
+  );
+  const aliasPatterns = aliases.map(
+    ([name]) => `${name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?:/|$)`,
+  );
+  const filter = new RegExp(
+    `^(?:${[...builtinPatterns, ...aliasPatterns].join("|")})`,
+  );
+  build.onResolve({ filter }, async (args) => {
+    if (args.pluginData !== undefined) return;
+    const request = resolutionRequest(
+      args.path,
+      args.resolveDir,
+      aliases,
+      paths.configurationDirectory,
+    );
+    if (request.kind !== "builtin") return;
     const resolved = await resolveImport(paths, build, args.path, {
       importer: args.importer,
       kind: args.kind,
@@ -64,10 +83,10 @@ export function browserResolution(
       pluginData: "repository-resolved",
     });
     if (!resolved.errors.length) return;
-    const text = `browser compile cannot import Node built-in ${args.path}`;
+    const text = `browser compile cannot import Node built-in ${request.name}`;
     return nodeImports === "record"
       ? {
-          path: args.path,
+          path: request.name,
           external: true,
           warnings: [
             {

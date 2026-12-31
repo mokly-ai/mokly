@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import path from "node:path";
 
 import type { build } from "esbuild";
@@ -7,12 +8,18 @@ import type { BundleLiveResult } from "../generated/sidecar/BundleLiveResult.js"
 import type { LivePartResult } from "../generated/sidecar/LivePartResult.js";
 
 import { BaseCopies } from "./base-copies.js";
+import { liveSources } from "./bundle-capture.js";
 import { bundleDetail } from "./bundle-errors.js";
 import { consumerOptions } from "./bundle-options.js";
 import type { Generation } from "./bundle.js";
 import { SidecarError } from "./errors.js";
 import { unavailableViews } from "./live-import-graph.js";
-import { liveEntry, liveModules, splitHandle } from "./live-modules.js";
+import {
+  liveEntry,
+  liveModuleInputs,
+  liveModules,
+  splitHandle,
+} from "./live-modules.js";
 import { moduleFiles } from "./module-files.js";
 import { ModulePaths } from "./module-paths.js";
 import { planNative } from "./native-plan.js";
@@ -25,6 +32,12 @@ import type { BundleInputs } from "./plugins.js";
 import { PlanLookup } from "./resolution-plan.js";
 import { FRAME_LIMIT } from "./transport.js";
 
+interface LiveCompileInputs {
+  paths(): Promise<ModulePaths>;
+  modules: ReturnType<typeof liveModuleInputs>;
+  sources: BundleInputs["sources"];
+}
+
 export async function bundleLive(
   request: BundleLiveParams,
   generation: Generation | undefined,
@@ -35,21 +48,43 @@ export async function bundleLive(
       "bundle-failed",
       "browser compile requires a loaded generation",
     );
+  const { params } = generation;
+  let paths: Promise<ModulePaths> | undefined;
+  const inputs: LiveCompileInputs = {
+    paths: () =>
+      (paths ??= consumerDirectory(params).then(() =>
+        ModulePaths.create(params),
+      )),
+    modules: liveModuleInputs(generation),
+    sources: liveSources(generation),
+  };
   const parts: LivePartResult[] = [];
   let remaining = FRAME_LIMIT - 64 - request.parts.length * 128;
-  for (const part of request.parts) {
-    const result = await compilePart(generation, part, compile);
-    const bytes = Buffer.byteLength(JSON.stringify(result));
-    if (bytes > remaining) {
-      parts.push({
-        part,
-        status: "failed",
-        diagnostic: "browser compile reply exceeds the sidecar frame limit",
-      });
-    } else {
-      remaining -= bytes;
-      parts.push(result);
+  for (let next = 0; next < request.parts.length;) {
+    const parallelism =
+      availableParallelism() > 1 &&
+      process.availableMemory() >= 512 * 1024 * 1024
+        ? 2
+        : 1;
+    const results = await Promise.all(
+      request.parts
+        .slice(next, next + parallelism)
+        .map((part) => compilePart(generation, part, compile, inputs)),
+    );
+    for (const result of results) {
+      const bytes = Buffer.byteLength(JSON.stringify(result));
+      if (bytes > remaining) {
+        parts.push({
+          part: result.part,
+          status: "failed",
+          diagnostic: "browser compile reply exceeds the sidecar frame limit",
+        });
+      } else {
+        remaining -= bytes;
+        parts.push(result);
+      }
     }
+    next += parallelism;
   }
   return { parts };
 }
@@ -58,6 +93,7 @@ async function compilePart(
   generation: Generation,
   part: number,
   compile: typeof build,
+  shared: LiveCompileInputs,
 ): Promise<LivePartResult> {
   const { params, definitions } = generation;
   if (
@@ -101,6 +137,7 @@ async function compilePart(
     };
 
   const inputs: BundleInputs = {
+    sources: shared.sources,
     edits: new Map(),
     files: new Map(),
     copies: new BaseCopies(),
@@ -109,8 +146,7 @@ async function compilePart(
   };
   let paths: ModulePaths | undefined;
   try {
-    await consumerDirectory(params);
-    const sources = (paths = await ModulePaths.create(params));
+    const sources = (paths = await shared.paths());
     function build(
       resolution: Resolution,
       entries = handles,
@@ -140,7 +176,7 @@ async function compilePart(
             resolution,
             ...(native && { resolveFilters: [nativeResolveFilter] }),
             browser: liveModules(
-              generation,
+              shared.modules,
               sources,
               entries,
               params.parts?.[part]?.renderer,
@@ -159,14 +195,11 @@ async function compilePart(
       Object.values(native.metafile.inputs).some(({ imports }) =>
         imports.some(({ external }) => external),
       );
+    const planned: Resolution = plan
+      ? { mode: "planned", plan: new PlanLookup(plan.plan) }
+      : { mode: "full" };
     const graph =
-      native && plan?.exact && !external
-        ? native
-        : await build(
-            plan
-              ? { mode: "planned", plan: new PlanLookup(plan.plan) }
-              : { mode: "full" },
-          );
+      native && plan?.exact && !external ? native : await build(planned);
     for (const file of Object.keys(graph.metafile.inputs))
       if (path.isAbsolute(file)) paths.name(file);
     const unavailable = unavailableViews(graph, handles, params.sourceRoot, {
@@ -185,7 +218,7 @@ async function compilePart(
         unavailable: Object.fromEntries(unavailable),
       };
     const result = unavailable.size
-      ? await build({ mode: "full" }, selected, "reject")
+      ? await build(planned, selected, "reject")
       : graph;
     if (result !== graph)
       for (const file of Object.keys(result.metafile.inputs))

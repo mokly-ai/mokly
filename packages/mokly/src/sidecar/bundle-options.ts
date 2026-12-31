@@ -31,7 +31,6 @@ interface BundleBuild {
   require: ConsumerRequire;
   runtimeKey: string;
   resolution: Resolution;
-  reads: Map<string, Uint8Array>;
   contents: string;
   previews: ReadonlyMap<string, string>;
   evidence: ResolutionEvidence | undefined;
@@ -48,7 +47,6 @@ export function bundleOptions({
   require,
   runtimeKey,
   resolution,
-  reads,
   contents,
   previews,
   evidence,
@@ -83,7 +81,6 @@ export function bundleOptions({
       ...consumerPlugins(params, inputs, require, paths, {
         runtimeKey,
         resolution,
-        reads,
         resolveFilters,
         handledImports,
       }),

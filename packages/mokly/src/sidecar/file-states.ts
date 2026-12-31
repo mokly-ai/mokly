@@ -9,7 +9,7 @@ export function openedState(handle: number): string | undefined {
   return statState(fs.fstatSync(handle, { bigint: true }));
 }
 
-function statState(stat: fs.BigIntStats): string | undefined {
+export function statState(stat: fs.BigIntStats): string | undefined {
   if (!stat.isFile()) return undefined;
   const device = BigInt.asUintN(64, stat.dev);
   const index = BigInt.asUintN(64, stat.ino);

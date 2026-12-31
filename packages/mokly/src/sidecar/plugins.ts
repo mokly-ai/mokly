@@ -1,4 +1,3 @@
-import nodeFs from "node:fs";
 import path from "node:path";
 
 import type { Loader, OnResolveArgs, Plugin, PluginBuild } from "esbuild";
@@ -13,8 +12,8 @@ import {
   disabledBrowserModule,
 } from "./browser-resolution.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
+import type { CompileSources } from "./compile-sources.js";
 import { detail } from "./errors.js";
-import { fileState } from "./file-states.js";
 import { importPath } from "./importer-resolution.js";
 import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -24,12 +23,12 @@ import type { Resolution } from "./native-resolution.js";
 import type { ConsumerRequire } from "./paths.js";
 import { serverModules } from "./server-modules.js";
 import { attributeLoaders, sourceLoaders } from "./source-loaders.js";
-import { transformEsbuildSource } from "./source-transform.js";
 import type { Edit } from "./story-body-edits.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
 import { stylesheetLoader } from "./stylesheet-loader.js";
 
 export interface BundleInputs {
+  sources: CompileSources;
   files: Map<string, Uint8Array>;
   copies: BaseCopies;
   cssModules: Set<string>;
@@ -51,7 +50,6 @@ export interface BrowserModules {
 interface ConsumerPluginOptions {
   runtimeKey?: string;
   resolution?: Resolution;
-  reads?: BundleInputs["files"];
   resolveFilters?: readonly RegExp[] | undefined;
   handledImports?: Set<string> | undefined;
   browser?: BrowserModules;
@@ -65,7 +63,6 @@ export function consumerPlugins(
   {
     runtimeKey = "mokly:runtime",
     resolution = { mode: "full" },
-    reads = inputs.files,
     resolveFilters = [/.*/],
     handledImports,
     browser,
@@ -87,7 +84,6 @@ export function consumerPlugins(
           params,
           inputs,
           paths,
-          reads,
           browser?.css,
         );
         build.onLoad({ filter: /.*/, namespace: "file" }, async (args) => {
@@ -125,37 +121,18 @@ export function consumerPlugins(
                 },
               ],
             };
-          let contents = reads.get(file);
-          if (contents === undefined) {
-            const state = inputs.states && fileState(file);
-            if (state) inputs.states?.set(file, state);
-            try {
-              contents = nodeFs.readFileSync(file);
-            } catch {
-              try {
-                contents = await new Promise<Buffer>((resolve, reject) => {
-                  nodeFs.readFile(file, (error, bytes) => {
-                    if (error) reject(error);
-                    else resolve(bytes);
-                  });
-                });
-              } catch (error) {
-                if (error && typeof error === "object")
-                  Error.captureStackTrace(error);
-                throw error;
-              }
-            }
-            reads.set(file, contents);
-          }
+          const contents = await inputs.sources.read(
+            file,
+            inputs.states !== undefined,
+          );
           inputs.files.set(file, contents);
           if (loader === "asset" || loader === "file") {
             const name = paths.name(file);
-            const token = assetModule(name, inputs.files);
             return browser
               ? { contents: browser.asset(name), loader: "js" }
-              : { contents: token, loader: "text" };
+              : { contents: assetModule(name, inputs.files), loader: "text" };
           }
-          const edited = transformEsbuildSource(
+          const edited = inputs.sources.transforms.transform(
             contents,
             file,
             loader,

@@ -3,20 +3,23 @@ import type { build } from "esbuild";
 import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
 import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
 
+import type { Bundled, Generation } from "./bundle.js";
 import type { CaptureDurability } from "./capture-durability.js";
+import { CompileSources } from "./compile-sources.js";
 import { metadataRuntime } from "./metadata-proof.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import type { StorybookMainCache } from "./storybook-main.js";
 
+const retained = new WeakMap<Generation, CompileSources>();
+const retainedSourceLimit = 32 * 1024 * 1024;
+
 /** The capture state that the compile attempts of one bundle share. */
 export interface BundleCaptureState {
   started: bigint;
   mode: BundleCapture;
-  reads: Map<string, Uint8Array>;
-  /** The state of each file of `reads` before its read. */
-  states: Map<string, string>;
+  sources: CompileSources;
   durability?: CaptureDurability | undefined;
   evidence?: ResolutionEvidence;
   previews?: PreviewProbe;
@@ -35,9 +38,21 @@ export function startCapture(
   return {
     started: metadataRuntime.now(),
     mode,
-    reads: new Map(),
-    states: new Map(),
+    sources: new CompileSources(undefined, true),
     guardedCompile,
     ...(mode === "full" ? { durability } : {}),
   };
+}
+
+export function retainBundleSources(
+  bundle: Bundled,
+  capture: BundleCaptureState,
+): Bundled {
+  if (capture.sources.bytes <= retainedSourceLimit)
+    retained.set(bundle.generation, capture.sources);
+  return bundle;
+}
+
+export function liveSources(generation: Generation): CompileSources {
+  return new CompileSources(retained.get(generation));
 }

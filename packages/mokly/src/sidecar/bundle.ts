@@ -14,7 +14,7 @@ import type { EntryBinding } from "../generated/sidecar/EntryBinding.js";
 import type { Module } from "../generated/sidecar/Module.js";
 
 import { BaseCopies } from "./base-copies.js";
-import { startCapture } from "./bundle-capture.js";
+import { retainBundleSources, startCapture } from "./bundle-capture.js";
 import type { BundleCaptureState } from "./bundle-capture.js";
 import { entryModule } from "./bundle-entry.js";
 import { bundleFailure } from "./bundle-errors.js";
@@ -169,10 +169,11 @@ async function bundleAttempt(
   capture: BundleCaptureState,
   completePlan = false,
 ): Promise<Bundled | NativeOutcome> {
+  const { sources } = capture;
   const known: BundleSources = {
     origins: new Map(),
     edits: new Map(),
-    reads: capture.reads,
+    reads: sources.reads,
   };
   try {
     if (!capture.evidence) await capture.durability?.prepare(params);
@@ -201,7 +202,8 @@ async function bundleAttempt(
       files: new Map<string, Uint8Array>(),
       copies: new BaseCopies(),
       cssModules: new Set<string>(),
-      states: capture.states,
+      states: sources.states,
+      sources,
       virtualOrigins: known.origins,
     };
     const { contents, inputPaths, previews, previewProbe } = await entryModule(
@@ -238,7 +240,6 @@ async function bundleAttempt(
       require,
       runtimeKey,
       resolution,
-      reads: capture.reads,
       contents,
       previews,
       evidence,
@@ -275,7 +276,7 @@ async function bundleAttempt(
       if (capture.mode === "full") capture.plan = plan.plan;
       if (!plan.exact) return { plan: plan.plan };
     }
-    return await bundleRecipe(
+    const bundled = await bundleRecipe(
       {
         started: capture.started,
         params,
@@ -292,7 +293,8 @@ async function bundleAttempt(
       },
       measurements,
     );
+    return retainBundleSources(bundled, capture);
   } catch (error) {
-    throw bundleFailure(error, params.sourceRoot, known, capture.states);
+    throw bundleFailure(error, params.sourceRoot, known, sources.states);
   }
 }
