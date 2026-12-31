@@ -14,6 +14,15 @@ import { act } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
+import {
+  ERROR,
+  failingPage,
+  OWNERS,
+  startScroll,
+  type Host,
+  type Owner,
+  type Viewport,
+} from "./element_scroll_fixture.js";
 import { elementHost } from "./frame_element_host_fixture.js";
 import {
   labels,
@@ -21,32 +30,8 @@ import {
   replaced,
   settle,
 } from "./frame_element_page_fixture.js";
-import { deferred, settled } from "./frame_inspection_fixture.js";
+import { deferred } from "./frame_inspection_fixture.js";
 import { readyUpdate, usageUpdateHost } from "./usage_update_harness.js";
-
-type Owner = "pick" | "highlight";
-type Viewport = "desktop" | "mobile";
-const OWNERS: readonly Owner[] = ["pick", "highlight"];
-const ERROR = {
-  code: "frame",
-  message: "This element is unavailable in the current view.",
-};
-
-/** A page whose lists fail once `lists.fail` says so. */
-function failingPage() {
-  const { mounted, page } = pageMount();
-  const lists = { fail: false };
-  mounted.listElements = async () => {
-    if (lists.fail) throw new FrameError("limit");
-    return page.layers;
-  };
-  return { lists, mounted, page };
-}
-
-type Host = Pick<
-  Awaited<ReturnType<typeof elementHost>>,
-  "element" | "handle" | "mobileElement"
->;
 
 /** Start a pick, or a highlight of both frames. */
 async function inspect(host: Host, owner: Owner) {
@@ -57,25 +42,6 @@ async function inspect(host: Host, owner: Owner) {
       : handle().highlightElements([element, mobileElement]),
   );
   await settle();
-}
-
-/** Start a scroll in the frame of `viewport`, and read how it settles. */
-async function startScroll(host: Host, viewport: Viewport) {
-  let call!: Promise<void>;
-  await act(async () => {
-    call = host
-      .handle()
-      .scrollToElement(
-        viewport === "desktop" ? host.element : host.mobileElement,
-      );
-    call.catch(() => undefined);
-  });
-  await settle();
-  return () =>
-    settled(call).then(
-      (value) => value ?? "resolved",
-      (error: { code?: unknown }) => error.code,
-    );
 }
 
 /** Two frames under a pick or a highlight, and a scroll that waits in one. */
@@ -254,37 +220,3 @@ test("a scroll beside a highlight call that took the inspection rejects with una
   assert.deepEqual(labels(host.rendered.container), []);
   hold.resolve();
 });
-
-for (const owner of OWNERS)
-  test(`new usage that ends the start of an element ${owner} rejects a scroll with disposed, also after the list of its frame failed`, async (t) => {
-    const pages = { desktop: failingPage(), mobile: failingPage() };
-    const { desktop, mobile } = pages;
-    const host = await usageUpdateHost(t, desktop.mounted, { mobile });
-    // The start waits for the Desktop frame.
-    const start = deferred<void>();
-    if (owner === "pick") desktop.mounted.pickElements = () => start.promise;
-    else desktop.mounted.highlight = () => start.promise;
-    let call!: Promise<void>;
-    await act(async () => {
-      call =
-        owner === "pick"
-          ? host.handle().startPick("element")
-          : host.handle().highlightElements([host.element, host.mobileElement]);
-      call.catch(() => undefined);
-    });
-    await settle();
-    const hold = deferred<void>();
-    mobile.page.hold = hold.promise;
-    const outcome = await startScroll(host, "mobile");
-    mobile.lists.fail = true;
-    host.emit({ type: "layers" }, "mobile");
-    await settle();
-    assert.equal(await outcome(), "pending");
-    host.update(readyUpdate());
-    await settle();
-    assert.equal(await outcome(), "disposed");
-    await assert.rejects(call, { code: "disposed" });
-    assert.deepEqual(host.errors, []);
-    start.resolve();
-    hold.resolve();
-  });

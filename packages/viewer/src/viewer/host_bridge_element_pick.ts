@@ -109,12 +109,12 @@ export class ViewerElementPick {
     let failure: { error: unknown } | undefined;
     let started = false;
     /**
-     * Whether a frame of the pick ended it. New usage and a newer call end it
-     * from outside, also after a frame that left the start lost its elements.
+     * The frames whose loss of their elements can have ended the pick. A frame
+     * that left the pick before its end is none of them.
      */
-    let lost = false;
+    let ending: Iterable<ShellFrameSession> = [];
     const end: ElementPickInput["end"] = (reason, error) => {
-      lost = reason.reason === "evidence";
+      if (reason.reason === "evidence" && enabled.size) ending = enabled.keys();
       endPick(reason, error);
     };
     // Until `onPickStart`, a frame that fails leaves only itself out, and
@@ -123,6 +123,7 @@ export class ViewerElementPick {
       if (!valid() || !frames.delete(session)) return;
       setSessions(new Set(frames));
       if (!frames.size) {
+        ending = [session];
         const error = failure ? failure.error : new FrameError("unavailable");
         return started ? end({ reason: "evidence" }, error) : empty(error);
       }
@@ -141,7 +142,7 @@ export class ViewerElementPick {
         unsubscribeRegistry();
         for (const [session, mounted] of enabled)
           inspection.modes.stopPick(session, mounted);
-        const cause = lost ? lostElements(registry, scope) : undefined;
+        const cause = lostElements(registry, [...ending]);
         if (failed) await inspection.fail(claim, cause);
         else inspection.release(claim, cause);
       },
@@ -193,7 +194,10 @@ export class ViewerElementPick {
         )
           eligible.set(session, state.mounted);
       }
-      if (!eligible.size) throw new FrameError("unavailable");
+      if (!eligible.size) {
+        ending = scope;
+        throw new FrameError("unavailable");
+      }
       frames = new Set(eligible.keys());
       for (const session of eligible.keys())
         left.set(
@@ -232,14 +236,9 @@ export class ViewerElementPick {
       started = true;
       focus();
     };
-    await inspection.run(claim, async (running, signal) => {
-      try {
-        await Promise.race([start(running, signal), emptied]);
-      } catch (error) {
-        lost = !(error instanceof ObsoleteInspection);
-        throw error;
-      }
-    });
+    await inspection.run(claim, (running, signal) =>
+      Promise.race([start(running, signal), emptied]),
+    );
 
     return () => {
       inspection.settle(claim);

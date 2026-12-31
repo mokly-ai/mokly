@@ -83,6 +83,8 @@ export function useHostBridgeElementHighlight({
       );
       pendingSessions.current = pending;
       let taken: ShellInspectionClaim | undefined;
+      /** Whether the call reads the lists of its frames under its claim. */
+      let reads = false;
       try {
         if (references.length !== elements.length)
           throw new FrameError("missing-instance");
@@ -117,6 +119,7 @@ export function useHostBridgeElementHighlight({
         // publication step matches such a frame again before the highlight
         // shows. A call whose highlight showed resolves.
         let shown = false;
+        reads = true;
         const show = (latest: readonly FrameElementHighlight[]) => {
           const sessions = latest.map(({ session }) => session);
           inspection.settle(claim);
@@ -148,12 +151,12 @@ export function useHostBridgeElementHighlight({
           });
       } catch (error) {
         // A call that took over but never showed gives the inspection back.
-        // New usage and a newer call end it with no loss of its own.
+        // New usage, a newer call and a refused mode end it with no lost list.
         if (taken) {
           const end =
-            error instanceof ObsoleteInspection
-              ? undefined
-              : lostElements(registry, [...pending]);
+            reads && !(error instanceof ObsoleteInspection)
+              ? lostElements(registry, [...pending])
+              : undefined;
           await registry.inspection.fail(taken, end);
           if (operation.current === request) geometry.giveBack(publish);
         }
