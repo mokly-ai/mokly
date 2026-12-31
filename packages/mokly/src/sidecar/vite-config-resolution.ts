@@ -2,7 +2,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
-import type { ResolveFnOutput, ResolveHookSync } from "node:module";
+import type {
+  ResolveFnOutput,
+  ResolveHookContext,
+  ResolveHookSync,
+} from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
@@ -25,6 +29,7 @@ import { recordNodeImport, recordNodeLoad } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { SetupLoad } from "./vite-setup-load.js";
 import type { SetupRecord } from "./vite-setup-record.js";
+import { compilePackages, selectPackage } from "./vite-tsx-packages.js";
 
 interface Scope {
   lookup: ViteLookup;
@@ -115,6 +120,7 @@ function installHooks(lookup: ViteLookup | undefined): void {
 
 function registerSetupHooks(): void {
   if (installed) return;
+  compilePackages(() => viteConfigLookup() !== undefined);
   registerBaseHooks(basePaths, {
     resolve(specifier, context, nextResolve) {
       const scope = active.getStore();
@@ -126,19 +132,19 @@ function registerSetupHooks(): void {
         );
       if (load) scope.record = load.record;
       try {
-        const next: NodeResolve["next"] = (specifier, context) =>
-          resolveConfigModule(specifier, context, nextResolve);
         const paths = viteConfigLookup()?.paths;
-        let result: ResolveFnOutput;
-        if (paths && mappedSide(paths)) {
+        const result = selectPackage(specifier, context.parentURL, (query) => {
+          const next: NodeResolve["next"] = (specifier, context) =>
+            resolveConfigModule(specifier, context, nextResolve, query);
+          if (!paths || !mappedSide(paths)) return next(specifier, context);
           // Node keeps these modules, so a page gets the instance that the setup loaded.
-          result = specifier.startsWith("#")
+          return specifier.startsWith("#")
             ? resolveNodeFile(paths, specifier, context, {
                 next,
                 native: (run) => active.exit(run),
               })
             : sideModule(paths, specifier, context, next(specifier, context));
-        } else result = next(specifier, context);
+        });
         if (scope) recordNodeImport(context, result.url);
         recordLocalModule(result.url);
         if (setup) load?.add(result.url, setup);
@@ -164,11 +170,13 @@ function basePaths(): ModulePaths | undefined {
   return paths && mappedSide(paths) ? paths : undefined;
 }
 
-const resolveConfigModule: ResolveHookSync = (
-  specifier,
-  context,
-  nextResolve,
-) => {
+/** Resolve a module of a config. `query` is the one of `tsx` that the importer keeps. */
+function resolveConfigModule(
+  specifier: string,
+  context: ResolveHookContext,
+  nextResolve: Parameters<ResolveHookSync>[2],
+  query: string,
+): ResolveFnOutput {
   if (specifier.startsWith(parentNamespace)) {
     const request: unknown = JSON.parse(
       specifier.slice(parentNamespace.length),
@@ -210,13 +218,17 @@ const resolveConfigModule: ResolveHookSync = (
     scope.lookup.sync(source, importer, (_, parentURL) =>
       active.exit(() =>
         Array.from(context.conditions).includes("require")
-          ? pathToFileURL(createRequire(parentURL).resolve(specifier)).href
+          ? pathToFileURL(
+              createRequire(fileURLToPath(parentURL) + query).resolve(
+                specifier,
+              ),
+            ).href
           : nextResolve(specifier, { ...context, parentURL }).url,
       ),
     ),
   );
   return { url, shortCircuit: true };
-};
+}
 
 function recordLocalModule(url: string): void {
   const scope = active.getStore();

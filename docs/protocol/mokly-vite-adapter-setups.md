@@ -89,6 +89,11 @@ also call `tsx` itself. Each such file is an input under its own name, without
 the query that `tsx` adds to it. When a setup calls the `require` of `tsx`, such a
 file that changed after the setup started is no input.
 
+A file that `tsx` loads can import a package whose files are TypeScript, such as
+a workspace package. Node first loads the package without `tsx`, and other code
+shares that copy. When Node cannot load the package, `tsx` compiles it, as it
+does in Vite. Then the files that ran before the failure can run again.
+
 A config that fails to load fails only the stylesheets that need it. Mokly waits
 at most 10 seconds for a config that does not end, and at most 1 second when
 another setup uses that config again. Then the setup goes on with the files that
