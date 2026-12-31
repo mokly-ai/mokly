@@ -7,7 +7,10 @@ export type FolderLink = {
  */
 target: string,
 /**
- * The identity of the folder that the link reaches, an empty text for nothing, or null for a
- * folder that the load made itself.
+ * The identity of the folder that the link reaches, or an empty text for nothing.
  */
-folder: string | null, };
+folder: string,
+/**
+ * Whether the load made that folder too, so that the next load makes another one there.
+ */
+made?: boolean, };

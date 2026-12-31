@@ -63,6 +63,11 @@ impl Place {
     /// A rebuild with one load.
     fn load(&self, load: MainLoad) {
         self.loads.begin(true, &self.files);
+        self.ends(load);
+    }
+
+    /// The end of a load.
+    fn ends(&self, load: MainLoad) {
         self.loads.record(&MainLoad {
             source_root: self.root.to_str().unwrap().into(),
             ..load
@@ -169,25 +174,26 @@ fn a_folder_that_changes_between_the_loads_ends_its_rebuilds_at_the_limit() {
     assert_eq!(place.takes(TEMPORARY), Some(Origin::Load));
 }
 
-/// A load that makes the link `specs/lnk` to `real` again.
+/// A load that makes the link `specs/lnk` to `real` again, and `real` too when `made` is true.
 #[cfg(unix)]
-fn links(place: &Place, own: bool) {
-    let path = place.root.join("specs/lnk");
-    let link = |folder| FolderLink {
-        target: "../real".into(),
-        folder,
+fn links(place: &Place, made: bool) {
+    let [path, real] = ["specs/lnk", "real"].map(|path| place.root.join(path));
+    place.loads.begin(true, &place.files);
+    let link = |target, made| FolderLink {
+        target,
+        folder: place.files.folder(&path).unwrap(),
+        made,
     };
-    let found = place.files.link(&path).map(|target| {
-        FoundPath::Link(FolderLink {
-            target: target.to_str().unwrap().into(),
-            folder: place.files.folder(&path),
-        })
-    });
+    let found = place.files.link(&path);
+    let found = found.map(|target| FoundPath::Link(link(target.to_str().unwrap().into(), false)));
     let _ = fs::remove_file(&path);
     std::os::unix::fs::symlink("../real", &path).unwrap();
-    let folder = place.files.folder(&path).filter(|_| !own);
-    place.load(MainLoad {
-        folder_links: BTreeMap::from([("specs/lnk".into(), link(folder))]),
+    if made {
+        fs::remove_dir(&real).unwrap();
+        fs::create_dir(&real).unwrap();
+    }
+    place.ends(MainLoad {
+        folder_links: BTreeMap::from([("specs/lnk".into(), link("../real".into(), made))]),
         found: BTreeMap::from([("specs/lnk".into(), found)]),
         ..MainLoad::default()
     });
@@ -208,10 +214,10 @@ fn a_link_to_a_folder_that_a_load_makes_again_settles() {
     assert_eq!(place.takes("specs/lnk"), None, "it leads nowhere again");
     fs::create_dir(&real).unwrap();
     assert_eq!(place.takes("specs/lnk"), Some(Origin::Edit));
-    let settle = |own| {
-        links(&place, own);
+    let settle = |made| {
+        links(&place, made);
         assert_eq!(place.takes("specs/lnk"), Some(Origin::Load));
-        links(&place, own);
+        links(&place, made);
         assert_eq!(place.takes("specs/lnk"), None);
     };
     settle(false);
@@ -228,10 +234,17 @@ fn a_link_to_a_folder_that_a_load_makes_again_settles() {
     assert_eq!(place.takes("specs/lnk"), Some(Origin::Edit));
     // A load that makes the folder behind the link too finds another one each time.
     settle(true);
+    // After the load, another folder there comes from a person.
     fs::rename(&real, place.root.join("older")).unwrap();
     fs::create_dir(&real).unwrap();
-    links(&place, true);
-    assert_eq!(place.takes("specs/lnk"), None);
+    assert_eq!(place.takes("specs/lnk"), Some(Origin::Edit));
+    // A link can lead back to itself, or through a file.
+    fs::remove_dir(&real).unwrap();
+    std::os::unix::fs::symlink("specs/lnk", &real).unwrap();
+    settle(false);
+    fs::write(place.root.join("file"), "").unwrap();
+    relink("../file/deep");
+    assert_eq!(place.files.folder(&link), Some(String::new()));
 }
 
 #[test]

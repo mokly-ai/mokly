@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { FolderLink as GeneratedFolderLink } from "../generated/sidecar/FolderLink.js";
 import type { MainLoad } from "../generated/sidecar/MainLoad.js";
 import type { WrittenFile } from "../generated/sidecar/WrittenFile.js";
 
@@ -27,8 +28,10 @@ import {
   linked,
   physical,
 } from "./storybook-main-paths.js";
-import { changedFolders, walkedContent } from "./storybook-main-walk.js";
-import type { FolderChanges, FolderWalk } from "./storybook-main-walk.js";
+import { changedFolders } from "./storybook-main-walk-changes.js";
+import type { FolderChanges } from "./storybook-main-walk-changes.js";
+import { walkedContent } from "./storybook-main-walk.js";
+import type { FolderWalk } from "./storybook-main-walk.js";
 
 /** The files of one load, kept outside its worker so that they outlive it. */
 export class MainReads {
@@ -162,7 +165,8 @@ export class MainReads {
    */
   async load(root: string): Promise<MainLoad> {
     const inputs = this.inputs();
-    const changes = this.walk && changedFolders(this.walk, root, this.#started);
+    const changes =
+      this.walk && (await changedFolders(this.walk, root, this.#started));
     const kept = this.#kept(root, changes);
     const written: WrittenFile[] = [];
     const links: string[] = [];
@@ -185,10 +189,7 @@ export class MainReads {
         continue;
       }
       if (isFolderLink(left)) {
-        folderLinks[logical(root, file)] = {
-          target: left.target,
-          folder: this.#behind(file, left, kept),
-        };
+        folderLinks[logical(root, file)] = this.#leading(file, left, kept);
         continue;
       }
       const now = pathState(file);
@@ -249,24 +250,26 @@ export class MainReads {
   }
 
   /**
-   * The identity of the folder behind the link at `file`, or `null` when the load made that folder
-   * itself. The next load makes another one there, which is no edit.
+   * The link at `file`, with a mark when the load made the folder behind it too. The next load
+   * makes another one there, which is no edit.
    */
-  #behind(
+  #leading(
     file: string,
-    { target, folder }: FolderLink,
+    link: FolderLink,
     kept: ReadonlyMap<string, PathContent>,
-  ): string | null {
-    const real = physical(path.resolve(path.dirname(file), target));
+  ): GeneratedFolderLink {
+    const real = physical(path.resolve(path.dirname(file), link.target));
     const content = kept.get(real);
-    if (content === null) return "";
-    let own = content instanceof Set;
+    if (content === null) return { ...link, folder: "" };
+    let made = content instanceof Set;
     if (this.#helped && !this.#written.has(real)) {
       const found = this.walk && walkedContent(this.walk, file);
-      const kept = isFolderLink(found) && found.folder === folder;
-      own = !kept && (own || remadeSince(real, this.#started));
+      const same = isFolderLink(found) && found.folder === link.folder;
+      made = !same && (made || remadeSince(real, this.#started));
     }
-    return own ? null : folder;
+    if (!made) return link;
+    const now = pathContent(file);
+    return { ...link, ...(isFolderLink(now) && now), made };
   }
 
   /**

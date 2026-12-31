@@ -83,12 +83,14 @@ test("Serve ends the rebuilds of a main whose process makes a folder and a link 
     fs.rmdirSync("specs/tmp");
     fs.rmSync("specs/gen", { recursive: true, force: true });
     fs.mkdirSync("specs/gen");
-    fs.copyFileSync("made.txt", "specs/gen/made.stories.tsx");`;
+    fs.copyFileSync("made.txt", "specs/gen/made.stories.tsx");
+    fs.rmSync("specs/link", { recursive: true, force: true });
+    fs.symlinkSync(require("node:path").resolve("real"), "specs/link", "junction");`;
   const lab = await serving(
     context,
     `execFileSync(process.execPath, ["-e", ${JSON.stringify(child)}], { cwd: at(".") });
-      fs.rmSync(at("specs/link"), { recursive: true, force: true });
-      fs.symlinkSync(at("real"), at("specs/link"), "junction");`,
+      fs.rmSync(at("specs/own"), { recursive: true, force: true });
+      fs.symlinkSync(at("real"), at("specs/own"), "junction");`,
     { "made.txt": story, "real/linked.stories.tsx": story },
   );
   assert.deepEqual(lab.entries(), ["button", "gen/made"]);

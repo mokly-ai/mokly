@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import type { MainLoad } from "../packages/mokly/src/generated/sidecar/MainLoad.js";
+import { mainLoadFrame } from "../packages/mokly/src/sidecar/storybook-main-messages.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
 import { bundleParams, startSidecar } from "./helpers/sidecar.js";
@@ -195,14 +196,83 @@ test("A load of main names each link to a folder that it made again", async (con
   // The next load makes another folder there, which is no edit.
   const made = `fs.rmSync(at("real"), { recursive: true, force: true }); fs.mkdirSync(at("real"));`;
   const removed = `fs.rmSync(at("real"), { recursive: true, force: true });`;
-  for (const [change, folder] of [
-    [`${made} ${link}`, null],
-    [`${link} ${made}`, null],
-    [`${made} ${child}`, null],
-    [`${link} ${removed}`, ""],
-  ] as const) {
-    const { folderLinks } = await run(change);
-    assert.deepEqual(folderLinks?.["specs/lnk"], { target, folder }, change);
+  const linkAfter = (change: string) =>
+    run(change).then(({ folderLinks }) => folderLinks?.["specs/lnk"]);
+  for (const change of [
+    `${made} ${link}`,
+    `${link} ${made}`,
+    `${made} ${child}`,
+  ]) {
+    const { folder, ...rest } = (await linkAfter(change)) ?? {};
+    assert.deepEqual(rest, { target, made: true }, change);
+    assert.deepEqual((await linkAfter(link))?.folder, folder, change);
+  }
+  assert.deepEqual(await linkAfter(`${link} ${removed}`), {
+    target,
+    folder: "",
+  });
+
+  // An archive tool can set the time of a folder back.
+  await fs.mkdir(at("real"));
+  const back = process(`const { atime, mtime } = fs.statSync("specs");
+    const real = require("node:path").resolve("real");
+    fs.rmSync("specs/lnk", { recursive: true });
+    fs.symlinkSync(real, "specs/lnk", "junction");
+    fs.utimesSync("specs", atime, mtime);`);
+  assert.equal((await linkAfter(back))?.target, target);
+  await sidecar.call("shutdown");
+});
+
+test("A load of main never looks behind a link that leaves the repository", async (context) => {
+  const root = await fs.realpath(
+    await consumer(context, {
+      ".storybook/main.mjs": "",
+      "inner/specs/a.txt": "a",
+    }),
+  );
+  const outside = await fs.realpath(
+    await consumer(context, { "specs/secret/b.txt": "b" }),
+  );
+  const at = (name: string) => path.join(root, name);
+  const sidecar = startSidecar(context, root);
+  await sidecar.call("hello");
+  const link = (target: string) => `fs.rmSync("way", { recursive: true });
+    fs.symlinkSync(${JSON.stringify(target)}, "way", "junction");`;
+  await fs.symlink(at("inner"), at("way"), "junction");
+  for (const change of [link(outside), link(outside), link(at("inner"))]) {
+    await fs.writeFile(at(".storybook/main.mjs"), main(process(change)));
+    sidecar.mainLoads.length = 0;
+    await sidecar.call("readStorybook", {
+      ...params(root),
+      mainFolders: { roots: ["way/specs"], known: ["way/specs"] },
+    });
+    const text = JSON.stringify(sidecar.mainLoads);
+    assert.ok(text.includes('"way"'), "the link itself is named");
+    assert.ok(!text.includes("secret"), text);
   }
   await sidecar.call("shutdown");
+});
+
+test("A load that changed too much for one frame names only its reads", () => {
+  const load: MainLoad = {
+    sourceRoot: "/repo",
+    inputs: { "a.txt": ["1"] },
+    written: [{ path: "b.txt", digest: "2", state: "3" }],
+    links: [],
+    folders: { gen: ["b.txt"] },
+    found: { "b.txt": null },
+    folderLinks: { lnk: { target: "gen", folder: "4" } },
+    entries: { gen: { found: null, left: "5" } },
+  };
+  const sent = (limit?: number) =>
+    (JSON.parse(mainLoadFrame(load, limit)) as { params: MainLoad }).params;
+  assert.deepEqual(sent(), load);
+  assert.deepEqual(sent(150), {
+    sourceRoot: "/repo",
+    inputs: { "a.txt": ["1"] },
+    written: [],
+    links: [],
+    folders: {},
+    found: {},
+  });
 });

@@ -33,8 +33,8 @@ more. Each other change below it is an edit.
 A load can make a link to a folder again, or a link that leads nowhere. It
 names the target of the link and the folder behind it. An event of the link is
 a write of the load while the link has that target and leads to that folder.
-When the load made the folder behind the link too, another folder there is no
-edit of the link. The rules for files hold for the target of the link in place
+The next load can make the folder behind the link again too, and then the new
+folder is no edit. The rules for files hold for the target of the link in place
 of the content of a file.
 
 Decision: the names in a folder and the paths below it tell a write of the load
@@ -63,7 +63,9 @@ starts one more.
 A process or a thread can also write into a file and leave the file in its
 place, or change a folder outside the source roots. Mokly sees such a change
 only at a path that the load read or in a folder that holds one. Each other one
-is an edit.
+is an edit. The load looks at no folder outside the repository, also not behind
+a link. When a load changed more paths than one message to the core can hold,
+Serve takes each of its changes as an edit.
 
 Decision: a load compares folders and their names. Rejected: it compares the
 state of each file in the source roots, because this takes more than a tenth of

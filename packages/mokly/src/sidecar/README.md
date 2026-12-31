@@ -267,10 +267,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   below a folder that the load made. A copy into a folder with files counts only for the files
   that it changed. Before the first process or thread of the load starts, `walkFolders` in
   [`src/sidecar/storybook-main-walk.ts`](./storybook-main-walk.ts) looks at the folders
-  that `watchMainFolders` took from the request. At the end of the load, `changedFolders`
+  that `watchMainFolders` took from the request. At the end of the load, `changedFolders` in
+  [`src/sidecar/storybook-main-walk-changes.ts`](./storybook-main-walk-changes.ts)
   compares them with the disk. After each load,
   `MainReads.load` gives what the load read and these files and folders as the load left them, and
-  `src/sidecar.ts` sends both as a `mainLoad` event through `observeMainLoads`. The worker takes
+  `src/sidecar.ts` sends both as the `mainLoad` event of `mainLoadFrame` through `observeMainLoads`. The worker takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
   a link beside the authored name. The request names the one field that the

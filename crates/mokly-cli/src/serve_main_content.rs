@@ -2,13 +2,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::ErrorKind;
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::time::SystemTime;
 
 use mokly_sidecar::storybook::{FolderLink, FoundPath, MainLoad};
+use mokly_source_interface::error::SourceError;
 use mokly_source_interface::read_states::FileState;
 
 use crate::serve_watch_files::Observers;
@@ -91,10 +91,10 @@ impl Content {
             Self::Folder(names) => {
                 files.entry(path).folder && files.entries(path).is_ok_and(|now| now == *names)
             }
-            Self::Link(FolderLink { target, folder }) => {
+            Self::Link(FolderLink { target, folder, .. }) => {
                 let target = dunce::simplified(Path::new(target));
                 files.link(path).is_some_and(|now| now == target)
-                    && (folder.is_none() || files.folder(path) == *folder)
+                    && files.folder(path).as_ref() == Some(folder)
             }
         }
     }
@@ -105,7 +105,14 @@ impl Content {
 pub(super) fn folder_identity(path: &Path) -> Option<String> {
     let folder = match fs::metadata(path) {
         Ok(folder) => folder,
-        Err(error) => return (error.kind() == ErrorKind::NotFound).then(String::new),
+        Err(source) => {
+            let error = SourceError::Io {
+                operation: "stat",
+                path: path.into(),
+                source,
+            };
+            return (error.is_vanished() || error.is_symlink_error()).then(String::new);
+        }
     };
     if !folder.is_dir() {
         return None;
@@ -119,11 +126,10 @@ pub(super) fn folder_identity(path: &Path) -> Option<String> {
     Some(born.to_string())
 }
 
-/// Whether `link` leads as `last` did. A load made the folder that `last` does not name, so another
-/// one there is no edit.
+/// Whether `link` leads as `last` did. A folder that a load made again is another one, which is no
+/// edit.
 fn leads_as(last: &FolderLink, link: &FolderLink) -> bool {
-    last.target == link.target
-        && (last.folder.is_none() || link.folder.is_none() || last.folder == link.folder)
+    last.target == link.target && (last.made || link.made || last.folder == link.folder)
 }
 
 /// What `load` left at each path that it changed, relative to the source root.

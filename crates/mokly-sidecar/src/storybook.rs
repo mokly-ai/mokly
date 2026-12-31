@@ -135,9 +135,12 @@ pub struct MainLoad {
 pub struct FolderLink {
     /// The target as the link writes it.
     pub target: String,
-    /// The identity of the folder that the link reaches, an empty text for nothing, or null for a
-    /// folder that the load made itself.
-    pub folder: Option<String>,
+    /// The identity of the folder that the link reaches, or an empty text for nothing.
+    pub folder: String,
+    /// Whether the load made that folder too, so that the next load makes another one there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub made: bool,
 }
 
 /// When an entry of a folder last appeared, left, or got another name, in nanoseconds since 1970.

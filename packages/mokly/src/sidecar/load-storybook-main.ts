@@ -35,7 +35,7 @@ export interface MainRequest {
   field: MainField;
   /** The absolute folders of `watchMainFolders`. */
   folders?: MainFolders;
-  /** What the last walk of these folders found. */
+  /** What the last walk for this `main.*` found. */
   walked?: FolderWalk["folders"];
 }
 
@@ -98,9 +98,11 @@ export async function loadMain<Field extends MainField>(
   } catch (error) {
     return { error: failure(error), inputs: new Map() };
   }
+  const base = path.join(directory, "main");
+  const walked = lastWalks.get(base);
   const result = await runMain<Field>({
     common,
-    base: path.join(directory, "main"),
+    base,
     side: {
       sourceRoot: root,
       configurationDirectory,
@@ -113,7 +115,7 @@ export async function loadMain<Field extends MainField>(
         roots: mainFolders.roots.map((folder) => path.join(root, folder)),
         known: mainFolders.known.map((folder) => path.join(root, folder)),
       },
-      ...(lastWalk && { walked: lastWalk.folders }),
+      ...(walked && { walked }),
     }),
   });
   observeStorybookInput(
@@ -129,7 +131,11 @@ export async function loadMain<Field extends MainField>(
 }
 
 let mainFolders: MainFolders | undefined;
-let lastWalk: FolderWalk | undefined;
+/**
+ * What the last walk of each `main.*` found. A copy for the worker takes time, so a `main.*` whose
+ * last load started no process and no thread has none.
+ */
+const lastWalks = new Map<string, FolderWalk["folders"]>();
 
 /**
  * Take the folders in which each later load finds what its processes and threads change. Without
@@ -184,7 +190,8 @@ async function runMain<Field extends MainField>(
     });
   } finally {
     await worker.terminate();
-    lastWalk = reads.walk ?? lastWalk;
+    if (reads.walk) lastWalks.set(request.base, reads.walk.folders);
+    else lastWalks.delete(request.base);
     if (onLoad) onLoad(await reads.load(request.side.sourceRoot));
   }
 }

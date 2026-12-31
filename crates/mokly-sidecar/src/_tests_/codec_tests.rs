@@ -143,7 +143,7 @@ fn a_main_load_keeps_its_links_and_folder_times() {
         "links":[],
         "folders":{},
         "found":{"specs/link":link},
-        "folderLinks":{"specs/link":link, "specs/made":{"target":"made","folder":null}},
+        "folderLinks":{"specs/link":link, "specs/made":{"target":"made","folder":"","made":true}},
         "entries":{"specs":{"found":"1","left":"2"}, "specs/gen":{"found":null,"left":"2"}},
     }});
     let frames = Decoder::default()

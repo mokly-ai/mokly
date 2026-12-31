@@ -1,6 +1,10 @@
+import type { MainLoad } from "../generated/sidecar/MainLoad.js";
+
+import { SidecarError } from "./errors.js";
 import type { MainField, MainResults } from "./load-storybook-main.js";
 import type { PathContent } from "./storybook-main-folders.js";
 import type { FolderWalk } from "./storybook-main-walk.js";
+import { encodeFrame } from "./transport.js";
 
 /** What the worker of one `main.*` load tells its parent, at the time that it happens. */
 export type MainMessage<Field extends MainField = MainField> =
@@ -19,3 +23,20 @@ export type MainMessage<Field extends MainField = MainField> =
   /** The load started or ended a process or a thread, which can write files too. */
   | { kind: "helper"; running: boolean }
   | { kind: "result"; result: Omit<MainResults[Field], "inputs"> };
+
+/**
+ * The frame that tells the core about `load`. A process can change more paths than one frame holds.
+ * Then the frame names only the reads, and Serve takes each change as an edit.
+ */
+export function mainLoadFrame(load: MainLoad, limit?: number): string {
+  const frame = (params: MainLoad) =>
+    encodeFrame({ event: "mainLoad", params }, limit);
+  try {
+    return frame(load);
+  } catch (error) {
+    if (!(error instanceof SidecarError)) throw error;
+    const { sourceRoot, inputs } = load;
+    const none = { written: [], links: [], folders: {}, found: {} };
+    return frame({ sourceRoot, inputs, ...none });
+  }
+}

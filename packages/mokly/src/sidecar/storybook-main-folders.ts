@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { missingFile } from "./file-digests.js";
+import { missingFile, skippedMetadata } from "./file-digests.js";
 import { openedState } from "./file-states.js";
 
 // The worker of a load watches the calls of `fs`, and these reads must stay out of its record.
@@ -64,7 +64,7 @@ function folderLink(file: string): FolderLink | undefined {
       ? { target, folder: folderIdentity(stat) }
       : undefined;
   } catch (error) {
-    return missingFile(error) ? { target, folder: "" } : undefined;
+    return skippedMetadata(error) ? { target, folder: "" } : undefined;
   }
 }
 
