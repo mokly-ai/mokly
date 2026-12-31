@@ -24,13 +24,14 @@ export interface PackageCopy {
 /**
  * The copies of the package `target` in the order of the search from `folders`,
  * with their state at this call. A package with one copy has no nearer copy, so
- * it gives none.
+ * it gives none. Lookups that share `states` read each copy once for a target.
  */
 export function packageCopies(
   paths: ModulePaths,
   folders: readonly string[],
   target: string,
   lookup: PathLookup,
+  states = new Map<string, PackageCopy>(),
 ): readonly PackageCopy[] {
   const name = namedPackage(target);
   if (!name) return [];
@@ -43,6 +44,9 @@ export function packageCopies(
   if (copies.size < 2) return [];
   try {
     return [...copies.values()].map((folder) => {
+      const key = JSON.stringify([folder, target]);
+      const known = states.get(key);
+      if (known) return known;
       const absent: string[] = [];
       const present: string[] = [];
       for (const file of missingImports(paths).copyPlaces(
@@ -55,12 +59,14 @@ export function packageCopies(
         // A base can hold a file that the installation lacks.
         else if (!existsSync(place.file)) absent.push(place.file);
       }
-      return {
+      const state = {
         place: folder,
         folder: realpathSync(folder),
         absent,
         present,
       };
+      states.set(key, state);
+      return state;
     });
   } catch {
     // The lookup itself gives the error of a copy that cannot be read.
