@@ -1241,8 +1241,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   The importer then keeps a file only when `yields` is false: a nearer copy gives
   its place to the root, and
   [`vite-own-packages.ts`](./vite-own-packages.ts) says when the own package of
-  the importer does. A file that a plugin or an alias gives without the lookup of
-  Vite is not a file of the own package. When the root then fails,
+  the importer does. `keepsResult` keeps a file that a plugin chose, and
+  `customAlias` one that an alias chose. When the root then fails,
   `SearchFailures` lets the importer answer again.
   The `folders` of a plan give the order of its search to the record of its
   inputs. A plan also records the package root candidates. `nodeEntry` asks Vite's server environment for the

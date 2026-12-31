@@ -37,12 +37,12 @@ test("a base takes the own files of a package unless the Vite root has another p
       ...files,
     });
   const names = [
-    ...["linked", "copied", "stale", "moved", "narrow"],
-    ...["other", "mapped", "aliased"],
+    ...["linked", "copied", "stale", "moved", "narrow", "partial"],
+    ...["other", "mapped", "wrapped", "aliased"],
   ];
   for (const name of names)
     await place(path.join(fixture.root, "src", name), source(name, "base"));
-  for (const name of ["narrow", "other", "mapped", "aliased"])
+  for (const name of names.slice(4))
     await place(path.join(head, "src", name), source(name, "head"));
   // The head moved two packages and gave each a new version.
   for (const name of ["linked", "moved"])
@@ -62,8 +62,20 @@ test("a base takes the own files of a package unless the Vite root has another p
   await install("stale", "2.0.0");
   const narrow = { name: "narrow", version: "1.0.0", exports: "./value.js" };
   await install("narrow", "1.0.0", { "package.json": JSON.stringify(narrow) });
-  for (const name of ["other", "mapped", "aliased"])
+  for (const name of ["other", "mapped", "wrapped", "aliased"])
     await install(name, "1.0.0");
+  // Only the files of an installed package are links to the repository.
+  await place(path.join(site, "node_modules/partial"), {
+    "package.json": JSON.stringify({
+      name: "partial",
+      version: "1.0.0",
+      exports: { "./*": "./linked/*" },
+    }),
+  });
+  await link(
+    path.join(head, "src/partial"),
+    path.join(site, "node_modules/partial/linked"),
+  );
   await fixture.write("site/index.html", "");
   await fixture.write(
     "vite.config.mjs",
@@ -85,9 +97,13 @@ test("a base takes the own files of a package unless the Vite root has another p
        plugins: [{
          name: "map",
          enforce: "pre",
-         resolveId: (id, importer) => id === "mapped/value.js"
-           ? path.join(path.dirname(importer), "value.js")
-           : undefined,
+         async resolveId(id, importer, options) {
+           const own = () => path.join(path.dirname(importer), "value.js");
+           if (id === "mapped/value.js") return own();
+           if (id !== "wrapped/value.js" || !importer.endsWith("self.js")) return;
+           await this.resolve(id, importer, { ...options, skipSelf: true });
+           return own();
+         },
        }],
      };`,
   );
@@ -103,12 +119,15 @@ test("a base takes the own files of a package unless the Vite root has another p
   assert.deepEqual(
     taken.map(([text]) => text),
     [
-      ...["linked", "copied", "stale", "moved", "narrow"].flatMap((name) => [
-        `old ${name} of the base`,
-        `old-${name}-of-the-base`,
-      ]),
+      ...names
+        .slice(0, 6)
+        .flatMap((name) => [
+          `old ${name} of the base`,
+          `old-${name}-of-the-base`,
+        ]),
       ...["new other of the head", "new-other-of-the-head"],
       ...["new mapped of the base", "new-mapped-of-the-head"],
+      ...["new wrapped of the base", "new-wrapped-of-the-head"],
       ...["old aliased of the base", "old-aliased-of-the-base"],
     ],
   );

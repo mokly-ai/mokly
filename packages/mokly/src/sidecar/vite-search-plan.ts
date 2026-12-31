@@ -101,16 +101,24 @@ export function viteSearchPlan(
     const entries = deduped ? [entry] : candidates;
     return { from, candidates, entries, yields: never, folders };
   }
+  let replaces = false;
   const mapped = {
     importer: path.join(installed, "package.json"),
     root: installed,
-    keeps: (real: () => string) => withinRoots(paths, real()),
+    // A link of an installed package can lead to a file of the head.
+    keeps: (real: () => string) =>
+      withinRoots(paths, real()) &&
+      (!replaces || paths.dependencyDirectory(real()) !== undefined),
   };
   // A plugin or an alias that chose the file does the same on the head.
-  const yields = (real: string, reached = source) =>
-    besideRoot(name, own, folder, real) ||
-    (reached === source &&
-      besideOwnPackage(paths, name, { root: own, installed, folder }, real));
+  const yields = (real: string, reached = source) => {
+    if (besideRoot(name, own, folder, real)) return true;
+    const search = { root: own, installed, folder };
+    const beside =
+      reached === source && besideOwnPackage(paths, name, search, real);
+    replaces ||= beside;
+    return beside;
+  };
   return {
     from,
     candidates: [

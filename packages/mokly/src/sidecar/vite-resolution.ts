@@ -23,6 +23,7 @@ import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import { recordViteImport, viteImportState } from "./vite-package-copies.js";
 import type { loadVite } from "./vite-peers.js";
 import {
+  keepsResult,
   reachedName,
   SearchFailures,
   viteContainerResolver,
@@ -127,10 +128,9 @@ export class ViteLookup {
       if (!resolved || resolved.meta?.["vite:alias"]?.noResolved) continue;
       const file = viteFile(resolved.id);
       const selected = file && (await canonicalCandidate(file));
-      const reached = reachedName(request);
-      const kept = !selected || keeps(() => selected.file, reached ?? "");
-      if (failures.refuses(!kept)) continue;
       if (file && selected) {
+        const kept = await keepsResult(request, keeps, selected, this.inline);
+        if (failures.refuses(!kept)) continue;
         await recordViteImport(this, plan, target, file, state);
         const confined = await this.resolveFile(
           file,
@@ -146,6 +146,7 @@ export class ViteLookup {
         if (resolved.external && this.mockFiles.has(confined))
           resolved = { ...resolved, external: false };
       }
+      const reached = reachedName(request);
       return { resolved, importer: candidate, source: target, reached };
     }
     failures.end();

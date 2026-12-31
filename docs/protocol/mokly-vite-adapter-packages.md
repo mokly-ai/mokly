@@ -27,14 +27,15 @@ of that name. Both sides take the installed package when these conditions hold:
 
 - the search from the Vite root finds only installed packages, and no link to a
   repository folder;
-- none of them has both the `name` and the `version` that the package has on the
-  base or in the working tree;
-- the working tree has the package in the same folder as the base;
-- the installed package can supply the import.
+- the repository of the selected installation has the package in the same folder
+  as the base;
+- none of the installed packages has both the `name` and the `version` that the
+  package has on the base or in that repository;
+- the installed package can supply the import with a file of an installation.
 
 Otherwise the base keeps its own file, because a link or an installed copy can
 hold the files of the head. It also keeps a file that a plugin or an alias
-chooses without the lookup of Vite.
+chooses instead of the one that Vite finds.
 
 Decision: one search order gives the copy that a lookup selects and the inputs
 that it records, on both sides. Rejected: an order of its own for the inputs,
