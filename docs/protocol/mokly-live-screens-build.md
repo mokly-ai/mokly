@@ -1,0 +1,117 @@
+# Live Screen Builds
+
+Status: Live screen builds are not built yet. The browser compile, its rules, and the warning wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), and the files of the static build and the upload for Milestone 4 (`plans/live-screens.md#milestone-4-static-build-and-publish`).
+
+This continues the [live screens contract](./mokly-live-screens.md). It
+defines the browser compile of a part, the files that it gives, and the
+warning of a part that stays static.
+
+## The Browser Compile
+
+The browser compile of a part compiles, for the browser, the entry modules
+and the stories files of the part that hold a live view, and every module that
+they import, also a module of another part. Each part with `live` on has its
+own compile. A part with `live` off has no compile, but its modules can ship
+in the compile of a part that imports them. Decision: one compile for each
+part, because a compile that fails then leaves only the views of its own part
+static.
+
+The browser compile uses the inputs and the rules of the server compile of
+the same side:
+
+- the same compiler, under the
+  [compiler configuration](./mokly-configuration-compiler.md): esbuild or the
+  [Vite adapter](./mokly-vite-adapter.md);
+- the same module resolution, import rules, and dependency installation;
+- the same class maps of the CSS Modules, so the classes of the live render
+  match the collected styles;
+- the same [asset addresses](./mokly-imported-assets.md#asset-tokens), so an
+  imported asset loads from the file that the static build writes;
+- the same renderer module of the part, and, for stories, the same preview
+  annotations and mocks of the part's Storybook folder;
+- the same defined values, such as `process.env.NODE_ENV`, and the same public
+  environment values that the server compile gives.
+
+A stylesheet import gives no browser code, because the document already holds
+the collected styles. In the browser, `@mokly/mokly` resolves to a browser
+runtime with the exports of the authoring runtime. `MockLink` and `mockLink`
+render the [live links](./mokly-live-screens-frame.md#links-in-a-live-document),
+`ReviewIgnore` and `ReviewIgnoreScope` render their children, and no export
+writes a region marker.
+
+The output holds no source map, no absolute path, no source inventory, and no
+Node module. A module that imports a Node built-in module, such as `node:fs`,
+fails the compile of its part. Each file name holds a digest of its content.
+
+Decision: no source map, because a source map holds the source text.
+
+## The Output
+
+`build` and `publish` write the browser output of each part beneath
+`static/mokly-generated/mokly.live/`. The segment `mokly.live` holds a dot,
+and no [entry path segment](./mokly-paths.md#segment-grammar) does, so the
+route cannot collide with an entry. Decision: a dotted segment, because a new
+reserved word would break the catalogues that already use it as a folder.
+
+Only the head side compiles. A build without a live view writes no
+`mokly.live` folder. The files enter the
+[output inventory](./mokly-export-public-files.md#output-inventory), the
+[ownership marker](./mokly-export-ownership.md), and the upload, as every
+other file under `static/mokly-generated/` does. Byte-identical files of two
+parts are one file. The upload limits of the
+[upload exchange](./mokly-upload-exchange.md) count them.
+
+The static build writes the [live nodes](./mokly-live-screens-frame.md#the-live-map)
+into the current document of each live view, with the frame probe and its map.
+Serve writes them only into the documents of its
+[live port](./mokly-serve-live-port.md#what-it-serves) and, with a
+[host origin](./mokly-serve-host.md#frame-probe), of its main port.
+
+## Storybook Stories
+
+The browser compile of a stories file composes each included story as the
+[live stories rule](./mokly-storybook.md#live-stories) says. Under the Vite
+adapter, the browser compile keeps the Storybook plugins that the composition
+needs in the browser, and it applies each `sb.mock()` of the part as the
+server compile does.
+
+## Serve
+
+Serve compiles the browser output of a part at the first request for a live
+file of that part, on its live port or, with a host origin, on its main port.
+Decision: a compile at the first request, because the start of Serve then
+stays as fast as without live screens. An edit that changes the compiled
+modules of a part gives a new compile at the next request. The sidecar
+compiles under the [`bundleLive` method](./mokly-sidecar.md#methods), and it
+returns the files in its reply, so a part whose output passes the
+[frame limit](./mokly-sidecar.md#transport) stays static with the warning.
+
+## The Warning
+
+`live-unavailable` is a [build warning](./mokly-build-warnings.md). It names
+the part by its [setting name](./mokly-configuration-parts.md#checks-and-messages),
+and it has two causes:
+
+| Cause                                     | Message                                                                          |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| The browser compile of the part fails     | `the browser compile of {part} failed, so its screens stay static: {diagnostic}` |
+| The live map of one view passes the limit | `the live map of {view} is too large, so the view stays static`                  |
+
+`{part}` is `live` or `parts[{index}].live`. `{diagnostic}` is the diagnostic
+of the failed module, with its logical path, as `bundle-failed` gives it.
+`{view}` names the entry, the viewport, and the colour scheme.
+
+Each view that a cause names stays static, and its detail carries no live
+marker. The static render and every other output stay unchanged.
+[Strict mode](./mokly-build-warnings.md#strict-mode) counts the warning.
+Decision: strict mode counts it, because the cause lies in the catalogue's own
+sources, as for `story-render-failed`. Strict mode leaves out only the warning
+whose cause lies outside the catalogue, `base-dependencies`.
+
+## Related Docs
+
+- [Live screens](./mokly-live-screens.md)
+- [Live screen frames](./mokly-live-screens-frame.md)
+- [Render sidecar](./mokly-sidecar.md)
+- [Static build](./mokly-export.md)
+- [Build warnings](./mokly-build-warnings.md)

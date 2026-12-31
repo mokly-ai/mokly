@@ -1,5 +1,7 @@
 # Configuration Parts
 
+Status: The part field `live` waits for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`).
+
 This page continues the [configuration contract](./mokly-configuration.md). A
 part is one product of a catalogue, such as a site, an app, or a component
 library, with its own setup. This page defines the two shapes of a
@@ -15,8 +17,8 @@ A configuration has one of two shapes:
 - The parts shape lists its parts in `parts`, an array of part objects. Each
   part holds its base folder, `dir`, and the part fields.
 
-The part fields are `roots`, `renderer`, `postcss`, `stylesheets`, and
-`storybook`. Only a part of `parts` has `dir`. The catalogue-wide fields are
+The part fields are `roots`, `renderer`, `postcss`, `stylesheets`,
+`storybook`, and `live`. Only a part of `parts` has `dir`. The catalogue-wide fields are
 `$schema`, `repoRoot`, `colorSchemes`, `instanceNameProps`, `compiler`,
 `moduleResolution`, `review`, and `watch`. They sit at the top level in both
 shapes, and no part has them.
@@ -96,6 +98,18 @@ has two places and a rule for which one wins.
   of the part, as a folder path or as an object with `config` and an optional
   `url`. The [roots contract](./mokly-configuration.md#roots) says how the
   parts and their roots use the folder.
+- `live`: an optional boolean, `true` by default. When it is `true`, the
+  screens, components, and stories of the part run as
+  [live screens](./mokly-live-screens.md#which-views-run-live) in the Browse
+  tab, and the static build ships their compiled code. When it is `false`,
+  every view of the part stays static, and the part has no browser compile.
+  A value that is not a boolean fails with `config-invalid` and names its
+  setting, such as `live` or `parts[1].live`.
+
+Decision by Cal on 2026-12-31: live screens are a setting of each part, on by
+default. Off by default was rejected, and so was a cloud setting for public
+projects. Decision: `live` is a part field, also at the top level of the flat
+shape, because a part is the unit of setup.
 
 A part has no name and no id. A message names a part by its index, under the
 [setting names](#checks-and-messages). Decision: `parts` is an array of parts
@@ -195,7 +209,7 @@ too, because the catalogue then loses the entries of a product.
 
 A configuration with `parts` and a top-level part field fails with
 `config-invalid`. The message names the first such field in this order:
-`roots`, `renderer`, `postcss`, `stylesheets`, `storybook`.
+`roots`, `renderer`, `postcss`, `stylesheets`, `storybook`, `live`.
 
 ```text
 {field}: a configuration with parts sets this field in a part, not at the top level
@@ -224,3 +238,4 @@ for stylesheet routes. Two parts can use the same stylesheet `match`.
 - [Paths](./mokly-paths.md)
 - [Component stylesheets](./mokly-component-stylesheets.md)
 - [Imported CSS configuration](./mokly-configuration-imported-styles.md)
+- [Live screens](./mokly-live-screens.md)

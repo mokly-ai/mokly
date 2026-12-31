@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The select option builder (`plans/follow-ups/select-option-builder.md`) repairs duplicate or unusable select choices from Storybook and schema choices.
+Status: The select option builder (`plans/follow-ups/select-option-builder.md`) repairs duplicate or unusable select choices from Storybook and schema choices. Live screens in the Browse tab wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
 
 ## Scope And User Behaviour
 
@@ -112,7 +112,12 @@ descriptor loads, or with a retry when it fails. A host can offer the form
 over stored frames with [live start](./mokly-viewer-live.md#live-start-over-a-stored-source).
 Stored frames without a live start show saved props read-only, with
 `Open this catalogue locally to edit props.` when there are controls.
-Static frames add no interactive control or consumer JavaScript runtime.
+Static frames add no interactive control or consumer JavaScript runtime. A
+[live screen](./mokly-live-screens.md) of the Browse tab runs the team's code
+from its saved props, and it offers no props edit. Props edits the static
+frames of Inspect only, and a live screen never shows temporary props.
+Decision: no props edit in a live screen, because no client-side prop
+interpolation takes the place of the server render.
 
 An edit renders the view of each shown frame of the edited screen or row.
 Each render request carries one view and all edits of the page.

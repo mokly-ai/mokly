@@ -1,6 +1,6 @@
 # Entry Details
 
-Status: No receiver checks the placement of the usage lists yet, until the receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud. The `relatedComponents` of a component can still name a changed component that it renders only inside another entry's view, until the enclosing component rows item (`plans/follow-ups/enclosing-component-rows-borrow-other-uses.md`) settles which uses the list counts.
+Status: No receiver checks the placement of the usage lists yet, until the receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud. The `relatedComponents` of a component can still name a changed component that it renders only inside another entry's view, until the enclosing component rows item (`plans/follow-ups/enclosing-component-rows-borrow-other-uses.md`) settles which uses the list counts. The `live` marker of a view waits for Milestone 4 of the live screens plan (`plans/live-screens.md#milestone-4-static-build-and-publish`).
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the detail files that the
@@ -93,7 +93,8 @@ component carries `sameDocument: true` exactly when three facts hold. Its entry
 has the same path on both sides. The view exists on both sides. Its before
 snapshot bytes equal its current document without the
 [frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
-link attributes. Serve never writes the marker. A reader accepts the marker on
+link attributes, and without the
+[live nodes](./mokly-live-screens-frame.md#the-live-map). Serve never writes the marker. A reader accepts the marker on
 any view and checks none of the three facts. The marker is an
 [additive optional field](./mokly-catalogue-serialization.md#versions), so it keeps the detail version. Decision: the marker states a fact about the view,
 not that the build skipped a before snapshot, so it stays true whatever a later
@@ -103,6 +104,15 @@ component changed. A fallback to the current document on a 404 answer was
 rejected, because a host that answers 403 or serves a fallback page then breaks
 the comparison. A list file of these views in the generation was rejected,
 because it adds a request and a second source.
+
+### Live Views
+
+A view of a current screen or component carries `live: true` exactly when it
+is a [live view](./mokly-live-screens.md#which-views-run-live). Serve writes the
+marker for each view of a live entry before it compiles the part, and a
+historical file never carries it. The marker is an additive optional field, so
+it keeps the detail version. A reader accepts it on any view of a current
+entry.
 
 ## Usage Lists
 

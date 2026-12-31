@@ -1,6 +1,6 @@
 # Mokly Configuration Contract
 
-Status: The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The Storybook URL schema item (`plans/follow-ups/storybook-url-schema-host-rule.md`) decides the host and port rule of the schema.
+Status: The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The Storybook URL schema item (`plans/follow-ups/storybook-url-schema-host-rule.md`) decides the host and port rule of the schema. The part field `live` waits for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`).
 
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md). The
@@ -33,7 +33,9 @@ in each part of `parts`:
 - `stylesheets`: declarative route-to-stylesheet rules for the documents of
   the part's entries;
 - `storybook`: the [Storybook folder](./mokly-storybook.md#storybook-folders)
-  of the part, with the optional URL of its published Storybook.
+  of the part, with the optional URL of its published Storybook;
+- `live`: whether the part's views run as
+  [live screens](./mokly-live-screens.md), `true` by default.
 
 The top level holds `parts` and the catalogue-wide fields:
 
@@ -43,7 +45,9 @@ The top level holds `parts` and the catalogue-wide fields:
 - `colorSchemes`: a light-only or light-and-dark rendering set;
 - `moduleResolution`: the package roots, aliases, conditions, fields,
   extensions, loaders, and workspace package layouts that the
-  [sidecar](./mokly-sidecar.md) bundles with;
+  [sidecar](./mokly-sidecar.md) bundles with, under the
+  [module resolution contract](./mokly-configuration-module-resolution.md),
+  its source packages included;
 - `compiler`: the [compiler](./mokly-configuration-compiler.md) of the
   catalogue, as a name or as an object with `name` and the options of that
   compiler: `"mokly"`, Mokly's own compiler, by default, or `"vite"`, the
@@ -243,8 +247,3 @@ when their file sets are disjoint. The
 [Imported CSS](./mokly-configuration-imported-styles.md) defines `postcss` and
 the loader boundary; public files use the
 [referenced closure](./mokly-public-closure.md).
-
-## Module Resolution
-
-The [module resolution contract](./mokly-configuration-module-resolution.md)
-defines `moduleResolution`, its source packages included.

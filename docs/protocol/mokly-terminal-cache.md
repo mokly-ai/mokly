@@ -41,7 +41,7 @@ wiring. A line after the whole command and a buffer of all plain stdout were
 rejected, because they delay or hold unrelated output.
 Decision: a startup line of Serve waits for the ready output, so a failed start
 writes no cache line. The line then follows the ready output on the same stream
-in every reporter mode, the [JSON reporter](./mokly-serve-host.md#json-reporter)
+in every reporter mode, the [JSON reporter](./mokly-serve-reporter.md#json-reporter)
 included. A line at once was rejected, because Serve opens the render store
 before it listens.
 

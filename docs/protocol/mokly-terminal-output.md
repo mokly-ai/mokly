@@ -20,7 +20,7 @@ Every invocation selects one reporter before command work starts:
 1. `--debug-timings` always selects plain mode.
 2. `MOKLY_OUTPUT=plain` selects plain mode.
 3. `MOKLY_OUTPUT=rich` selects rich mode, including through a pipe.
-4. `MOKLY_OUTPUT=json` selects the [JSON reporter](./mokly-serve-host.md#json-reporter) when the command is Serve.
+4. `MOKLY_OUTPUT=json` selects the [JSON reporter](./mokly-serve-reporter.md#json-reporter) when the command is Serve.
 5. A nonempty `CI` value selects plain mode.
 6. Otherwise, a TTY stdout selects rich mode and any other stdout selects plain.
 
@@ -29,7 +29,7 @@ and version, and for a command line that fails to parse, `json` has no effect,
 like an unknown value. Mode selection does not control colour. Help and version use
 the [fixed bytes](./mokly-terminal-help.md) in either mode and render no progress.
 Plain mode is the automation contract. Rich mode is the interactive developer experience.
-Stdin is never claimed in plain mode, unless a host asks for a [lifeline](./mokly-serve-host.md#lifeline).
+Stdin is never claimed in plain mode, unless a host asks for a [lifeline](./mokly-serve-reporter.md#lifeline).
 
 ## Colour, Glyphs, And Width
 

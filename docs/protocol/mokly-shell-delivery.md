@@ -1,5 +1,7 @@
 # Shell Delivery And Read Model Routes
 
+Status: The `livePort` field waits for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-serve`).
+
 ## Purpose And Boundary
 
 The browser renders Browse from a stub, an index, and detail files. The index
@@ -127,6 +129,12 @@ props for HTML entries too. With no descriptor, Props shows
 capability until its replacement installs. On failure, browsing works; Props
 shows `Editing could not start.` and `Try again` to fetch again. The shell also
 retries on the next publication message. Static builds have no descriptor.
+
+While the [live port](./mokly-serve-live-port.md) of Serve is open, the
+descriptor carries its number in the optional field `livePort`, an additive
+field that keeps the descriptor's version. Serve's shell mounts the frames of
+[live screens](./mokly-live-screens.md) from that port, and without the field
+it starts no live screen.
 
 ## Fetch And Fences
 

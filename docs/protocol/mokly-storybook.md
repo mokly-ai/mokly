@@ -1,6 +1,6 @@
 # Storybook Stories
 
-Status: A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. A type-only export with the name of a story lists that story twice. The story parent order item (`plans/follow-ups/story-parent-order-storybook-index.md`) decides the order of the stories, also for an authored `__namedExportsOrder`, a preview `storySort`, and a story with `!autodocs`. The saved props of a story can miss an arg that the setup of its folder adds or changes. So a render can keep an added arg that its request leaves out, and it can drop an arg that the setup turns into an element. The setup before describe item (`plans/follow-ups/storybook-setup-before-describe.md`) decides when the setup runs.
+Status: A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. A type-only export with the name of a story lists that story twice. The story parent order item (`plans/follow-ups/story-parent-order-storybook-index.md`) decides the order of the stories, also for an authored `__namedExportsOrder`, a preview `storySort`, and a story with `!autodocs`. The saved props of a story can miss an arg that the setup of its folder adds or changes. So a render can keep an added arg that its request leaves out, and it can drop an arg that the setup turns into an element. The setup before describe item (`plans/follow-ups/storybook-setup-before-describe.md`) decides when the setup runs. Live stories wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`).
 
 ## Stories Files
 
@@ -213,6 +213,14 @@ The [story setup rules](./mokly-storybook-setup.md) define how the sidecar
 runs the loaders, the `beforeEach` and `beforeAll` hooks, and their cleanups.
 They also define the globals that each view gives a story.
 
+## Live Stories
+
+A story of a part with `live` on is a [live screen](./mokly-live-screens.md)
+in the Browse tab. In the browser, it composes with the same preview
+annotations, decorators, args, argTypes `mapping` and `if`, globals, loaders,
+and `beforeAll` and `beforeEach` hooks as its server render. Its cleanups run
+when the frame unloads. No `play` function and no `afterEach` hook runs.
+
 ## Failed Stories
 
 The [story failure rules](./mokly-storybook-failures.md) define what Mokly does
@@ -230,16 +238,12 @@ rows of Details.
 
 ## Related Docs
 
-- [Storybook story setup](./mokly-storybook-setup.md)
-- [Storybook story failures](./mokly-storybook-failures.md)
-- [Storybook links](./mokly-storybook-links.md)
 - [Storybook main files](./mokly-storybook-main.md)
 - [Root discovery](./mokly-root-discovery.md),
   [configuration](./mokly-configuration.md), and
   [configuration parts](./mokly-configuration-parts.md)
-- [Render sidecar](./mokly-sidecar.md)
+- [Render sidecar](./mokly-sidecar.md) and [live screens](./mokly-live-screens.md)
 - [Entry props and variants](./mokly-entry-props.md)
 - [Variants](./mokly-variants.md)
-- [Component controls](./mokly-component-controls.md)
 - [Build warnings](./mokly-build-warnings.md)
 - [Sidecar definition transport](./mokly-sidecar-definitions.md)

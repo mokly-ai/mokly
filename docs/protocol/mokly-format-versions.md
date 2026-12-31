@@ -1,5 +1,7 @@
 # Combined Path And Output Format Versions
 
+Status: The adapter of wire version 11, with version 10 among its earlier sessions, waits for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+
 ## Version Inventory
 
 | Boundary                                | Version                   | Reason and reader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -84,7 +86,7 @@ Index, detail, and live descriptor readers use `MoklyVersionError` at their
 version gates. An unreadable deployment file, including one with another
 version, changes nothing. A frame probe rejects a mismatched
 wire version before processing navigation. The adapter runs its own version and
-supports sessions for versions 9, 8, 7, 6, 5, and 4 under the
+supports sessions for versions 10, 9, 8, 7, 6, 5, and 4 under the
 [earlier probe rules](./mokly-frame-probe-wire-earlier.md). Unsupported payloads
 receive no field renaming or path conversion.
 

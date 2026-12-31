@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the unread snapshots item (`plans/follow-ups/unread-comparison-snapshots.md`). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the pane deployment item (`plans/follow-ups/static-pane-deployment-mix.md`) records. The frames of the Current stage can too, as the stage frame deployment item (`plans/follow-ups/static-stage-frame-deployment-mix.md`) records.
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the unread snapshots item (`plans/follow-ups/unread-comparison-snapshots.md`). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the pane deployment item (`plans/follow-ups/static-pane-deployment-mix.md`) records. The frames of the Current stage can too, as the stage frame deployment item (`plans/follow-ups/static-stage-frame-deployment-mix.md`) records. The live opening and the browser output wait for Milestone 4 (`plans/live-screens.md#milestone-4-static-build-and-publish`) and Milestone 6 (`plans/live-screens.md#milestone-6-viewer-and-frames`) of the live screens plan.
 
 ## Hosting Contract
 
@@ -29,10 +29,15 @@ explicitly use the [postMessage adapter](./mokly-frame-probe-wire.md#cross-origi
 real `frameOrigin`, and `sandbox="allow-same-origin allow-scripts"`. Opaque
 `null` origins are rejected. Query-insensitive hosting preserves the adapter's
 `mokly-host` parameter. This exception enables document scripts on the isolated
-origin; it adds no script permission locally, nor forms, popups, downloads, or
-top-navigation permission. The adapter policy applies to current documents;
-removed previews and comparison panes use viewer-owned, script-disabled
-`srcdoc` frames under their linked contracts.
+origin; it adds no script permission locally, nor popups, downloads, or
+top-navigation permission. The frame of a
+[live view](./mokly-live-screens.md#where-a-live-screen-runs) in the Browse
+tab also gets `allow-forms`, and its document carries `form-action 'none'`, so
+no form request leaves it. Every other frame gets no forms permission. A
+standalone shell that shares its origin with its documents mounts them with
+the default sandbox, so its frames stay static. The adapter policy applies to
+current documents; removed previews and comparison panes use viewer-owned,
+script-disabled `srcdoc` frames under their linked contracts.
 
 ## Routes
 
@@ -42,19 +47,20 @@ needs no rewrite rules. Every rendered file name derives from its entry's path
 under the [artifact path contract](./mokly-artifact-paths.md) and keeps the
 authored case of each segment when written into URLs.
 
-| Path                                                                        | Content                                              |
-| --------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `index.html`                                                                | the shell stub                                       |
-| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry     |
-| `404.html`                                                                  | the same stub                                        |
-| `mokly-viewer/index.json`                                                   | the catalogue index                                  |
-| `mokly-viewer/deployment.json`                                              | the deployment file v1                               |
-| `mokly-viewer/entries/<family path>.json`                                   | one family file per current family                   |
-| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                            |
-| `static/mokly-generated/<route>`                                            | rendered views and documents                         |
-| `static/<closure path>`                                                     | referenced authored resources                        |
-| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts |
-| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)  |
+| Path                                                                        | Content                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `index.html`                                                                | the shell stub                                                                 |
+| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry                               |
+| `404.html`                                                                  | the same stub                                                                  |
+| `mokly-viewer/index.json`                                                   | the catalogue index                                                            |
+| `mokly-viewer/deployment.json`                                              | the deployment file v1                                                         |
+| `mokly-viewer/entries/<family path>.json`                                   | one family file per current family                                             |
+| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                                                      |
+| `static/mokly-generated/<route>`                                            | rendered views and documents                                                   |
+| `static/mokly-generated/mokly.live/**`                                      | the [browser output](./mokly-live-screens-build.md#the-output) of live screens |
+| `static/<closure path>`                                                     | referenced authored resources                                                  |
+| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts                           |
+| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)                            |
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
 JSON file.

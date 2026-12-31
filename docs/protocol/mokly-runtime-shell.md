@@ -1,5 +1,7 @@
 # Runtime Browse Shell
 
+Status: Live screens on the live port of Serve wait for Milestone 5 (`plans/live-screens.md#milestone-5-serve`) and Milestone 6 (`plans/live-screens.md#milestone-6-viewer-and-frames`) of the live screens plan.
+
 This page continues the [runtime contract](./mokly-runtime.md) with the
 Browse shell that Serve and `build` deliver.
 
@@ -19,9 +21,12 @@ history, and the active-tree rule; the
 
 A screen embeds its rendered views inside package-owned frames; a use case
 renders ordered steps that reference those views; a page or document embeds
-its complete document. Frames are sandboxed without script permission,
-so a document cannot alter the shell; the explicit cross-origin exception is
-confined to the [frame adapter](./mokly-frame-adapter.md). The All/Changes
+its complete document. Frames on the shell's origin are sandboxed without
+script permission, so a document cannot alter the shell; the explicit
+cross-origin exception is confined to the [frame adapter](./mokly-frame-adapter.md).
+In Serve, that exception covers the frames of
+[live screens](./mokly-live-screens.md) in the Browse tab, which Serve's shell
+mounts from its [live port](./mokly-serve-live-port.md). The All/Changes
 filter, the per-view status beside the title, and the marks on the
 [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) toggles derive
 from the Changes evidence of the index and the detail under

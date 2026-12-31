@@ -66,6 +66,19 @@ rejected. Reading the titles after discovery, so that a part whose roots have
 `dir` stays free of Node, was rejected, because it needs a new preparation
 stage.
 
+## The Sidecar Read
+
+The sidecar's `readStorybook` method loads one folder's `main.*` for a read
+before discovery. This page defines the imports, the inputs, and the failures
+of the read. The generated `ReadStorybookParams` and `ReadStorybookResult` in
+the [sidecar method table](./mokly-sidecar.md#methods) give the wire fields.
+`entries` keeps the authored order of `stories`.
+
+Missing or unloadable `main.*` and invalid `stories` give a
+[`ReadStorybookFailure`](../../packages/mokly/src/generated/sidecar/ReadStorybookFailure.ts)
+with the reason in `mainError` and the inputs of the read. The optional form of a
+link-only read gives an empty entry list instead. Each other failure has its own error reply.
+
 ## The Framework Lookup
 
 `@storybook/react` resolves from the configuration directory first. When it

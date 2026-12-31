@@ -1,8 +1,11 @@
 # Frame Probe Handshake And Wire Protocol
 
+Status: The live sandbox and version 11 wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
-exchanges messages with the [frame probe](./mokly-frame-probe.md).
+exchanges messages with the [frame probe](./mokly-frame-probe.md), whose contract
+defines its script delivery, inert metadata, presentation, and size budget.
 
 ## Cross-Origin Mount And Handshake
 
@@ -14,12 +17,12 @@ an application shell's own scheme. An opaque `"null"` origin and a `file:`
 origin are not host origins. Decision: a host on its own scheme mounts
 frames, because a desktop shell serves the viewer from such an origin; an
 HTTP(S)-only host rule was rejected, because it blocked every frame there. Reject `file:`, `data:`, `srcdoc`,
-opaque frames and redirects to another origin. Set exactly
-`sandbox="allow-same-origin allow-scripts"`; grant no forms, popups, downloads
-or top-navigation token. The frame must be hosted on a separate origin from
-the app. `allow-scripts` enables document scripts as a browser capability;
-it cannot selectively authorize only Mokly's script. The local adapter never
-adopts this policy. Content hosting/isolation remains the host's responsibility.
+opaque frames and redirects to another origin. Set exactly `sandbox="allow-same-origin allow-scripts"`,
+or for the frame of a [live view](./mokly-live-screens-frame.md#the-adapter) exactly `sandbox="allow-same-origin allow-scripts allow-forms"`;
+grant no popups, downloads or top-navigation token. The frame must be hosted on a separate origin from
+the app. `allow-scripts` enables document scripts as a browser capability; it cannot selectively
+authorize only Mokly's script. The local adapter never adopts this policy. Content hosting/isolation
+remains the host's responsibility.
 
 On each mount, generate 128 random bits using `crypto.getRandomValues` and
 encode them as 32 lowercase hex characters. Set one `mokly-host` query parameter
@@ -221,11 +224,12 @@ except its element messages. The
 [frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md) defines the
 element layers, the element messages, and the `layers` event.
 
-## Wire Protocol v9 And v10
+## Wire Protocol v9 To v11
 
 [Version 9](./mokly-frame-probe-wire-v9.md) adds `scroll-by` to
 [version 8](./mokly-frame-probe-wire-v8.md). [Version 10](./mokly-frame-probe-wire-v10.md) adds the key list,
 the keydown report, and the sessions of [earlier viewers](./mokly-frame-probe-wire-v10.md#earlier-viewers).
+[Version 11](./mokly-frame-probe-wire-v11.md) adds the start of a live screen.
 
 ## Earlier Probes
 
@@ -233,18 +237,12 @@ The [frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 page defines how the adapter runs a probe of an earlier wire version, and which
 probe rules a page of an earlier release keeps.
 
-## Frame Probe Script
-
-The [frame probe contract](./mokly-frame-probe.md) defines script delivery,
-inert metadata, presentation, and the size budget.
-
 ## Related Docs
 
-- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
-- [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
-- [Frame probe wire protocol v8](./mokly-frame-probe-wire-v8.md)
-- [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
-- [Frame probe wire protocol v10](./mokly-frame-probe-wire-v10.md)
+- Frame probe wire protocol [v6](./mokly-frame-probe-wire-v6.md), [v7](./mokly-frame-probe-wire-v7.md),
+  [v8](./mokly-frame-probe-wire-v8.md), [v9](./mokly-frame-probe-wire-v9.md),
+  [v10](./mokly-frame-probe-wire-v10.md), and [v11](./mokly-frame-probe-wire-v11.md)
+- [Live screen frames](./mokly-live-screens-frame.md)
 - [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

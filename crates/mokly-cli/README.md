@@ -392,7 +392,7 @@ props, or error payloads. `MOKLY_DIAGNOSTIC=1` adds the redacted cause chain
 and any supplied sidecar JavaScript stack.
 
 The binary selects plain mode, rich mode, or the
-[JSON reporter](../../docs/protocol/mokly-serve-host.md#json-reporter) of
+[JSON reporter](../../docs/protocol/mokly-serve-reporter.md#json-reporter) of
 Serve. `MOKLY_OUTPUT=json` selects the JSON reporter only when the command is
 Serve, so the binary selects the reporter after parsing. The JSON reporter
 formats text as plain mode does. `ServeTerminal` writes the JSON state lines
@@ -401,7 +401,7 @@ to stdout and sends the plain text of Serve to stderr. The binary creates
 state line, also when an environment value such as `MOKLY_SIDECARS` causes it.
 
 A host program can give Serve a
-[lifeline](../../docs/protocol/mokly-serve-host.md#lifeline). On the Serve
+[lifeline](../../docs/protocol/mokly-serve-reporter.md#lifeline). On the Serve
 path, after option validation, the binary reads `MOKLY_LIFELINE` and removes
 it from its own environment, so no child process of Serve inherits it. It
 removes the value while only the main thread runs. With the value
@@ -490,7 +490,7 @@ reads the stdout of serve, and it keeps at most 1,024 bytes of a line in
 memory. It takes the loopback address from the `listening` line. After the
 `ready` line, the command reports serve as ready and forwards requests to that
 address. The reader ignores every other line. It drops each line over the
-[line limit](../../docs/protocol/mokly-serve-host.md#json-reporter) of 1,024
+[line limit](../../docs/protocol/mokly-serve-reporter.md#json-reporter) of 1,024
 bytes, LF included. For each dropped line, it writes the warning
 `A serve report line was too long to read.` through the `Reporter` of the
 command.

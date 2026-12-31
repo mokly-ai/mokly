@@ -1,17 +1,22 @@
 # Frame Probes Of Earlier Releases
 
+Status: The version 11 `hello` and its sessions wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+
 This continues the [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 It defines how the adapter runs a probe that speaks an earlier wire version,
 and which probe rules a page of an earlier release keeps.
 
 ## Session Version
 
-After the first load of a mount, the adapter sends `hello` for versions 10,
-9, 8, 7, 6, 5, 4, and 3 in that order, followed by the version 3 `dispose`. All use the
+After the first load of a mount, the adapter sends `hello` for versions 11,
+10, 9, 8, 7, 6, 5, 4, and 3 in that order, followed by the version 3 `dispose`. All use the
 same nonce. A probe ignores messages of another version. Only a `ready` with
 the mount's nonce, from the exact frame and origin, counts.
 
-- A version 10 `ready` starts a session with every message. Its
+- A version 11 `ready` starts a session with every message, the
+  [live start](./mokly-frame-probe-wire-v11.md#live-start) included.
+- A version 10 `ready` starts a session with every message of version 10 and
+  no live start, so its frame stays static. Its
   [key list](./mokly-frame-probe-wire-v10.md#key-list) sets which keydowns it reports.
 - A version 9 `ready` starts a session with element inspection, the pointer
   report and [`scroll-by`](./mokly-frame-probe-wire-v9.md#scroll-by). It uses the
@@ -107,6 +112,7 @@ Catalogue Hosting (`docs/protocol/cloud/catalogue-hosting.md#frame-probe`).
 - [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
 - [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
 - [Frame probe wire protocol v10](./mokly-frame-probe-wire-v10.md)
+- [Frame probe wire protocol v11](./mokly-frame-probe-wire-v11.md)
 - [Frame elements](./mokly-frame-elements.md)
 - [Frame canvas input](./mokly-frame-canvas-input.md)
 - Catalogue hosting (`docs/protocol/cloud/catalogue-hosting.md`)

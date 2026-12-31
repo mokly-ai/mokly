@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words.
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. Live screens in the Browse tab, with `allow-forms` on their frames, wait for Milestone 6 (`plans/live-screens.md#milestone-6-viewer-and-frames`) and Milestone 8 (`plans/live-screens.md#milestone-8-hosted-publications`) of the live screens plan.
 
 The viewer is the application: a user signed in with a project is always
 inside it, and so is a signed-out reader of a public project. One viewer
@@ -137,7 +137,12 @@ Publication HTML never comes from the app or API origin. Screen frames use
 catalogue host differs from the app and every other publication. Do not allow
 top navigation, popups, downloads or forms by default. External actions that
 need these capabilities belong in app chrome or a separately authorized flow.
-The one exception is an external link of a publication, which the viewer opens
+One exception is the frame of a
+[live view](../mokly-live-screens.md#which-views-run-live) in the Browse tab,
+which also gets `allow-forms`, so the team's submit handlers run. Its document
+carries `form-action 'none'`, so no form request leaves the frame. Inspect,
+Changes, and every other frame keep the sandbox above.
+The other exception is an external link of a publication, which the viewer opens
 in a new tab under the
 [external link rules](../mokly-frame-link-navigation.md#external-links). So a
 publication can open one `noopener` tab per reader action to a URL that it
@@ -212,8 +217,14 @@ Mokly-owned frame probe script embedded in published screens over postMessage
 with an exact origin, a per-mount session nonce and bounded message shapes.
 The app never injects scripts into publication HTML, inspects the frame DOM,
 or invents a URL convention for preselection. It sets
-`sandbox="allow-same-origin allow-scripts"`, adds `mokly-host`, and accepts
-messages only from the exact frame origin with its per-mount nonce.
+`sandbox="allow-same-origin allow-scripts"`, or the
+[live opening](../mokly-live-screens-frame.md#the-adapter) for the frame of a
+live view in the Browse tab, adds `mokly-host`, and accepts
+messages only from the exact frame origin with its per-mount nonce. It starts
+a [live screen](../mokly-live-screens.md#the-start) only through the adapter.
+The live code of a publication runs on its own publication host, so the
+same-origin policy keeps it out of the app, another publication, and the
+session origin.
 User-authored HTML is untrusted even after a valid handshake; every write
 revalidates server-side.
 

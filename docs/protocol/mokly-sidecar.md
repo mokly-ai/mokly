@@ -1,5 +1,7 @@
 # Render Sidecar
 
+Status: `bundleLive` waits for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`).
+
 ## Purpose And Boundary
 
 The sidecar runs JavaScript bundles, React, page and Storybook renders, and
@@ -64,6 +66,7 @@ both sides were rejected, because the copies drift and increase the code size.
 | `hello`             | optional `timings` boolean, default `false`, and optional `capture` hint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `{ version }`                                                                                                                                                                     |
 | `readStorybook`     | [`ReadStorybookParams`](../../packages/mokly/src/generated/sidecar/ReadStorybookParams.ts): the side's settings, the [Storybook folder](./mokly-storybook.md#storybook-folders), the optional form of a [link-only read](./mokly-storybook-main.md#reads-before-discovery), and the request-only [`mainFolders`](./mokly-storybook-main-changes.md#processes-and-threads)                                                                                                                                                                                                                                                                                                                                                  | [`ReadStorybookResult`](../../packages/mokly/src/generated/sidecar/ReadStorybookResult.ts) or a `ReadStorybookFailure`                                                            |
 | `bundle`            | [`BundleRequest`](../../packages/mokly/src/generated/sidecar/BundleRequest.ts): the settings of a side with its [parts](./mokly-configuration-parts.md#membership-and-order), their [Storybook folders](./mokly-storybook.md#storybook-folders), and [`viteInputs`](./mokly-vite-adapter-inputs.md), and the request-only [`capture`](./mokly-sidecar-recipes.md#capture-modes), [`plan`](./mokly-sidecar-plans.md), [`preparation`](./mokly-sidecar-postcss-preparation.md#prepared-contexts), [`endService`](./mokly-sidecar-kept-context.md#idle-service-end), [`expectedWrites`](./mokly-watch-runtime.md#changes-during-a-vite-request), and [`mainFolders`](./mokly-storybook-main-changes.md#processes-and-threads) | [`BundleReply`](../../packages/mokly/src/generated/sidecar/BundleReply.ts): the full result or a [short result](./mokly-sidecar-recipes.md#restored-reuse)                        |
+| `bundleLive`        | a head generation and the index of one part with `live` on                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | the [browser output](./mokly-live-screens-build.md#the-output) of the part: each file with its name and text, and the module of each live view                                    |
 | `restoreGeneration` | generation, original bundle params, module graph, immutable compiled recipe                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | nothing                                                                                                                                                                           |
 | `describe`          | [`DescribeParams`](../../packages/mokly/src/generated/sidecar/DescribeParams.ts). The stories files of each folder in `storybookEntries` get [Storybook ids](./mokly-storybook-links.md#storybook-ids) with that folder's list as the `stories` entries, also when the list is empty. The stories files of a folder outside it get none                                                                                                                                                                                                                                                                                                                                                                                    | `{ screens, pages, useCases, folders, components, stories, diagnostics }`                                                                                                         |
 | `renderScreen`      | generation, handle, effective entry, props, viewport, colour scheme, optional [instance edits](./mokly-component-instance-edits.md#render)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | render result                                                                                                                                                                     |
@@ -156,6 +159,11 @@ that Mokly reads when `@storybook/react` resolves only through the
 [framework package](./mokly-storybook-main.md#the-framework-lookup). A bundle or
 evaluation failure returns `bundle-failed` with its source and diagnostic.
 
+`bundleLive` compiles the [browser output](./mokly-live-screens-build.md) of
+one part from a head generation after `cssModules`, and it evaluates no
+module. A failure of it returns `bundle-failed`, and the core gives the
+`live-unavailable` warning, not `build-invalid`.
+
 ## Style Collection
 
 A render keeps style delivery separate from comparison ownership under the
@@ -195,16 +203,8 @@ error document and the warning. Decision: the failure is a result, not an
 error reply, because the sidecar knows the story names and the roots of the
 reason's paths, and the core owns documents, usage, and warnings.
 
-`readStorybook` loads one folder's `main.*` for a
-[read before discovery](./mokly-storybook-main.md#reads-before-discovery).
-That page defines the imports, the inputs, and the failures of the read. The
-generated `ReadStorybookParams` and `ReadStorybookResult` in the table give the
-wire fields. `entries` keeps the authored order of `stories`.
-
-Missing or unloadable `main.*` and invalid `stories` give a
-[`ReadStorybookFailure`](../../packages/mokly/src/generated/sidecar/ReadStorybookFailure.ts)
-with the reason in `mainError` and the inputs of the read. The optional form of a
-link-only read gives an empty entry list instead. Each other failure has its own error reply.
+`readStorybook` loads one folder's `main.*` under the
+[sidecar read rules](./mokly-storybook-main.md#the-sidecar-read).
 
 ## Consumer PostCSS
 

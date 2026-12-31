@@ -1,6 +1,6 @@
 # Frame Mount Lifecycle
 
-Status: In Firefox, some changes of the viewer can wait after a return from the browser's cache until a later change shows them, until the stopped render item (`plans/follow-ups/firefox-stops-viewer-renders-after-a-cached-return.md`) removes the cause.
+Status: In Firefox, some changes of the viewer can wait after a return from the browser's cache until a later change shows them, until the stopped render item (`plans/follow-ups/firefox-stops-viewer-renders-after-a-cached-return.md`) removes the cause. The live opening waits for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#mount-lifecycle).
 It defines how a mount loads its document, how a host opens a frame for its
@@ -28,13 +28,17 @@ is the navigation of the mount.
 
 ```ts
 interface FrameOpening {
-  sandbox: "allow-same-origin allow-scripts";
+  sandbox:
+    | "allow-same-origin allow-scripts"
+    | "allow-same-origin allow-scripts allow-forms";
   src: string;
 }
 ```
 
-`postMessageAdapter` has `opening(url, hostOrigin)`, which gives the `sandbox`
-and the `src` of the mount of `url` on a page of `hostOrigin`. The `src` holds
+`postMessageAdapter` has `opening(url, hostOrigin, options?)`, which gives the
+`sandbox` and the `src` of the mount of `url` on a page of `hostOrigin`. The
+`live` option gives the sandbox of a
+[live view](./mokly-live-screens-frame.md#the-adapter). The `src` holds
 the `mokly-host` parameter of the
 [handshake](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake). A
 host sets both attributes before the `<iframe>` enters the document. It then

@@ -1,6 +1,6 @@
 # Frame Probe
 
-Status: A copy that a page script stamps from a template at another place still breaks the order of the start markers and disables inspection for the view, until the copied template item (`plans/follow-ups/copied-template-markers-break-order.md`) decides how such a copy holds its region.
+Status: A copy that a page script stamps from a template at another place still breaks the order of the start markers and disables inspection for the view, until the copied template item (`plans/follow-ups/copied-template-markers-break-order.md`) decides how such a copy holds its region. The live nodes and the start of a live runtime wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
 
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
@@ -38,7 +38,9 @@ instance ranges remain inspectable.
 Each accepted native link receives `data-mokly-frame-probe-link="n"`, indexing
 the deduplicated `links` array. Consumer-authored frame probe markers and link
 indices are rejected. Both publication nodes are inserted into the head so body
-child positions remain unchanged, including implicit heads.
+child positions remain unchanged, including implicit heads. The current document of
+a [live view](./mokly-live-screens.md#which-views-run-live) also holds the
+[live nodes](./mokly-live-screens-frame.md#the-live-map) in its head.
 
 The script is the first node of the head and the map is the last. So the
 browser resolves and runs the script before an authored `<base href>`, an
@@ -106,7 +108,9 @@ visuals from the reported boxes, for highlights and picks alike, as the
 [frame adapter contract](./mokly-frame-adapter.md) requires. It draws the
 [canvas selection](./mokly-viewer-selection-canvas.md) from the reported boxes
 and the box model. Host labels and keyboard-accessible instance lists use
-public catalogue titles. Do not clone or restyle consumer content.
+public catalogue titles. Do not clone or restyle consumer content. After a
+start, the probe answers under the
+[live session rules](./mokly-frame-probe-wire-v11.md#a-live-session).
 
 Outgoing fields contain only validated ASCII identities and control values,
 numeric geometry and input values, session ids, the element layers of the
@@ -117,13 +121,15 @@ bounded web URL of an
 ## Delivery Constraints
 
 Comparison snapshots stay byte-unmodified. Served documents do too, unless
-Serve has a [host origin](./mokly-serve-host.md#frame-probe). No snapshot
+Serve has a [host origin](./mokly-serve-host.md#frame-probe) or serves them on
+its [live port](./mokly-serve-live-port.md#what-it-serves). No snapshot
 embeds the script. A pinned after pane presents a current document with the
 script and its metadata inert, because the pane frame runs no script. No pane
 negotiates a session. Local script-disabled frames keep the same-origin
 adapter's inspection even when published copies contain the inert script.
-No React, server module, cookie, network request, or host-specific integration is
-included in the IIFE. The built `client/frame-probe.js` stays within its
+No React, server module, cookie, or host-specific integration is included in
+the IIFE. Its one network request is the import of a live runtime at an
+[accepted start](./mokly-frame-probe-wire-v11.md#live-start). The built `client/frame-probe.js` stays within its
 script budget of **29,440 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
@@ -143,3 +149,4 @@ is not executable code.
 - [Frame package](./mokly-frame-package.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
 - [Static delivery](./mokly-export-delivery.md)
+- [Live screen frames](./mokly-live-screens-frame.md)

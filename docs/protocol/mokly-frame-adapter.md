@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint.
+Status: A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. The live opening, `startLive`, and the `live` event wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
 
 ## Public Interface
 
@@ -77,6 +77,7 @@ type FrameEvent =
   | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
+  | { type: "live"; state: "ready" | "failed" }
   | CanvasInputEvent
   | { type: "error"; code: FrameErrorCode };
 interface MountedFrame {
@@ -213,6 +214,13 @@ the state is on, the frame stops the default action and the propagation of
 each unmodified primary press and click, and it still reports the click. The
 [frame Inspect state contract](./mokly-frame-inspect-state.md) defines it.
 
+## Live Screens
+
+`startLive()` starts the [live screen](./mokly-live-screens.md) of a mount, and
+the `live` event gives its outcome. The
+[live screen frames contract](./mokly-live-screens-frame.md#the-adapter)
+defines them and the live opening. `sameOriginAdapter` starts no live screen.
+
 ## Same-Origin Documents
 
 `sameOriginAdapter` mounts documents on the viewer's origin. The
@@ -234,14 +242,6 @@ render response and checks preview expiry under the
 
 ## Related Docs
 
-- [Frame package](./mokly-frame-package.md)
-- [Frame mount lifecycle](./mokly-frame-mount-lifecycle.md)
-- [Frame usage](./mokly-frame-usage.md)
-- [Frame elements](./mokly-frame-elements.md)
-- [Frame box model](./mokly-frame-box-model.md)
-- [Frame canvas input](./mokly-frame-canvas-input.md)
-- [Frame Inspect state](./mokly-frame-inspect-state.md)
-- [Frame content box](./mokly-frame-content-box.md)
 - [Same-origin frame documents](./mokly-frame-adapter-same-origin.md)
 - [Cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
