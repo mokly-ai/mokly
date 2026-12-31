@@ -107,29 +107,9 @@ fn a_parent_step_after_a_link_leaves_the_folder_to_which_the_link_leads() {
 #[test]
 fn a_main_file_that_discovery_reads_counts_with_each_name_of_the_same_file() {
     let main = "/repo/.storybook/main.js";
-    let config =
-        |tree: &dyn SourceTree| {
-            let mut config = config();
-            config.roots[0].input.dir.clear();
-            let reader = Unimock::new(StorybookReaderMock::read.some_call(matching!(_)).returns(
-                Ok(StorybookStories {
-                    main: ".storybook/main.js".into(),
-                    entries: vec![StorybookEntry {
-                        directory: "specs".into(),
-                        files: "*.stories.tsx".into(),
-                        ..Default::default()
-                    }],
-                    inputs: Default::default(),
-                    dependency_directories: Vec::new(),
-                }),
-            ));
-            expand(&mut config, tree, &reader).unwrap();
-            config
-        };
-
     let linked = tree(&[(main, "../shared/main.js")], &["/repo/shared/main.js"]);
     assert_eq!(
-        checked(&config(&linked, ""), &linked),
+        checked(&main_config(&linked, ""), &linked),
         [".storybook/main.js: .storybook/main.js"]
     );
 
@@ -138,12 +118,12 @@ fn a_main_file_that_discovery_reads_counts_with_each_name_of_the_same_file() {
         &["/repo/.storybook/main.js", "/repo/.storybook/main.ts"],
     );
     assert_eq!(
-        checked(&config(&twin, ""), &twin),
+        checked(&main_config(&twin, ""), &twin),
         [".storybook/main.js: .storybook/main.js, .storybook/main.ts"]
     );
 
     // This root needs the file only for the names of its stories, and it has none.
-    assert_eq!(checked(&config(&linked, "specs"), &linked), [""; 0]);
+    assert_eq!(checked(&main_config(&linked, "specs"), &linked), [""; 0]);
 }
 
 #[test]
@@ -159,6 +139,29 @@ fn a_file_in_a_nested_folder_tells_whether_git_ignores_a_storybook_folder() {
         ],
     );
     assert_eq!(checked(&config, &tree), ["setup: setup/main.js/index.js"]);
+}
+
+/// One root whose discovery read a `main.*` file. The root without `dir` takes its entries.
+fn main_config(tree: &dyn SourceTree, dir: &str) -> ResolvedConfig {
+    let mut config = config();
+    config.roots[0].input.dir = dir.into();
+    config.input.storybook = Some(StorybookConfig::Options {
+        config: ".storybook".into(),
+        url: Some("https://storybook.example.com".into()),
+    });
+    let stories = StorybookStories {
+        main: ".storybook/main.js".into(),
+        entries: vec![StorybookEntry {
+            directory: "specs".into(),
+            files: "*.stories.tsx".into(),
+            ..Default::default()
+        }],
+        inputs: Default::default(),
+        dependency_directories: Vec::new(),
+    };
+    let read = StorybookReaderMock::read.some_call(matching!(_));
+    expand(&mut config, tree, &Unimock::new(read.returns(Ok(stories)))).unwrap();
+    config
 }
 
 /// Each configured link of a catalogue with one page, with the files below it.
