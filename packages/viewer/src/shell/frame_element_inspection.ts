@@ -20,6 +20,7 @@ import {
   requireElements,
   type FrameElementRead,
 } from "./frame_element_targets.js";
+import type { ShellInspectionEnd } from "./frame_inspection_types.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -206,7 +207,8 @@ export function publishElementHighlight(
  * Scroll the element of a description into view in the frame of its scope.
  * A frame that answers the scroll with `missing-instance`, because its page
  * replaced the element, matches again in its next list. When that list
- * fails, the call rejects with `unavailable`.
+ * fails, the call rejects with `unavailable`, also when the same failure ends
+ * the pick or the highlight beside the call.
  */
 export async function scrollToFrameElement(
   registry: ShellFrameRegistry,
@@ -218,6 +220,12 @@ export async function scrollToFrameElement(
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
   const { inspection } = registry;
+  const ended = (end: ShellInspectionEnd) =>
+    end.kind === "lost" &&
+    end.lost.includes(session) &&
+    currentFrameCapture(registry, capture)
+      ? new FrameError("unavailable")
+      : undefined;
   for (let read: FrameElementRead = "prepare"; ; read = "latest") {
     const { state, element } = await inspection.runCurrent(async (current) => {
       const matched = await matchLatestFrameElements(
@@ -234,7 +242,7 @@ export async function scrollToFrameElement(
       if (!frameIsShown(session) || !matchesFrameElement(session, target))
         throw new FrameError("missing-instance");
       return { state: matched.state, element: matched.elements[0]! };
-    });
+    }, ended);
     try {
       // The fence runs inside the request, so a pick that a frame error
       // ends still lets the call reject with that error.
@@ -243,14 +251,16 @@ export async function scrollToFrameElement(
           await state.mounted.scrollToElement(element);
           if (!currentFrameCapture(registry, capture))
             throw new ObsoleteInspection();
-        }),
+        }, ended),
       );
       return;
     } catch (error) {
       if (!(error instanceof StaleElementList)) throw error;
     }
-    const listed = await inspection.runCurrent((current) =>
-      nextFrameList(registry, session, state, current, NEXT_LIST_LIMIT),
+    const listed = await inspection.runCurrent(
+      (current) =>
+        nextFrameList(registry, session, state, current, NEXT_LIST_LIMIT),
+      ended,
     );
     if (!listed) throw new FrameError("missing-instance");
   }

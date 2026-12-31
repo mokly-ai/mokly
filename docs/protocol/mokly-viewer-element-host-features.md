@@ -1,6 +1,6 @@
 # Element Host Features
 
-Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the instance pick restore item (`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`) holds the click. An element highlight still clears when a new list holds its elements and the measurement of the new match fails, until the stored match item (`plans/follow-ups/element-highlight-stores-matches.md`) keeps it. A failed list that ends an element pick or a shown highlight also makes a `scrollToElement` call in that frame reject with `disposed`, until the ended inspection item (`plans/follow-ups/element-scroll-hides-failed-list-under-inspection.md`) makes it reject with `unavailable`.
+Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the instance pick restore item (`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`) holds the click. An element highlight still clears when a new list holds its elements and the measurement of the new match fails, until the stored match item (`plans/follow-ups/element-highlight-stores-matches.md`) keeps it.
 
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.
@@ -151,6 +151,10 @@ list failed, the call rejects with `unavailable` and starts no other list. A
 list that a newer `layers` event has started since is the latest one, so the
 call waits for it. Decision: no other list in the middle of a call, because it
 can turn an unavailable element into a success with no new event of the frame.
+A scroll also rejects with `unavailable` when its frame has no element details
+any more, such as after a failed list, and this ends a pick or a highlight
+beside it. Any other end of that pick or highlight rejects the scroll with
+`disposed`.
 A highlight that already shows waits for the next list with no limit, because
 the next list or a new call ends the wait.
 Element highlights, element markers, and an element pick follow the lifecycle

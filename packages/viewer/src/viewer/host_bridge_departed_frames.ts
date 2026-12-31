@@ -3,7 +3,7 @@
 import { useLayoutEffect } from "react";
 import type { MutableRefObject } from "react";
 
-import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
+import { lostElements } from "../shell/frame_element_targets.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -53,8 +53,7 @@ export function useDepartedFrames({
       queueMicrotask(() => {
         if (!subscribed || presentation.current !== shown) return;
         if (shown.kind === "pick") return picking.end({ reason: "navigation" });
-        const { inspection } = registry;
-        dropHighlight({ geometry, inspection, publish });
+        dropHighlight({ geometry, presentation, publish, registry });
       });
     });
     return () => {
@@ -93,16 +92,26 @@ export function useReplacedHighlight({
  */
 export function dropHighlight({
   geometry,
-  inspection,
+  presentation,
   publish,
-}: Pick<DepartedFramesInput, "geometry" | "publish"> & {
-  inspection: ShellInspectionController;
+  registry,
+}: Pick<DepartedFramesInput, "geometry" | "presentation" | "publish"> & {
+  registry: ShellFrameRegistry;
 }): void {
+  const { inspection } = registry;
+  const shown = presentation.current;
+  const end =
+    shown?.kind === "elements"
+      ? lostElements(
+          registry,
+          shown.frames.map(({ session }) => session),
+        )
+      : undefined;
   const replaced = geometry.replaced();
-  geometry.release();
+  geometry.release(end);
   publish(undefined);
   // A restore that failed cleared the frames itself.
-  if (!replaced && inspection.getSnapshot().active) void inspection.clear();
+  if (!replaced && inspection.getSnapshot().active) void inspection.clear(end);
 }
 
 /**

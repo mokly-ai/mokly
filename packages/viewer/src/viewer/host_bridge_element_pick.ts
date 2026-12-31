@@ -2,6 +2,7 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { PickEnd } from "../host/types.js";
 import type { ElementMountedFrame } from "../shell/frame_element_session.js";
+import { lostElements } from "../shell/frame_element_targets.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -79,7 +80,7 @@ export class ViewerElementPick {
   async activate({
     clear,
     current,
-    end,
+    end: endPick,
     focus,
     registry,
     scope: readScope,
@@ -107,12 +108,22 @@ export class ViewerElementPick {
     emptied.catch(() => undefined);
     let failure: { error: unknown } | undefined;
     let started = false;
+    /**
+     * The frames whose loss of their elements can have ended the pick. A frame
+     * that left the pick before its end is none of them.
+     */
+    let ending: Iterable<ShellFrameSession> = [];
+    const end: ElementPickInput["end"] = (reason, error) => {
+      if (reason.reason === "evidence" && enabled.size) ending = enabled.keys();
+      endPick(reason, error);
+    };
     // Until `onPickStart`, a frame that fails leaves only itself out, and
     // the call rejects when no frame is left.
     const leaveOut = (session: ShellFrameSession) => {
       if (!valid() || !frames.delete(session)) return;
       setSessions(new Set(frames));
       if (!frames.size) {
+        ending = [session];
         const error = failure ? failure.error : new FrameError("unavailable");
         return started ? end({ reason: "evidence" }, error) : empty(error);
       }
@@ -131,8 +142,9 @@ export class ViewerElementPick {
         unsubscribeRegistry();
         for (const [session, mounted] of enabled)
           inspection.modes.stopPick(session, mounted);
-        if (failed) await inspection.fail(claim);
-        else inspection.release(claim);
+        const cause = lostElements(registry, [...ending]);
+        if (failed) await inspection.fail(claim, cause);
+        else inspection.release(claim, cause);
       },
       restart(sessions) {
         for (const session of sessions)
@@ -182,7 +194,10 @@ export class ViewerElementPick {
         )
           eligible.set(session, state.mounted);
       }
-      if (!eligible.size) throw new FrameError("unavailable");
+      if (!eligible.size) {
+        ending = scope;
+        throw new FrameError("unavailable");
+      }
       frames = new Set(eligible.keys());
       for (const session of eligible.keys())
         left.set(

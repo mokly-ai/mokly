@@ -156,9 +156,14 @@ export function ViewerHostBridge({
   );
   // A pending call and another owner go on, so their result still shows.
   const clearElementHighlight = useCallback(() => {
-    if (inspection && presentationRef.current?.kind === "elements")
-      dropHighlight({ geometry, inspection, publish: publishPresentation });
-  }, [geometry, inspection, publishPresentation]);
+    if (registry && presentationRef.current?.kind === "elements")
+      dropHighlight({
+        geometry,
+        presentation: presentationRef,
+        publish: publishPresentation,
+        registry,
+      });
+  }, [geometry, publishPresentation, registry]);
   const shownTarget = useCallback(
     () =>
       presentationRef.current?.kind === "elements" ? "element" : "instance",
