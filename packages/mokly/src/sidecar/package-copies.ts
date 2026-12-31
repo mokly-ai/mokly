@@ -21,17 +21,31 @@ export interface PackageCopy {
   readonly present: readonly string[];
 }
 
+/** The record of passed copies after an esbuild bundle, which shows no lookups. */
+export interface BundleCopies {
+  /** A time before the first lookup of the bundle. */
+  readonly since: bigint;
+  /** The state of each copy for a target, which the lookups share. */
+  readonly states: Map<string, PackageCopy>;
+  /** The size of the recorded places. */
+  bytes: number;
+}
+
+/** A record of more bytes of places could take the reply past its limit. */
+const PLACES_LIMIT = 8 * 1024 * 1024;
+
 /**
  * The copies of the package `target` in the order of the search from `folders`,
  * with their state at this call. A package with one copy has no nearer copy, so
- * it gives none. Lookups that share `states` read each copy once for a target.
+ * it gives none. After a bundle, the copies end at the one that supplied
+ * `selected`, so nothing reads a copy that the search did not reach.
  */
 export function packageCopies(
   paths: ModulePaths,
   folders: readonly string[],
   target: string,
   lookup: PathLookup,
-  states = new Map<string, PackageCopy>(),
+  after?: { bundle: BundleCopies; selected: string },
 ): readonly PackageCopy[] {
   const name = namedPackage(target);
   if (!name) return [];
@@ -42,66 +56,76 @@ export function packageCopies(
       copies.set(place.file, folder);
   }
   if (copies.size < 2) return [];
+  const searched: PackageCopy[] = [];
   try {
-    return [...copies.values()].map((folder) => {
+    for (const folder of copies.values()) {
       const key = JSON.stringify([folder, target]);
-      const known = states.get(key);
-      if (known) return known;
-      const absent: string[] = [];
-      const present: string[] = [];
-      for (const file of missingImports(paths).copyPlaces(
-        folder,
-        target,
-        lookup,
-      )) {
-        const place = lookupPlace(paths, file);
-        if (!place?.missing) present.push(file);
-        // A base can hold a file that the installation lacks.
-        else if (!existsSync(place.file)) absent.push(place.file);
-      }
-      const state = {
-        place: folder,
-        folder: realpathSync(folder),
-        absent,
-        present,
-      };
-      states.set(key, state);
-      return state;
-    });
+      const copy =
+        after?.bundle.states.get(key) ??
+        packageCopy(paths, folder, target, lookup);
+      after?.bundle.states.set(key, copy);
+      searched.push(copy);
+      if (after && supplies(copy, after.selected)) break;
+    }
+    return searched;
   } catch {
     // The lookup itself gives the error of a copy that cannot be read.
     return [];
   }
 }
 
+function packageCopy(
+  paths: ModulePaths,
+  folder: string,
+  target: string,
+  lookup: PathLookup,
+): PackageCopy {
+  const absent: string[] = [];
+  const present: string[] = [];
+  for (const file of missingImports(paths).copyPlaces(folder, target, lookup)) {
+    const place = lookupPlace(paths, file);
+    if (!place?.missing) present.push(file);
+    // A base can hold a file that the installation lacks.
+    else if (!existsSync(place.file)) absent.push(place.file);
+  }
+  return { place: folder, folder: realpathSync(folder), absent, present };
+}
+
+/** Whether `selected` is a file of a copy, which can be a link that leads out of it. */
+function supplies({ present }: PackageCopy, selected: string): boolean {
+  return present.some((file) => realPath(file) === selected);
+}
+
 /**
  * Record each place where a file can win the next lookup, in the copies that the
- * search passed before the one that supplied `selected`. When the copies show the
- * state after the lookup, `since` is a time before it. A file that came after
- * that time counts as absent, because the lookup did not see it.
+ * search passed before the one that supplied `selected`. After a bundle, a file
+ * that came since its start counts as absent, because the lookup did not see it.
  */
 export function recordPassedCopies(
   paths: ModulePaths,
   copies: readonly PackageCopy[],
   selected: string,
-  since?: bigint,
+  bundle?: BundleCopies,
 ): void {
-  // A file of a copy can be a link that leads out of the copy.
-  let supplier = copies.findIndex(({ present }) =>
-    present.some((file) => realPath(file) === selected),
-  );
+  let supplier = copies.findIndex((copy) => supplies(copy, selected));
   if (supplier < 0)
     supplier = copies.findIndex(({ folder }) => inside(folder, selected));
   for (const { place, absent, present } of copies.slice(
     0,
     Math.max(supplier, 0),
   )) {
-    for (const file of absent) paths.lookups.vacancy(file);
-    if (since === undefined) continue;
-    for (const file of present) {
-      if (!cameSince(file, place, since)) continue;
-      const found = lookupPlace(paths, file);
-      if (found) paths.lookups.vacancy(found.file);
+    if (!bundle) {
+      for (const file of absent) paths.lookups.vacancy(file);
+      continue;
+    }
+    const came = present
+      .filter((file) => cameSince(file, place, bundle.since))
+      .flatMap((file) => lookupPlace(paths, file)?.file ?? []);
+    for (const file of [...absent, ...came]) {
+      if (paths.lookups.vacancies.has(file)) continue;
+      bundle.bytes += Buffer.byteLength(file);
+      if (bundle.bytes > PLACES_LIMIT) return;
+      paths.lookups.vacancy(file);
     }
   }
 }

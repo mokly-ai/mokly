@@ -851,8 +851,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   copy that can supply the import. `recordPassedCopies` records each absent one
   in the copies that the search passed, for the Vite lookups and for
   `recordBundlePackages`. A Vite lookup lists the copies before it runs. An
-  esbuild bundle lists them after the compile, so it also gives its start time.
-  A file that came later then counts as absent, and the next check finds it.
+  esbuild bundle lists them after the compile, up to the copy that supplied the
+  file, with one `BundleCopies` for all its lookups. That object holds the start
+  time of the bundle. A file that came later counts as absent, and the next check
+  finds it. It also stops the record at 8 MiB of paths, so that a bundle still
+  fits the frame limit.
 
 ### Package Folder and PnP Evidence
 

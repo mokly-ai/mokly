@@ -7,7 +7,7 @@ import { lookupPlace, recordLookupPlace } from "./lookup-places.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageCopies, recordPassedCopies } from "./package-copies.js";
-import type { PackageCopy } from "./package-copies.js";
+import type { BundleCopies } from "./package-copies.js";
 import { packageDirectories } from "./package-lookup.js";
 import { inside } from "./path-scope.js";
 import { namedPackage } from "./specifier.js";
@@ -62,7 +62,7 @@ export async function recordBundlePackages(
   );
   const edges = new MetafileEdges(metafile, paths.sourceRoot);
   const recorded = new Set<string>();
-  const states = new Map<string, PackageCopy>();
+  const bundle: BundleCopies = { since, states: new Map(), bytes: 0 };
   for (const { request, selected } of edges.requests(
     aliases,
     paths.configurationDirectory,
@@ -77,11 +77,11 @@ export async function recordBundlePackages(
     recorded.add(lookup);
     const folders = [directory];
     recordNearerPackages(paths, name, folders, selection.file);
-    recordPassedCopies(
-      paths,
-      packageCopies(paths, folders, name, paths.settings, states),
-      selection.file,
-      since,
-    );
+    const { file } = selection;
+    const copies = packageCopies(paths, folders, name, paths.settings, {
+      bundle,
+      selected: file,
+    });
+    recordPassedCopies(paths, copies, file, bundle);
   }
 }
