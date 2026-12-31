@@ -84,6 +84,17 @@ pub struct LiveRenderData {
     pub variant: Option<String>,
     /// Folder from which the static composer resolves a relative logical link.
     pub link_base: String,
-    /// Canonical catalogue paths to portable URLs for this document's axes.
-    pub links: BTreeMap<String, String>,
+    /// Document-relative URL of the link table for these view axes.
+    pub link_table: String,
+}
+
+/// Shared destinations selected by the static composer for one view of each entry.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct LiveLinkTable {
+    /// Link table format version.
+    #[ts(type = "1")]
+    pub version: u8,
+    /// Canonical logical paths to file routes inside the generated namespace.
+    pub routes: BTreeMap<String, String>,
 }

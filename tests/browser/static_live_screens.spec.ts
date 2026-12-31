@@ -11,7 +11,7 @@ import { liveCatalogue } from "./static_live_fixture.js";
 
 const screens = {
   counter: "demo/counter/index.desktop.dark.html",
-  panel: "demo/panel/saved/index.desktop.dark.html",
+  panel: "demo/panel/saved/index.desktop.html",
   fallback: "demo/failed/index.desktop.dark.html",
 };
 
@@ -56,6 +56,7 @@ async function writeScreens(root: string) {
       path: "demo/panel",
       title: "Panel",
       description: "",
+      colorSchemes: ["light"],
       propSchema: {
         type: "object", additionalProperties: false,
         properties: { label: { type: "string" } }, required: ["label"],
@@ -122,7 +123,15 @@ test("a plain static host starts a screen and saved slots and keeps a failed vie
       host.requests.filter((url) => url.startsWith(liveDirectory)),
     ).toEqual([]);
 
+    const tableResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+        `${liveDirectory}links.desktop.dark.json`,
+    );
     await page.getByRole("button", { name: "Start counter" }).click();
+    const table = await tableResponse;
+    expect(table.ok()).toBe(true);
+    expect(table.headers()["content-type"]).toContain("application/json");
     await expect(
       page.getByRole("status", { name: "counter status" }),
     ).toHaveText("ready");
@@ -132,7 +141,7 @@ test("a plain static host starts a screen and saved slots and keeps a failed vie
     ).toBeVisible();
     await expect(
       counter.getByRole("link", { name: "Show saved panel" }),
-    ).toHaveAttribute("href", "../panel/saved/index.desktop.dark.html");
+    ).toHaveAttribute("href", "../panel/saved/index.desktop.html");
     await counter.getByRole("button", { name: "Send" }).click();
     await expect(counter.getByText("Submit event fired")).toBeVisible();
     expect(host.requests).not.toContain("/live-form-target");
@@ -151,6 +160,52 @@ test("a plain static host starts a screen and saved slots and keeps a failed vie
     await expect(
       fallback.getByRole("heading", { name: "Static fallback" }),
     ).toBeVisible();
+  } finally {
+    await host.close();
+  }
+});
+
+test("an unavailable link table fails the start and preserves static content", async ({
+  page,
+  allowBrowserError,
+}, info) => {
+  const root = info.outputPath("catalogue");
+  await writeScreens(root);
+  const host = await liveCatalogue(root, info.outputPath("host"), {
+    missing: "demo/counter/index.desktop.dark.html",
+    version: "demo/counter/index.mobile.dark.html",
+    route: "demo/counter/index.mobile.html",
+  });
+  try {
+    allowBrowserError({
+      kind: "console",
+      url: /\/mokly\.live\/links\.desktop\.dark\.json$/u,
+      message: /404/u,
+    });
+    await page.route("**/mokly.live/links.*.json", (route) => {
+      const name = new URL(route.request().url()).pathname.split("/").pop();
+      if (name === "links.desktop.dark.json")
+        return route.fulfill({ status: 404 });
+      return route.fulfill({
+        json:
+          name === "links.mobile.dark.json"
+            ? { version: 2, routes: {} }
+            : { version: 1, routes: { target: "../index.html" } },
+      });
+    });
+    await page.goto(host.url);
+    for (const title of ["missing", "version", "route"]) {
+      const frame = page.frameLocator(`iframe[title="${title}"]`);
+      const original = frame.getByRole("button", { name: "Count: 0" });
+      await original.evaluate((element) => {
+        element.setAttribute("data-original", "");
+      });
+      await page.getByRole("button", { name: `Start ${title}` }).click();
+      await expect(
+        page.getByRole("status", { name: `${title} status` }),
+      ).toHaveText("failed");
+      await expect(original).toHaveAttribute("data-original", "");
+    }
   } finally {
     await host.close();
   }

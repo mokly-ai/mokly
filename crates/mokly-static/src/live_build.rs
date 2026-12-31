@@ -15,8 +15,9 @@ use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::wire::MethodResult;
 
-use crate::error::{Error, Result};
-use crate::live_document::{LiveDefinition, LiveDocuments, LiveMap, file_path};
+use crate::error::{Error, InternalError, Result};
+use crate::live_document::{self, LiveDefinition, LiveMap, file_path};
+use crate::live_links::LinkTableKind;
 use crate::live_warnings::{self, Reason};
 use crate::stage_writer::StageWriter;
 
@@ -28,7 +29,6 @@ pub struct LiveBuild {
     members: BTreeMap<usize, u32>,
     receiver: Mutex<Receiver<Outcomes>>,
     outcomes: OnceLock<Outcomes>,
-    documents: LiveDocuments,
     state: Mutex<Views>,
 }
 
@@ -87,7 +87,6 @@ impl LiveBuild {
             members,
             receiver: Mutex::new(receiver),
             outcomes: OnceLock::new(),
-            documents: LiveDocuments::default(),
             state: Mutex::new(Views::default()),
         });
         thread::scope(|scope| {
@@ -134,8 +133,7 @@ impl LiveBuild {
         let Some(module) = modules.get(definition.handle) else {
             return Ok(None);
         };
-        self.documents
-            .map(&catalogue.model.entries, plan, &definition, module)
+        live_document::map(&catalogue.model.entries, plan, &definition, module)
     }
 
     pub(crate) fn record_staged(&self, plan: &DocumentPlan, is_live: bool) {
@@ -162,6 +160,9 @@ impl LiveBuild {
             return Ok(());
         };
         let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if state.used_parts.is_empty() {
+            return Ok(());
+        }
         let mut written = BTreeMap::new();
         for part in &state.used_parts {
             if let Some(LivePartResult::Compiled { files, .. }) = parts.get(part) {
@@ -179,6 +180,16 @@ impl LiveBuild {
                     }
                 }
             }
+        }
+        for table in LinkTableKind::ALL {
+            let path = file_path(table.name());
+            let bytes = table
+                .encode(&self.head.catalogue().model.entries)
+                .map_err(|source| InternalError::LiveLinkTable {
+                    path: path.clone(),
+                    source,
+                })?;
+            writer.write(&path, &bytes)?;
         }
         Ok(())
     }

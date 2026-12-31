@@ -50,12 +50,12 @@ screen that blocks its thread can also stop the shell.
 
 The live port answers `GET` and `HEAD` for these paths only:
 
-| Path                                    | Content                                                                          |
-| --------------------------------------- | -------------------------------------------------------------------------------- |
-| `/static/mokly-generated/<route>`       | the current documents and their styles and assets, as the main port serves them  |
-| `/static/mokly-generated/mokly.live/**` | the [browser output](./mokly-live-screens-build.md#the-output) of each live part |
-| `/static/<closure path>`                | the authored resources that the documents reference                              |
-| `/mokly-viewer/client/frame-probe.js`   | the [frame probe](./mokly-frame-probe.md)                                        |
+| Path                                    | Content                                                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/static/mokly-generated/<route>`       | the current documents and their styles and assets, as the main port serves them                             |
+| `/static/mokly-generated/mokly.live/**` | the [browser output](./mokly-live-screens-build.md#the-output) of each live part and the shared link tables |
+| `/static/<closure path>`                | the authored resources that the documents reference                                                         |
+| `/mokly-viewer/client/frame-probe.js`   | the [frame probe](./mokly-frame-probe.md)                                                                   |
 
 A document of the live port is the render of the same document key as on the
 main port. It holds the frame probe and its map under the

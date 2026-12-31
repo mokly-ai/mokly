@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use mokly_model::type_modules::TypeModules;
 
 use crate::bundle_reply::BundleReply;
-use crate::live_bundle::LiveRenderData;
+use crate::live_bundle::{LiveLinkTable, LiveRenderData};
 use crate::methods::Call;
 use crate::wire::{Frame, MethodResult, Request};
 
@@ -18,5 +18,6 @@ pub fn generate() -> BTreeMap<String, String> {
     modules.add::<MethodResult>();
     modules.add::<BundleReply>();
     modules.add::<LiveRenderData>();
+    modules.add::<LiveLinkTable>();
     modules.finish()
 }
