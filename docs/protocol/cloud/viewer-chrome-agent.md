@@ -186,6 +186,14 @@ Agent tab of the viewer's right panel, and the live stage.
   a message that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
   refuses, that refusal stands around the composer, under the two lines. Its
   log is a region named "Conversation" that a keyboard reader can scroll.
+- Each session and each draft shows the refusal of its own last message, until
+  the next send from the same place. A send from another place leaves it. The
+  refusal at the limit of two and the
+  [no-login notice](./agent-logins.md#login-order) state a fact outside the
+  message, so they also end once Mokly takes a message that the reader sends
+  from another place. A message that waited for its
+  [files](./agent-sessions-attachments.md#the-composer) ends neither, because
+  the reader may not have seen the refusal.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
   changes the screens. It takes its expanded height only while a notice or a

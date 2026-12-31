@@ -14,7 +14,7 @@ export function useNoLoginReturn(input: {
   settingsOpen: boolean;
   /** What stands under the log, or nothing where the tab shows no foot. */
   foot: AgentFoot["kind"] | undefined;
-  /** Forget the refusal of the tab's send. */
+  /** Forget each refusal of the tab that a login can end. */
   clear: () => void;
   /** Move the focus to the composer's message field. */
   focus: () => void;

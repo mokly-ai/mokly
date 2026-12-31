@@ -136,13 +136,14 @@ export interface OwnSession {
 /**
  * The Agent tab on the reader's own session, whose log holds the failed
  * turn or `events`, with the tab's own state and its one write, as the viewer
- * gives them. The page's configuration stands around it, whose reads reach no
+ * gives them. `others` are the older sessions of the branch. The page's configuration stands around it, whose reads reach no
  * API: the first says that messages are on, and each later one fails until
  * `pause` says what the operator set.
  */
 export async function drawOwnSession(
   activity: AgentSession["activity"] = "idle",
   events: AgentSessionEvent[] = failedTurn("agent_failed"),
+  others: readonly AgentSession[] = [],
 ): Promise<OwnSession> {
   const { AgentPanel } = await import("../../../viewer/agent-panel");
   const own = agentSession({
@@ -155,7 +156,7 @@ export async function drawOwnSession(
   const follow: AgentFollowState = {
     branchId: "made-branch",
     branch: { status: "ready", value: agentBranch({ sandbox: running }) },
-    sessions: { status: "ready", value: [own] },
+    sessions: { status: "ready", value: [own, ...others] },
     events: {
       sessionId: own.id,
       state: { status: "ready", value: events },
@@ -191,7 +192,7 @@ export async function drawOwnSession(
       context: noContext,
     });
     around.timeBack = () => act(() => setSpent(null));
-    around.settingsClosed = () => act(() => tab.send.clearError());
+    around.settingsClosed = () => act(() => tab.forgetNoLogin());
     return createElement(AgentPanel, {
       project,
       readerId: reader.id,
@@ -202,7 +203,7 @@ export async function drawOwnSession(
         shown: madeBranch,
         readerId: reader.id,
         choice: tab.choice,
-        refusal: tab.refusal,
+        refusals: tab.refusals,
       }),
       follow,
       apply: nothing,

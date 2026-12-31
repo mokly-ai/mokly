@@ -70,8 +70,8 @@ function tabState(): AgentTabState {
     sendAgain: nothing,
     rest: nothing,
     context: noContext,
-    refusal: undefined,
-    sentKey: undefined,
+    refusals: {},
+    forgetNoLogin: nothing,
   };
 }
 

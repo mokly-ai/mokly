@@ -30,6 +30,7 @@ import {
   SkippedLoginLine,
   SpentNotice,
 } from "./notices";
+import { sendRefusal } from "./refusals";
 import type { SkippedLogin } from "./skipped-login";
 import { composerLines, placeKey } from "./state";
 import type { AgentFoot, FootPlace } from "./state";
@@ -85,10 +86,10 @@ function OwnComposer({
     });
   }, [stop, projectId, sessionId, apply, files]);
   const send = writeWith(tab.send, files);
-  const error = tab.sentKey === placeKey(place) ? send.error : undefined;
+  const error = tab.refusals[placeKey(place)];
   // A refusal that the tab answers in its own way stands as its notice, or
   // as the limit's refusal; every other failure is the composer's own.
-  const own = error && !tab.refusal ? error : undefined;
+  const own = error && !sendRefusal(error) ? error : undefined;
   const shown = foot.limit ? foot.limit.error : own;
   const cause = foot.limit
     ? noticeCopy.limit.cause

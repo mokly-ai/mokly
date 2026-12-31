@@ -32,13 +32,14 @@ test("another session sends while a file uploads again, and the waiting message 
   assert.deepEqual(await page.sent(), [undefined, ["new"]]);
 });
 
-test("a refusal of another session stays while the waiting message goes, until it is cleared", async (t) => {
+test("a refusal of another session stays while the waiting message goes, until the next send of its session", async (t) => {
   const page = agentTab(t);
   const other = sessionPlace("other");
-  const refusal = () => {
-    const { send, sentKey } = page.tab.current;
-    return [send.error?.reason, send.error && sentKey];
-  };
+  const refusals = () =>
+    Object.entries(page.tab.current.refusals).map(([key, error]) => [
+      key,
+      error.reason,
+    ]);
   await page.write(draft, "Look", "old");
   page.clocks(24 * hour);
   await page.send(draft);
@@ -47,12 +48,12 @@ test("a refusal of another session stays while the waiting message goes, until i
   await page.accept(1, "new");
   await page.answer(refused("unavailable"));
   assert.deepEqual(await page.sent(), [undefined, ["new"]]);
-  assert.deepEqual(refusal(), ["unavailable", "other"]);
+  assert.deepEqual(refusals(), [["other", "unavailable"]]);
   await page.answer(created(agentSession({ id: "new" })));
   assert.equal(page.tab.current.text(draft), "");
-  assert.deepEqual(refusal(), ["unavailable", "other"]);
-  act(() => page.tab.current.send.clearError());
-  assert.deepEqual(refusal(), [undefined, undefined]);
+  assert.deepEqual(refusals(), [["other", "unavailable"]]);
+  await page.send(other);
+  assert.deepEqual(refusals(), []);
 });
 
 for (const way of ["a branch change", "Remove"])

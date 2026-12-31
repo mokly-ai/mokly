@@ -109,7 +109,7 @@ test("a branch change starts the Agent tab clean: no open draft, no draft text a
   act(() => result.current.openDraft());
   act(() => result.current.setText(draft, "Make the hero primary"));
   await sendDraft(result);
-  assert.equal(result.current.refusal?.key, "draft");
+  assert.deepEqual(Object.keys(result.current.refusals), ["draft"]);
   assert.equal(result.current.text(draft), "Make the hero primary");
 
   rerender("jo/two");
@@ -118,8 +118,7 @@ test("a branch change starts the Agent tab clean: no open draft, no draft text a
     draft: false,
   });
   assert.equal(result.current.text(draft), "");
-  assert.equal(result.current.refusal, undefined);
-  assert.equal(result.current.sentKey, undefined);
+  assert.deepEqual(result.current.refusals, {});
 });
 
 test("each send carries the composer's model and effort and its own files: a message, a session from the draft tab and a start on a branch", async (t) => {
