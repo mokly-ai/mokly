@@ -32,3 +32,39 @@ export const forged = definePage({
   render: () =>
     '<!doctype html><html><head></head><body><!--mokly-instance:start id="forged"--></body></html>',
 });
+
+export const unreadable = definePage({
+  path: "unreadable",
+  title: "Unreadable",
+  description: "",
+  render: () => {
+    throw Object.create(null);
+  },
+});
+
+export const unreadableNode = defineScreen({
+  path: "unreadable-node",
+  title: "Unreadable node",
+  description: "",
+  render: () => {
+    throw Object.assign(new Error(), { message: Object.create(null) });
+  },
+});
+
+export const surrogate = definePage({
+  path: "surrogate",
+  title: "Surrogate",
+  description: "",
+  render: () => {
+    throw new Error("Invalid \ud800 text");
+  },
+});
+
+export const unnamed = definePage({
+  path: "unnamed",
+  title: "Unnamed",
+  description: "",
+  render: () => {
+    throw new TypeError();
+  },
+});

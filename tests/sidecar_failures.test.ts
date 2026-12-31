@@ -144,6 +144,36 @@ test("throws, promises, invalid nodes and forged markers fail each render", asyn
     }),
     { code: "render-failed" },
   );
+  for (const [name, text] of [
+    ["unreadable", "Unknown error"],
+    ["surrogate", "Invalid \uFFFD text"],
+    ["unnamed", "TypeError"],
+  ])
+    await assert.rejects(
+      sidecar.call("renderPage", {
+        generation: bundle.generation,
+        handle: `failures/renders.mjs#${name}`,
+      }),
+      {
+        code: "render-failed",
+        message: `failures/renders.mjs export ${name}: ${text}`,
+      },
+    );
+  await assert.rejects(
+    sidecar.call("renderScreen", {
+      generation: bundle.generation,
+      handle: "failures/renders.mjs#unreadableNode",
+      entry: { path: "unreadable-node", title: "Unreadable node" },
+      props: {},
+      viewport: "mobile",
+      colorScheme: "light",
+    }),
+    {
+      code: "render-failed",
+      message:
+        "failures/renders.mjs export unreadableNode (mobile, light): Unknown error",
+    },
+  );
   await sidecar.call("shutdown");
 });
 

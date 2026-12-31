@@ -1475,9 +1475,23 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Mokly's virtual entry is the `entry module`. A load failure names the module
   that failed to load, and an import that does not resolve names its importer.
   Vite adds no plugin name to a load error, so the message then says `vite`.
-  The formatters rewrite absolute paths to logical names. `pathEnd` of
-  [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
-  reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
+  The formatters rewrite absolute paths to logical names with `viteDetail` of
+  [`vite-diagnostics.ts`](./vite-diagnostics.ts), which also labels the ids of
+  virtual modules. A quoted path keeps its spaces only where Node writes the path
+  alone in its quotes, because other quotes can hold a sentence or a command.
+  [`diagnostic-text.ts`](./diagnostic-text.ts) holds the parts that each
+  diagnostic shares. `thrownText` gives the text of a thrown value and never
+  throws. `detail` of [`errors.ts`](./errors.ts) and `storyReason` of
+  [`story-reason.ts`](./story-reason.ts) call it. `replacePaths` finds each path
+  of a text once, in linear time. Its `PathRules` give the paths that a caller
+  accepts and the name that it writes, so a story reason writes `…` for a path
+  outside the roots, and a Vite diagnostic writes the base name. `KnownRoots`
+  of [`known-roots.ts`](./known-roots.ts) holds the folders whose names can hold a
+  space.
+  [`diagnostic-paths.ts`](./diagnostic-paths.ts) holds the patterns for the start
+  and the end of a path and for a closing tag, which is no path. A name
+  with other characters, such as `</motion.div>`, is a closing tag only when the
+  text names its opening tag, because it can also be a file.
   A `ViteSetupError` already names its place, so a stylesheet request reports it
   unchanged. `viteStylesheetFailure` uses the requested stylesheet path instead. When the
   failure has a line and a column in a file inside the side's source root, it

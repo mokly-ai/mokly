@@ -6,7 +6,18 @@ export const pathStart = /(?:file:(?=\/|[a-z]:[\\/])|[a-z]:[\\/]|\\\\|\/)/;
 export const pathPrefix = new RegExp(
   `${pathStart.source}(?:[\\\\/]*[a-z]:(?=[\\\\/]))?`,
 );
-export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]*:\/\//;
+/**
+ * The scheme of a URL. It starts at the first letter that can start it, so a
+ * search reads each run of scheme characters once.
+ */
+export const urlStart =
+  /\b(?<!\b[a-z][a-z\d+.-]*?)(?!file:)[a-z][a-z\d+.-]*:\/\//;
+export const urlAuthority = /[^/?#\s"'`<>«»),;]*/;
+/** A closing tag of quoted markup with a plain name, from its slash. */
+export const closingTag = /(?<=<\\?)\/[a-z][\w:-]*\s*>/;
+const otherTag = /(?<=<\\?)\/([\p{L}_$][\p{L}\p{N}_$:.-]*)\s*>/uy;
+const openingTag =
+  /(?:<(?:\p{Cc}\[[\d;]*m)*|\btag (?:for )?["'`])([\p{L}_$][\p{L}\p{N}_$:.-]*)/gu;
 /** A character that can start the rest of a path. */
 export const pathCharacter = /[^\s"'`<>\]«»),;]/;
 
@@ -17,6 +28,24 @@ export const pathJoin = new RegExp(`[:=|([]${joinedStart}`);
 const joined = new RegExp(pathJoin.source, "iuy");
 const quotedJoin = new RegExp(pathJoin.source, "giu");
 const partners: Record<string, string> = { ")": "(", "]": "[" };
+
+/**
+ * Gives a check for a closing tag with another name, such as `</motion.div>`,
+ * from its slash. The same text can be a file, such as `</key.pem>`, so `text`
+ * must name the opening tag.
+ */
+export function otherTags(text: string) {
+  let opened: Set<string> | undefined;
+  return (part: string, index: number): boolean => {
+    otherTag.lastIndex = index;
+    const name = otherTag.exec(part)?.[1];
+    if (name === undefined) return false;
+    opened ??= new Set(
+      Array.from(text.matchAll(openingTag), ([, name]) => name!),
+    );
+    return opened.has(name);
+  };
+}
 
 /**
  * Where the unquoted path of a diagnostic ends, from an offset after its start.

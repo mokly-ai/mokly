@@ -147,8 +147,8 @@ plugin, and the plugin's message. A failure in a virtual module, also during
 evaluation, reads `virtual module imported by {file}`, with the nearest file
 that reaches the module through its importers, so that the author can open it.
 The [setup failure rules](./mokly-vite-adapter-setups.md#setup-failures) give the
-place that a failure of the setup names. No Vite diagnostic or `diagnostic`
-event shows an absolute path or the id of a virtual module.
+place that a failure of the setup names. No Vite diagnostic or `diagnostic` event shows an
+absolute path or the id of a virtual module. Closing tags, such as `</div>`, stay, and so do web links, without a user name or a password.
 
 ## Evaluation And One React Runtime
 
