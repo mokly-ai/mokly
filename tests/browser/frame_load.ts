@@ -10,8 +10,7 @@ import type { Locator } from "@playwright/test";
  * The listener starts before the step, so a load that the step starts
  * cannot pass unseen. A handle holds the object that holds the promise of
  * the load, so the browser keeps the promise until the reply, as
- * `awaitViewerWork` in `viewer_work.ts` says. An evaluation that returned
- * the promise itself would hold it only weakly.
+ * `held_evaluations.ts` says.
  */
 export async function untilFrameLoads(
   frame: Locator,

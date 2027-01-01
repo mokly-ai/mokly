@@ -1,7 +1,5 @@
 # Browser fixtures
 
-Status: Follow-up work remains in the browser evaluate promise item (`plans/follow-ups/browser-evaluate-promise-collected.md`).
-
 `npm run test:browser` builds the workspace and runs the selected browser
 specs. Select a spec file, and optionally a test name with `-g`:
 
@@ -72,16 +70,17 @@ specs check component layout on this page.
   opened or changed its page waits through `expectFrameTakesInput` first. The
   viewer keeps the frame inert while its page loads, and Playwright does not
   wait for that, so an early click does nothing.
-- A test awaits viewer work, such as a pick, through `awaitViewerWork` in
-  `viewer_work.ts` or `startViewerPick` in `viewer_pick.ts`, and the next load
-  of a frame through `untilFrameLoads` in `frame_load.ts`, not through the
-  promise of a `page.evaluate`. Chromium's protocol holds that promise only
-  weakly. When it settles in a later task, a garbage collection before the
-  protocol reply loses the reply, and Playwright reports "Execution context
-  was destroyed, most likely because of a navigation", although no page
-  navigated. The page function of `awaitViewerWork` returns
-  `window.holdViewerWork(work)`, which also handles a rejection that comes
-  before the test reads it.
+- The worker fixture of [`held_evaluations.ts`](./held_evaluations.ts) holds
+  the promise of each evaluation of a page, a frame, a locator, or a handle, so
+  a test can await page work, such as a pick, in the page function. Chromium's
+  protocol holds that promise only weakly. Without the fixture, a garbage
+  collection before the protocol reply loses the reply, and Playwright reports
+  "Execution context was destroyed, most likely because of a navigation",
+  although no page navigated. The test reads the value a moment after the
+  promise settles, so the page function returns a value that the page no longer
+  changes. `awaitViewerWork` in `viewer_work.ts` stays for the work whose
+  rejection a test expects, and `untilFrameLoads` in `frame_load.ts` for the
+  next load of a frame.
 
 ## Current-only copy
 
