@@ -70,3 +70,13 @@ export function lostAnswer(
       messageKey(event) === messageKey(next),
   )?.sequence;
 }
+
+/** Whether the events hold a Stop after the sequence. */
+export function stopAfter(
+  events: readonly AgentSessionEvent[] = [],
+  sequence: number,
+): boolean {
+  return events.some(
+    (event) => event.kind === "stop" && event.sequence > sequence,
+  );
+}

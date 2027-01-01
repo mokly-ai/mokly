@@ -17,7 +17,7 @@ import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { SessionState } from "../../session/context";
 
 import type { SentMessage } from "./message-context";
-import { lostAnswer, unsent } from "./retry-rest";
+import { lostAnswer, stopAfter, unsent } from "./retry-rest";
 import type { KeptRetry } from "./retry-rest";
 
 /** The refusals of retries that a Stop ended. */
@@ -183,7 +183,8 @@ export function useBranchRetries(
     const retry = all.get(place);
     const sequence = retry && lostAnswer(retry, log.state.value);
     if (!retry?.refusal || sequence === undefined) return;
-    if ((kept.stops.get(place) ?? 0) < (retry.taken[0] ?? sequence))
+    const start = retry.taken[0] ?? sequence;
+    if ((kept.stops.get(place) ?? 0) < start)
       kept.set(place, {
         ...retry,
         rest: retry.rest.slice(1),
@@ -191,7 +192,7 @@ export function useBranchRetries(
         refusal: undefined,
       });
     // The rest of a log that is not whole yet can show a later send.
-    else if (settled?.events.some((event) => event.sequence === sequence)) {
+    else if (stopAfter(settled?.events, start)) {
       endedByStop.add(retry.refusal);
       kept.set(place, undefined);
     }
@@ -203,7 +204,11 @@ export function useBranchRetries(
       let retry: KeptRetry = {
         rest: messages,
         runs: true,
-        after: eventsOf(sessionId)?.at(-1)?.sequence ?? 0,
+        // A later viewer can show a part of the log that ends before a known stop.
+        after: Math.max(
+          eventsOf(sessionId)?.at(-1)?.sequence ?? 0,
+          kept.stops.get(place) ?? 0,
+        ),
         taken: [],
         stopped: false,
       };
