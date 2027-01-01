@@ -1,5 +1,5 @@
 //! What each load of a Storybook `main.*` left at the paths that it changed, and how many rebuilds
-//! in a row changed them.
+//! of the chain changed them.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
@@ -35,11 +35,7 @@ impl Records {
         }
         self.paths.retain(|path, record| {
             record.begin(first);
-            let ended = record.ended();
-            if ended {
-                self.folders.forget(path);
-            }
-            !ended
+            !(record.ended() && self.folders.forget(path))
         });
         self.folders.begin(first);
         self.entries.begin(first);

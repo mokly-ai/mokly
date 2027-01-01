@@ -39,7 +39,11 @@ of the content of a file.
 
 Serve remembers what a load left at each path that it changed. It forgets a path
 that a load removed when the loads of ten rebuilds in a row neither read nor
-changed it. A later event of that path is an edit.
+changed it and its [count](./mokly-storybook-main.md#files-that-a-load-changes)
+is zero. So a path at the limit stays there when it comes back. A later event of
+a forgotten path follows the rules for a path that no load changed. Rejected:
+Serve forgets the path at once, because the events of the removal come after the
+load.
 
 Decision: the names in a folder and the paths below it tell a write of the load
 from an edit. Rejected: a folder event starts nothing while each known file

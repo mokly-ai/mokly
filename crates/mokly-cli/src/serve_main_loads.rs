@@ -150,7 +150,7 @@ impl MainLoads {
     }
 
     /// The origin of `event`, or none for a write of a load that starts no rebuild: the load found
-    /// the same content, or the path changed in too many rebuilds in a row.
+    /// the same content, or the path changed in too many rebuilds of the chain.
     pub(super) fn origin(
         &self,
         event: &Event,

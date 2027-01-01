@@ -744,7 +744,7 @@ changed.
   for [files that a load of `main.*` changes](../../docs/protocol/mokly-storybook-main.md#files-that-a-load-changes).
   Its `Records` in [`src/serve_main_records.rs`](./src/serve_main_records.rs)
   hold a `Record` of what the last load left at each path, and drop that of a
-  removed path after ten rebuilds that left it alone.
+  removed path without a count after ten rebuilds that left it alone.
   [`src/serve_main_record.rs`](./src/serve_main_record.rs) defines it. `Content` in
   [`src/serve_main_content.rs`](./src/serve_main_content.rs) tells whether it is still there. `Entries` in
   [`src/serve_main_entries.rs`](./src/serve_main_entries.rs) finds the paths that came and went

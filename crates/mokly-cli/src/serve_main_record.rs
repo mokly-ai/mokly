@@ -33,8 +33,8 @@ impl Record {
         self.touched && !self.content.present()
     }
 
-    /// Nothing is at the path, and ten rebuilds in a row left it alone.
+    /// Nothing is at the path, the last ten rebuilds left it alone, and it has no count to keep.
     pub(super) fn ended(&self) -> bool {
-        self.idle > REBUILD_LIMIT && !self.content.present()
+        self.idle > REBUILD_LIMIT && !self.content.present() && self.count.zero()
     }
 }

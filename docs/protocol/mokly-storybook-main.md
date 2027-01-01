@@ -207,7 +207,8 @@ of the load. Such a write follows these rules:
   and no edit comes between them. A rebuild that leaves the file alone does not
   set its count back. So two files that change in turn end the chain after 19
   rebuilds. Serve then shows the result of the last load. Each later load reads
-  the file again.
+  the file again. Rejected: such a rebuild sets the count back, because two files
+  that change in turn then start rebuilds without end.
 
 An edit of an input of `main.*`, of a folder above one, or of a file that can
 select another `main.*`, starts all these counts again. Another edit, such as
