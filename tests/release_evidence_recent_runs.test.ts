@@ -251,6 +251,12 @@ test("the wait follows a run that no listing shows until it ends and a listing s
     assert.equal(result.minutes, 3);
     assert.equal(result.idReads, 2);
   }
+  const listed = await prepare(t, [
+    { recent: [RUNNING] },
+    { filtered: [older], recent: [mainRun()], byId: mainRun() },
+  ]);
+  assert.equal(listed.selectedRunId, 101, listed.error);
+  assert.equal(listed.minutes, 1);
 });
 
 test("a run that no listing shows is no evidence by itself", async (t) => {

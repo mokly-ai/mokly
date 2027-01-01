@@ -90,7 +90,8 @@ async function waitForPushRun({
  * The push run that the wait follows, or no value when none remains. `known`
  * holds the ID of each unfinished run that the listing showed. A run that is
  * no longer listed is read by its ID. When it passed, the wait goes on until
- * the listing shows it, because the selection takes a run only from there.
+ * the listing of passed runs shows it, because the selection takes a run only
+ * from there.
  */
 async function readAwaitedRun(github, tagCommit, repository, known) {
   const listing = await github.listRunsInAnyStatus("push", tagCommit);
@@ -112,7 +113,12 @@ async function readAwaitedRun(github, tagCommit, repository, known) {
         outcome: "absent",
         reason: `GitHub did not return CI run ${id} for its ID`,
       };
-    if (run.status !== "completed" || run.conclusion === "success") return read;
+    if (run.status !== "completed") return read;
+    if (run.conclusion === "success") {
+      const passed = await github.listRuns("push", tagCommit);
+      if (passed.outcome !== "applicable") return passed;
+      if (!passed.value.some((listed) => listed.id === id)) return read;
+    }
     known.delete(id);
   }
   return { outcome: "applicable", value: undefined };

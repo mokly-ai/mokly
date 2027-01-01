@@ -59,7 +59,7 @@ minute, for at most 120 minutes, and five failed reads in a row end the wait.
 When the listings no longer show a run that the wait saw, preparation reads
 that run by its ID. A failed read of it, or an answer that names another run, is
 a failed read of the state. Such a run is no candidate by itself. So when it
-passed, preparation waits in the same limit until a listing shows it.
+passed, preparation waits in the same limit until the listing of passed runs shows it.
 Then it selects the candidates once more. Decision: wait inside preparation.
 Rejected: start the Release workflow on CI completion, which would run Release
 Please only after CI and change the event that every Release job reads.
