@@ -1,15 +1,21 @@
 //! A folder at a watch root or above it that each rebuild moves again starts one rebuild only.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use mokly_watch::event::{Action, Event};
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch_files::{self, Observers};
 use crate::serve_watch_state::State;
+
+/// The rebuilds in a row that the changes of one way to a missing file start.
+const LATE_LIMIT: u32 = 10;
+
+/// The time without such a rebuild after which the count starts again.
+const LATE_PAUSE: Duration = Duration::from_secs(30);
 
 /// Why Serve takes a change. Each way counts by itself, so that a change that Serve takes in one
 /// way never uses up the first change of another way.
@@ -40,6 +46,15 @@ pub(super) struct Moves {
     began: Option<SystemTime>,
     ended: Option<SystemTime>,
     repeated: BTreeSet<(Way, PathBuf)>,
+    late: BTreeMap<PathBuf, Late>,
+}
+
+/// The rebuilds in a row that the changes of one way started.
+struct Late {
+    /// When the preparation before the last one of them began.
+    after: SystemTime,
+    at: SystemTime,
+    count: u32,
 }
 
 impl Moves {
@@ -76,6 +91,28 @@ impl Moves {
     /// Whether no earlier change of `path` during a rebuild counted as an edit in this way.
     pub(super) fn first(&mut self, way: Way, path: &Path) -> bool {
         self.repeated.insert((way, path.into()))
+    }
+
+    /// Whether a change of the way of `written` at `now` starts one more rebuild, when the last
+    /// preparation began at `after`. A program can make the missing file and delete it in turns
+    /// some time after each rebuild, which looks like the edits of a person.
+    pub(super) fn again(&mut self, written: &Path, after: SystemTime, now: SystemTime) -> bool {
+        let late = self.late.entry(written.into()).or_insert(Late {
+            after,
+            at: now,
+            count: 1,
+        });
+        let since = now.duration_since(late.at).unwrap_or_default();
+        if since > LATE_PAUSE {
+            late.count = 1;
+        } else if late.after != after {
+            late.count = late.count.saturating_add(1);
+        } else {
+            return late.count <= LATE_LIMIT;
+        }
+        late.after = after;
+        late.at = now;
+        late.count <= LATE_LIMIT
     }
 }
 

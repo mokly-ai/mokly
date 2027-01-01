@@ -70,7 +70,11 @@ These watches follow the rules for the
 At the limit of the platform, Serve gives them up first. A plugin can write the
 missing file, or make a link again, in each build. So of the changes of one such
 way during rebuilds, only the first one starts another rebuild, and each later one
-waits for the next rebuild. A change after a rebuild always counts.
+waits for the next rebuild. A program can also make the missing file and delete it
+in turns some time after each rebuild. So one way starts at most ten rebuilds in a
+row, each at most 30 seconds after the one before. A later change waits for the next
+rebuild, or counts again after a pause of 30 seconds. This limit does not hold for
+the links of a template import.
 
 ## Resource Discovery
 

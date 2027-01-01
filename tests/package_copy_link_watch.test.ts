@@ -8,20 +8,23 @@ import { consumer } from "./helpers/mokly_serve.js";
 import { link } from "./helpers/native_resolution.js";
 
 const page = "card/index.mobile.html";
-const near = "src/parts/node_modules/script";
+const near = "kit/node_modules/script";
 const manifest = '{"name":"script","type":"module"}';
 const part = (copy: string) => `export default ${JSON.stringify(copy)};`;
 
-/** The nearer copy of a package has no file for the import, so the page shows the farther one. */
+const card = (tag: string) =>
+  component('import value from "../kit/value";', `<${tag}>{value}</${tag}>`);
+
+/**
+ * The nearer copy of a package has no file for the import, so the page shows the farther one. Serve
+ * watches each file below `src`, so the importer is beside it.
+ */
 const files = (compiler: string) => ({
   "mokly.config.json": stylesheetConfig([], { compiler }),
-  "src/card.mockup.tsx": component(
-    'import value from "./parts/value";',
-    "<p>{value}</p>",
-  ),
-  "src/parts/value.ts": 'export { default } from "script/dist/part.js";',
-  "src/node_modules/script/package.json": manifest,
-  "src/node_modules/script/dist/part.js": part("far"),
+  "src/card.mockup.tsx": card("p"),
+  "kit/value.ts": 'export { default } from "script/dist/part.js";',
+  "node_modules/script/package.json": manifest,
+  "node_modules/script/dist/part.js": part("far"),
   [`${near}/package.json`]: manifest,
   "store/old/other.txt": "",
   "store/new/part.js": part("near"),
@@ -37,10 +40,12 @@ for (const compiler of ["mokly", "vite"]) {
       path.join(root, near, "dist/part.js"),
       "file",
     );
-    await withSetupWatch(context, root, async ({ reach, write }) => {
+    await withSetupWatch(context, root, async ({ publish, reach, write }) => {
       await reach(page, /<p>far<\/p>/u);
+      // Serve can build again after its start, so this save comes first.
+      await publish(() => write("src/card.mockup.tsx", card("b")));
       await write("store/old/part.js", part("near"));
-      await reach(page, /<p>near<\/p>/u);
+      await reach(page, /<b>near<\/b>/u);
     });
   });
 
@@ -53,25 +58,26 @@ for (const compiler of ["mokly", "vite"]) {
       const at = (file: string) => path.join(root, file);
       if (folder === near) await fs.rename(at(near), at(before));
       await link(at(before), at(folder));
-      await withSetupWatch(context, root, async ({ reach }) => {
+      await withSetupWatch(context, root, async ({ publish, reach, write }) => {
         await reach(page, /<p>far<\/p>/u);
+        await publish(() => write("src/card.mockup.tsx", card("b")));
         await fs.rm(at(folder));
         await link(at(after), at(folder));
-        await reach(page, /<p>near<\/p>/u);
+        await reach(page, /<b>near<\/b>/u);
       });
     }
   });
 }
 
 test("Serve follows a linked stylesheet of a nearer package that gets its target", async (context) => {
-  const site = "styles/src/parts/site.css";
+  const site = "styles/kit/site.css";
   const color = (name: string) => `.site { color: ${name} }`;
   const root = await consumer(context, {
-    "mokly.config.json": stylesheetConfig(["src/parts/site.css"]),
+    "mokly.config.json": stylesheetConfig(["kit/site.css"]),
     "src/card.mockup.tsx": component("", "<p>card</p>"),
-    "src/parts/site.css": '@import "script/skin.css";',
-    "src/node_modules/script/package.json": manifest,
-    "src/node_modules/script/skin.css": color("teal"),
+    "kit/site.css": '@import "script/skin.css";',
+    "node_modules/script/package.json": manifest,
+    "node_modules/script/skin.css": color("teal"),
     [`${near}/package.json`]: manifest,
     "store/other.txt": "",
   });
@@ -80,8 +86,11 @@ test("Serve follows a linked stylesheet of a nearer package that gets its target
     path.join(root, near, "skin.css"),
     "file",
   );
-  await withSetupWatch(context, root, async ({ reach, write }) => {
+  await withSetupWatch(context, root, async ({ publish, reach, write }) => {
     await reach(site, /teal/u);
+    await publish(() =>
+      write("src/card.mockup.tsx", component("", "<b>card</b>")),
+    );
     await write("store/skin.css", color("navy"));
     await reach(site, /navy/u);
   });

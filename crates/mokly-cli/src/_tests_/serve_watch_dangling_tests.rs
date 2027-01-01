@@ -6,6 +6,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_css::compile_lookups::CompileLookups;
@@ -14,6 +15,8 @@ use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::event::{Action, Kind};
 
 use super::{Names, starts};
+use crate::serve_watch_files::Observers;
+use crate::serve_watch_moves::Moves;
 use crate::serve_watch_state;
 use crate::serve_watch_ways::serve_watch_ways_tests::{Project, project};
 use crate::serve_watch_ways::ways;
@@ -35,6 +38,7 @@ fn started(project: &Project, named: &[&str], absent: &[&str]) -> Vec<String> {
     let names = Names {
         repository: &project.root,
         files: &named.iter().map(ToString::to_string).collect(),
+        found: &|_| false,
         absent: &|name, _| absent.contains(&name),
     };
     let starts = starts(&names, &project.files);
@@ -188,4 +192,52 @@ fn a_build_that_writes_and_removes_the_target_in_turns_counts_once() {
     fs::write(target, "").unwrap();
     let action = project.action("real/theme.ts", Kind::Membership);
     assert_eq!(action, Some(Action::Rebuild), "a save after the rebuild");
+}
+
+#[test]
+fn a_program_that_makes_the_target_again_after_each_rebuild_stops_after_ten() {
+    let project = project("nowhere");
+    save(&project, "real/other.ts");
+    link(&project, "kit/one.ts", "../real/theme.ts");
+    let written = project.at("kit/one.ts");
+    let way = BTreeMap::from([(written.clone(), written)]);
+    let now = project.files.now();
+    let rebuild = |second: u64| {
+        let mut state = project.state.lock().unwrap();
+        state.started = now + Duration::from_secs(second);
+        drop(state);
+        let ways = ways(&way, &project.files);
+        project.state.lock().unwrap().plan.follow_templates(&ways);
+    };
+    // The last build read the target, so its removal is the change of an input.
+    let make = || {
+        fs::write(project.at("real/theme.ts"), "").unwrap();
+        let action = project.action("real/theme.ts", Kind::Membership);
+        fs::remove_file(project.at("real/theme.ts")).unwrap();
+        action
+    };
+    for run in 0..10 {
+        rebuild(run);
+        assert_eq!(make(), Some(Action::Rebuild), "{run}");
+    }
+    rebuild(10);
+    assert_eq!(make(), None);
+}
+
+#[test]
+fn the_count_of_late_changes_starts_again_after_a_pause() {
+    let mut moves = Moves::default();
+    let start = SystemTime::UNIX_EPOCH;
+    let at = |second| start + Duration::from_secs(second);
+    let way = Path::new("/repo/kit/one.ts");
+    let other = Path::new("/repo/kit/two.ts");
+    assert!((0..10).all(|second| moves.again(way, at(second), at(second))));
+    assert!(
+        moves.again(way, at(9), at(9)),
+        "one rebuild has many events"
+    );
+    assert!(!moves.again(way, at(10), at(10)));
+    assert!(moves.again(other, at(10), at(10)));
+    assert!(!moves.again(way, at(10), at(40)));
+    assert!(moves.again(way, at(10), at(41)));
 }

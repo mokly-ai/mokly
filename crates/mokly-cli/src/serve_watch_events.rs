@@ -11,6 +11,7 @@ use mokly_watch::plan::Plan;
 
 use crate::serve_watch::failure;
 use crate::serve_watch_attempts::{Attempts, Change, Seen};
+use crate::serve_watch_dangling;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::{Way, classify, moves};
 use crate::serve_watch_state::{Retry, State};
@@ -175,7 +176,9 @@ impl Look<'_> {
         }
         for (written, way) in self.plan.ways_through(&event.path) {
             let place = self.moved.place(written, (way, self.plan), self.files);
-            starts |= place.is_some_and(|place| self.once(Way::Template, &place, event));
+            let way = (written.as_path(), way);
+            starts |= place.is_some_and(|place| self.once(Way::Template, &place, event))
+                && serve_watch_dangling::again(self.state, way, self.plan, self.files);
         }
         starts.then_some((Action::Rebuild, None)).or(found)
     }

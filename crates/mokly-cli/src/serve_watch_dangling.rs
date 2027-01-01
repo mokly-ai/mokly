@@ -3,15 +3,17 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
+use std::sync::Mutex;
 
 use mokly_catalogue::config::relative;
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_cli::serve::PreparedServe;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
-use mokly_watch::plan::TemplateWays;
+use mokly_watch::plan::{Plan, TemplateWay, TemplateWays};
 
 use crate::serve_watch_files::Observers;
+use crate::serve_watch_state::{self, State};
 use crate::serve_watch_ways;
 
 /// What is at the folder of a name.
@@ -27,6 +29,8 @@ enum Folder {
 struct Names<'a> {
     repository: &'a Path,
     files: &'a BTreeSet<String>,
+    /// Whether the build surely found a file at a name.
+    found: &'a dyn Fn(&str) -> bool,
     /// Whether the build found no file at a name that has one now.
     absent: &'a dyn Fn(&str, &Path) -> bool,
 }
@@ -44,6 +48,7 @@ pub(super) fn ways(
     let stylesheets = Names {
         repository,
         files: &stylesheets.files,
+        found: &|_| false,
         absent: &|_, path| reads.is_some_and(|reads| reads.changed(path)),
     };
     let mut starts = starts(&stylesheets, files);
@@ -51,6 +56,7 @@ pub(super) fn ways(
         let names = Names {
             repository,
             files: &generation.resolution_files,
+            found: &|name| matches!(generation.resolution_targets.get(name), Some(Some(_))),
             absent: &|name, _| generation.resolution_targets.get(name) == Some(&None),
         };
         starts.extend(self::starts(&names, files));
@@ -69,9 +75,31 @@ pub(super) fn failed(
     let names = Names {
         repository,
         files: &lookups.inputs.files,
+        found: &|_| false,
         absent: &|_, path| lookups.reads.changed(path),
     };
     serve_watch_ways::ways(&starts(&names, files), files)
+}
+
+/// Whether a change of the way of `written` starts one more rebuild. The ways of the template imports
+/// have no limit for a change after a rebuild.
+pub(super) fn again(
+    state: &Mutex<State>,
+    (written, way): (&Path, &TemplateWay),
+    plan: &Plan,
+    files: &dyn Observers,
+) -> bool {
+    // The plan names the real folders, and the import writes a link to one or a link in one.
+    let holder = written.parent().and_then(|path| files.identity(path).ok()?);
+    let starts = [Some(written), Some(&way.directory), holder.as_deref()];
+    let mut above = starts.into_iter().flatten().flat_map(Path::ancestors);
+    if above.any(|folder| plan.template_folders().contains_key(folder)) {
+        return true;
+    }
+    let now = files.now();
+    let mut state = serve_watch_state::lock(state);
+    let after = state.started;
+    state.moves.again(written, after, now)
 }
 
 /// The path of each name without a file in the build that a link leads to a place without a name, as
@@ -79,7 +107,7 @@ pub(super) fn failed(
 fn starts(names: &Names<'_>, files: &dyn Observers) -> BTreeMap<PathBuf, PathBuf> {
     let mut folders = HashMap::new();
     let mut starts = BTreeMap::new();
-    for name in names.files {
+    for name in names.files.iter().filter(|name| !(names.found)(name)) {
         let path = names.repository.join(name);
         let outside = path.components().any(|part| part == Component::ParentDir);
         if !outside
