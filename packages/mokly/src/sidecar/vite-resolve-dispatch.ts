@@ -1,9 +1,8 @@
-import { statSync } from "node:fs";
-
 import type { DevEnvironment, Plugin, Rollup } from "vite";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
+import type { VitePackageFiles } from "./vite-package-files.js";
 import type { ViteCandidate } from "./vite-search-plan.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -192,14 +191,12 @@ export function viteContainerResolver(
 
 /**
  * Ask Vite for the file that Node loads. With `root`, Vite takes a deduped
- * package from that root instead of the root of its setup. Vite keeps each file
- * that it found in a package, so a setup of an earlier request can give a file
- * that is gone. Such a setup passes `gone`, because only a fresh worker then
- * finds the next file.
+ * package from that root instead of the root of its setup. `files` refuses a
+ * file that is gone.
  */
 export function viteRootedFetch(
   environment: DevEnvironment,
-  gone?: () => never,
+  files: VitePackageFiles,
 ) {
   return async (source: string, importer: string, root?: string) => {
     const rooted: DevEnvironment = root
@@ -211,13 +208,7 @@ export function viteRootedFetch(
       cached: false,
     });
     const file = "externalize" in result && viteFile(result.externalize);
-    // The `exports` of a package can name a file with a query.
-    if (gone && file && !isFile(file) && !isFile(file.replace(/[?#].*$/, "")))
-      gone();
+    if (file) files.check(file);
     return result;
   };
-}
-
-function isFile(file: string): boolean {
-  return statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 }

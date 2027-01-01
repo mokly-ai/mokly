@@ -193,9 +193,7 @@ export class ViteContexts {
    * package file that is gone.
    */
   get staleFiles(): boolean {
-    return [...this.contexts.values()].some(
-      ({ css, stalePackageFile }) => css.stalePublicFiles || stalePackageFile,
-    );
+    return [...this.contexts.values()].some(({ staleFiles }) => staleFiles);
   }
 
   context(setup: ViteGraphSetup): ViteContext {
