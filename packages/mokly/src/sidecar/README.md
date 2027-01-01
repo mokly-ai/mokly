@@ -1357,7 +1357,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package import of a mapped file at its folder in the installation. `loaderQuery`
   gives the query that `tsx` adds to the name of a file, and each mapped name
   keeps it. A module without a file, which only a hook of the project knows,
-  stays as it is. The hook of
+  stays as it is. `moduleUrl` gives the URL of each answer of `require.resolve`,
+  because a resolver of the project can answer with the name of a builtin module,
+  or with another name without a file. The hook of
   [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through it
   too, because a page shares the packages that the setup loaded. `linkedFile`
   tells whether the working tree has a mapped file below `node_modules`, so that

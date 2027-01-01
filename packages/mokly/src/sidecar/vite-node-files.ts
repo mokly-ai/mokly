@@ -178,8 +178,8 @@ function select(
   // Node ignores another parent URL in the hook of a `require`.
   if (require) {
     const parent = importer + query;
-    const file = native(() => createRequire(parent).resolve(specifier));
-    return { url: pathToFileURL(file).href, shortCircuit: true };
+    const name = native(() => createRequire(parent).resolve(specifier));
+    return { url: moduleUrl(name), shortCircuit: true };
   }
   const parentURL = pathToFileURL(importer).href;
   return next(specifier, { ...context, parentURL });
@@ -187,8 +187,7 @@ function select(
 
 function defaultFile(parent: string, specifier: string): string | undefined {
   try {
-    const file = createRequire(parent).resolve(specifier);
-    return nodeFile(pathToFileURL(file).href);
+    return nodeFile(moduleUrl(createRequire(parent).resolve(specifier)));
   } catch {
     return undefined;
   }
@@ -206,6 +205,15 @@ function undefinedImport(error: unknown): boolean {
 function loadable(file: string): boolean {
   if (/\.[jt]sx$/.test(file)) return false;
   return !/\.[cm]?ts$/.test(file) || !!process.features.typescript;
+}
+
+/**
+ * The URL that Node gives a hook for the answer of `require.resolve`. A resolver of the
+ * project can answer with the name of a builtin module, or with another name without a file.
+ */
+export function moduleUrl(name: string): string {
+  if (isBuiltin(name)) return name.startsWith("node:") ? name : `node:${name}`;
+  return path.isAbsolute(name) ? pathToFileURL(name).href : name;
 }
 
 /** The file of a module URL without its queries, or nothing for another module. */
