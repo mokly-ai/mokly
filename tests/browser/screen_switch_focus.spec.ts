@@ -39,12 +39,10 @@ test("at a switch from a link in a frame, focus goes to the main region, and the
   for (let press = 0; press < 6; press += 1) {
     await page.keyboard.press("Tab");
     expect(
-      await element.evaluate(
-        (picture) =>
-          picture === document.activeElement ||
-          picture.contentDocument?.hasFocus() === true,
-      ),
+      await element.evaluate((picture) => picture === document.activeElement),
     ).toBe(false);
+    const content = await element.contentFrame();
+    expect(await content?.evaluate(() => document.hasFocus())).not.toBe(true);
   }
 
   await letThrough(page, DETAILS_PAGE, held);

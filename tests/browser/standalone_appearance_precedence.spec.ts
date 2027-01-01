@@ -8,6 +8,7 @@ import {
   store,
 } from "./appearance_assertions.js";
 import { test } from "./browser_test.js";
+import { frameDocumentState } from "./frame_address.js";
 import { canvasFrame, NARROW_WINDOW } from "./workspace_actions.js";
 
 test("a saved appearance outranks the system and the address never changes it", async ({
@@ -124,18 +125,11 @@ async function restoredDark(page: Page, canvas: boolean): Promise<void> {
         `.mbk-canvas-cell:not([hidden]) ${canvasFrame("mobile", "dark")}`,
       ),
     ).toBeVisible();
-  await page.locator("iframe").evaluateAll((frames) =>
-    Promise.all(
-      frames.map((frame) => {
-        const document = (frame as HTMLIFrameElement).contentDocument;
-        return document?.readyState === "complete"
-          ? Promise.resolve()
-          : new Promise((resolve) =>
-              frame.addEventListener("load", resolve, { once: true }),
-            );
-      }),
-    ),
-  );
+  // Each frame's document loads on its own origin, a live frame's included.
+  for (const frame of await page.locator("iframe").all())
+    await expect
+      .poll(async () => (await frameDocumentState(frame))?.readyState)
+      .toBe("complete");
 
   for (const viewport of ["mobile", "desktop"]) {
     const dark = requests.filter((path) =>

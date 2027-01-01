@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { componentExplorer } from "./component_explorer_fixture.js";
+import { untilLive } from "./frame_address.js";
 import { expectMarkedLayer, layer, openLayer } from "./layers_actions.js";
 import { usageRow } from "./panel_parts.js";
 import {
@@ -98,13 +99,17 @@ test("a standalone frame miss keeps navigation available for a later route", asy
   page,
 }) => {
   await page.goto(`${server.url}/view/home/`);
+  await untilLive(page.locator('[data-workspace-frame="mobile"]'));
   const link = page
     .frameLocator('[data-workspace-frame="mobile"]')
     .getByRole("link", { name: "Open Disabled Action", exact: true });
-  await link.evaluate((element) =>
-    element.setAttribute("data-mokly-link", "missing-entry"),
-  );
-  await link.click();
+  // A live page's runtime writes each link's marker again from its address
+  // after a change, so the test changes the marker and presses the link in
+  // one task, before that write.
+  await link.evaluate((element: HTMLElement) => {
+    element.setAttribute("data-mokly-link", "missing-entry");
+    element.click();
+  });
   await expect(page).toHaveURL(/\/view\/missing-entry\/$/);
   await expect(
     page.getByRole("heading", { name: "Item not found", exact: true }),

@@ -4,6 +4,7 @@ import { test } from "./browser_test.js";
 import { catalogueFileUrl } from "./design_fixture.js";
 import { focusDocumentLink } from "./design_test_helpers.js";
 import { documentFavicon } from "./document_error_allowance.js";
+import { anyHost } from "./frame_address.js";
 import { useCaseStepFrame } from "./use_case_steps.js";
 import {
   canvasFrame,
@@ -30,7 +31,9 @@ export function registerExampleLinks() {
         let requested = false;
         if (viewport === "mobile" && scheme === "dark")
           await page.route(
-            "**/static/mokly-generated/example/screens/welcome/index.mobile.dark.html",
+            anyHost(
+              "**/static/mokly-generated/example/screens/welcome/index.mobile.dark.html",
+            ),
             async (route) => {
               requested = true;
               await released;

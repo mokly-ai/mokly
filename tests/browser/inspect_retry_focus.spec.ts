@@ -37,18 +37,23 @@ test("in Inspect Try again of a failed frame moves focus to the frame once its p
 }) => {
   // The aborted first load is the failure under test.
   allowBrowserError(networkFailure(baseURL!, MOBILE_DOCUMENT));
-  let loads = 0;
+  let failing = false;
   await page.route(
     (url) => url.pathname === MOBILE_DOCUMENT,
     (route) => {
-      loads += 1;
-      return loads === 1 ? route.abort() : route.continue();
+      if (!failing) return route.continue();
+      failing = false;
+      return route.abort();
     },
   );
   await page.goto("/view/example/screens/welcome/");
   const frame = page.locator(canvasFrame("mobile"));
-  await expect(frame).toHaveAttribute("data-mokly-frame-state", "error");
+  await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+  // Inspect loads the static document, which a live frame of Browse does not
+  // show, in a new element. That load fails.
+  failing = true;
   await openPanelTab(page, "Inspect");
+  await expect(frame).toHaveAttribute("data-mokly-frame-state", "error");
   await page.getByRole("button", { name: "Try again", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(frame).toBeFocused();
@@ -76,12 +81,17 @@ test("in Inspect Try again of the stage moves focus to its first frame once that
       desktop.push(route);
     },
   );
-  await page.goto("/view/example/screens/welcome/");
+  // The stage fails in Inspect, which shows static documents: the test opens
+  // Inspect on another screen, and then opens Welcome from the catalogue.
+  await page.goto("/view/example/screens/details/");
+  await openPanelTab(page, "Inspect");
+  await page
+    .locator('a[data-nav-row][data-route="example/screens/welcome/index.html"]')
+    .click();
   const stage = page
     .getByRole("alert")
     .filter({ hasText: "This screen could not be shown" });
   await expect(stage).toBeVisible();
-  await openPanelTab(page, "Inspect");
   await stage.getByRole("button", { name: "Try again", exact: true }).click();
   await expect.poll(() => details.length).toBe(1);
   // The section shows while the detail loads, and its frames load beside

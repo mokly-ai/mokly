@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { inFrame, LIVE_SANDBOX, untilLive } from "./frame_address.js";
 import { browseTab, dockButton } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 import { canvasFrame } from "./workspace_actions.js";
@@ -108,6 +109,9 @@ test("a cross-origin frame follows the viewer switch for host shortcuts", async 
     });
     const frame = page.locator(canvasFrame("mobile"));
     await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+    // The live runtime replaces the page's body, so the test marks the
+    // button of the live page.
+    await untilLive(frame);
     const button = frame
       .contentFrame()
       .getByRole("button", { name: "Frame action" });
@@ -117,6 +121,10 @@ test("a cross-origin frame follows the viewer switch for host shortcuts", async 
     await expect(agent).toHaveAttribute("aria-selected", "true");
     await browse.click();
     await expect(browse).toHaveAttribute("aria-selected", "true");
+    // A host tab follows Inspect's rules, so its frames show static
+    // documents, and the Browse tab runs the page live again.
+    await expect(frame).toHaveAttribute("sandbox", LIVE_SANDBOX);
+    await untilLive(frame);
 
     // Observe the frame's received list before sending the next keydown.
     await button.evaluate((element) => {
@@ -131,11 +139,17 @@ test("a cross-origin frame follows the viewer switch for host shortcuts", async 
           );
       });
       win.addEventListener("keydown", (event) => {
-        if (event.key === "a")
-          element.setAttribute(
-            "data-letter-prevented",
-            String(event.defaultPrevented),
-          );
+        if (event.key !== "a") return;
+        element.setAttribute(
+          "data-letter-prevented",
+          String(event.defaultPrevented),
+        );
+        // The last press opens a host tab, whose static document replaces
+        // this page, so the frame's origin keeps the answer.
+        win.localStorage.setItem(
+          "letter-prevented",
+          String(event.defaultPrevented),
+        );
       });
     });
     const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
@@ -157,7 +171,15 @@ test("a cross-origin frame follows the viewer switch for host shortcuts", async 
     await expect(sheet).toBeHidden();
     await button.press("a");
     await expect(agent).toHaveAttribute("aria-selected", "true");
-    await expect(button).toHaveAttribute("data-letter-prevented", "true");
+    await expect
+      .poll(() =>
+        inFrame(
+          frame,
+          () => localStorage.getItem("letter-prevented"),
+          undefined,
+        ).catch(() => null),
+      )
+      .toBe("true");
   } finally {
     await fixture.close();
   }
@@ -195,6 +217,9 @@ test("a cross-origin page keeps an unmarked host key, and runs a marked one only
     });
     const frame = page.locator(canvasFrame("mobile"));
     await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+    // The live runtime replaces the page's body, so the test marks the
+    // button of the live page.
+    await untilLive(frame);
     const button = frame
       .contentFrame()
       .getByRole("button", { name: "Frame action" });
@@ -237,6 +262,10 @@ test("a cross-origin page keeps an unmarked host key, and runs a marked one only
     await expect(
       page.getByRole("tab", { name: "Agent", exact: true }),
     ).toHaveAttribute("aria-selected", "true");
+    // A host tab follows Inspect's rules, so its frames load their static
+    // documents, which load before the fixture's servers stop.
+    await expect(frame).not.toHaveAttribute("sandbox", LIVE_SANDBOX);
+    await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
   } finally {
     await fixture.close();
   }

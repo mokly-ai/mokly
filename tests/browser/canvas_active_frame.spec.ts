@@ -9,7 +9,9 @@ import {
   veilOpacities,
   veils,
 } from "./canvas_veils.js";
+import { untilLive } from "./frame_address.js";
 import { framesToggle } from "./panel_parts.js";
+import { changedPixels } from "./screen_switch_pixels.js";
 import { canvasFrame } from "./workspace_actions.js";
 
 /** A page, whose one frame stands on a canvas that pans. */
@@ -135,6 +137,9 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   const dark = frame("dark");
   await expect(light).toHaveAttribute("data-mokly-frame-state", "ready");
   await expect(dark).toHaveAttribute("data-mokly-frame-state", "ready");
+  // A live frame paints its live render once its runtime replaces the body.
+  await untilLive(light);
+  await untilLive(dark);
   const count = await veils(page).count();
   expect(count).toBeGreaterThan(2);
   const dimmedBut = (clear: number) =>
@@ -181,8 +186,15 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   // clear again.
   await page.keyboard.press("Escape");
   await expect.poll(() => veilOpacities(page)).toEqual(none);
-  await expect.poll(() => paint("light")).toEqual(clear.light);
-  await expect.poll(() => paint("dark")).toEqual(clear.dark);
+  // A live frame's document paints in its own process, whose raster can
+  // blend the edge pixels of a shape a few levels differently, as
+  // `changedPixels` says, and that is no change on screen.
+  await expect
+    .poll(async () => changedPixels(page, clear.light, await paint("light")))
+    .toBe(0);
+  await expect
+    .poll(async () => changedPixels(page, clear.dark, await paint("dark")))
+    .toBe(0);
   // The Frames filter hides the active frame, which stays active: no frame
   // dims while it is hidden, and the others dim again when it shows.
   await page.mouse.click(second.x, second.y);

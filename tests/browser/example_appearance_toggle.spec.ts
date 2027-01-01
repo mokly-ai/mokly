@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { frameAddress } from "./frame_address.js";
 import {
   canvasFrame,
   chooseScheme,
@@ -36,12 +37,7 @@ async function frameSource(
   viewport: Viewport,
   scheme: Scheme,
 ): Promise<string> {
-  return await page
-    .locator(canvasFrame(viewport, scheme))
-    .evaluate(
-      (frame: HTMLIFrameElement) =>
-        frame.contentWindow?.location.href ?? frame.src,
-    );
+  return await frameAddress(page.locator(canvasFrame(viewport, scheme)));
 }
 
 const BACKGROUNDS: Record<Scheme, string> = {

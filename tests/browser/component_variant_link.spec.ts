@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { frameDocumentState } from "./frame_address.js";
 import { canvasFrame, expectFrameLoaded } from "./workspace_actions.js";
 
 const SETTINGS = "example/screens/workspace-settings";
@@ -49,12 +50,7 @@ test("Browse follows a link to a saved variant while its stylesheet is held", as
       `.mbk-canvas-frame[data-selected] ${desktopFrame(VARIANT)}`,
     );
     await expect
-      .poll(() =>
-        variant.evaluate((element: HTMLIFrameElement) => {
-          const doc = element.contentDocument;
-          return doc ? { url: doc.URL, readyState: doc.readyState } : null;
-        }),
-      )
+      .poll(() => frameDocumentState(variant))
       .toEqual({
         url: expect.stringMatching(documentUrl(VARIANT)),
         readyState: expect.stringMatching(/^(?:loading|interactive)$/u),

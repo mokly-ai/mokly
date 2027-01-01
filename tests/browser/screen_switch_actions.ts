@@ -40,25 +40,25 @@ export function sameElement(
 }
 
 /** The first heading of the page that the element shows. */
-export function shownHeading(
+export async function shownHeading(
   element: ElementHandle<HTMLIFrameElement>,
 ): Promise<string | null> {
-  return element.evaluate(
-    (frame) => frame.contentDocument?.querySelector("h1")?.textContent ?? null,
+  const content = await element.contentFrame();
+  return (
+    (await content
+      ?.evaluate(() => document.querySelector("h1")?.textContent ?? null)
+      .catch(() => null)) ?? null
   );
 }
 
-/** The address of the page that the element shows. */
-export function shownAddress(
+/** The address of the page that the element shows, on any origin. */
+export async function shownAddress(
   element: ElementHandle<HTMLIFrameElement>,
 ): Promise<string | null> {
-  return element.evaluate((frame) => {
-    try {
-      return frame.contentWindow?.location.pathname ?? null;
-    } catch {
-      return null;
-    }
-  });
+  const content = await element.contentFrame();
+  return (
+    (await content?.evaluate(() => location.pathname).catch(() => null)) ?? null
+  );
 }
 
 /**

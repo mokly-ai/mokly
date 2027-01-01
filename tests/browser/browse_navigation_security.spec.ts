@@ -6,13 +6,15 @@ import {
   suiteState,
 } from "./browse_navigation_security_fixture.js";
 import { test } from "./browser_test.js";
+import { LIVE_SANDBOX } from "./frame_address.js";
 import { expectDestination } from "./navigation_destination.js";
 import {
+  nestedLiveScriptDenial,
   nestedScriptNotice,
   navigationDenials,
 } from "./navigation_error_allowances.js";
 import { routeNavigationNestedFrame } from "./navigation_fixture.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, openPanelTab } from "./workspace_actions.js";
 
 test.beforeAll(startSuite);
 
@@ -20,6 +22,7 @@ test.afterAll(stopSuite);
 
 test.beforeEach(async ({ page, allowBrowserError }) => {
   allowBrowserError(nestedScriptNotice);
+  allowBrowserError(nestedLiveScriptDenial);
   await routeNavigationNestedFrame(
     page,
     '<a data-mokly-link="details#section" href="/details" id="cross-marked" target="_top">Marked</a><a href="#ordinary" id="cross-unmarked" target="_top">Ordinary</a><a href="#popup" id="cross-popup" target="_blank">Popup</a><script>parent.__crossScriptRan=true</script>',
@@ -173,13 +176,13 @@ test("sandboxed direct and nested content cannot escape or invoke parent enhance
   page,
   allowBrowserError,
 }) => {
-  navigationDenials(allowBrowserError, suiteState.navigation.url);
   await page.goto(`${suiteState.navigation.url}/view/fixture/nested/home/`);
   const frame = page.frameLocator(canvasFrame("mobile"));
-  await expect(page.locator(canvasFrame("mobile"))).toHaveAttribute(
-    "sandbox",
-    "allow-same-origin",
-  );
+  const element = page.locator(canvasFrame("mobile"));
+  // Inspect shows the static document, whose sandbox runs no script.
+  await openPanelTab(page, "Inspect");
+  await expect(element).toHaveAttribute("sandbox", "allow-same-origin");
+  await expect(element).toHaveAttribute("data-mokly-frame-state", "ready");
   expect(
     await frame
       .locator("body")
@@ -189,6 +192,18 @@ test("sandboxed direct and nested content cannot escape or invoke parent enhance
         ),
       ),
   ).toBe(false);
+  // Browse runs the screen live, in the live sandbox on another origin, and
+  // its direct and nested content still cannot escape.
+  await openPanelTab(page, "Browse");
+  await expect(element).toHaveAttribute("sandbox", LIVE_SANDBOX);
+  await expect(element).toHaveAttribute("data-mokly-frame-state", "ready");
+  navigationDenials(
+    allowBrowserError,
+    suiteState.navigation.url,
+    await element.evaluate(
+      (iframe: HTMLIFrameElement) => new URL(iframe.src).origin,
+    ),
+  );
   const original = page.url();
   const pageCount = page.context().pages().length;
   for (const selector of [

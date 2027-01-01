@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test as baseTest } from "./browser_test.js";
 import { unexpectedDocumentScripts } from "./design_fixture.js";
+import { frameAddress, LIVE_SANDBOX, untilLive } from "./frame_address.js";
 import {
   canvasFrame,
   chooseViewport,
@@ -44,12 +45,10 @@ export function registerExampleFrameNavigation(
       // so it names the page in view, not only the page that `src` opened.
       const expectFrameRoute = (entry: string, fragment = "") =>
         expect
-          .poll(() =>
-            iframe.evaluate((element: HTMLIFrameElement) => {
-              const shown = element.contentWindow?.location;
-              return shown ? `${shown.pathname}${shown.hash}` : null;
-            }),
-          )
+          .poll(async () => {
+            const shown = new URL(await frameAddress(iframe));
+            return `${shown.pathname}${shown.hash}`;
+          })
           .toBe(
             `/static/mokly-generated/${entry}/index.${viewport}.html${fragment}`,
           );
@@ -58,6 +57,9 @@ export function registerExampleFrameNavigation(
         .click();
       await expect(page).toHaveURL(at(DETAILS));
       await expectFrameRoute(DETAILS);
+      // The live runtime replaces the page's body, and with it the element
+      // that holds focus, so focus moves once the new page runs live.
+      await untilLive(iframe);
       const returnLink = frame.getByRole("link", {
         name: "Return to welcome",
         exact: true,
@@ -89,9 +91,14 @@ export function registerExampleFrameNavigation(
       await expect(page).toHaveURL(at(DETAILS, "details"));
       await expectFrameRoute(DETAILS, "#details");
       await expect(frame.locator(unexpectedScripts)).toHaveCount(0);
-      expect(
-        (await iframe.getAttribute("sandbox"))?.split(/\s+/u),
-      ).not.toContain("allow-scripts");
+      // Serve runs a screen live in Browse, in the live sandbox. A static
+      // build on one origin runs no script in its frames.
+      if (mode === "serve")
+        await expect(iframe).toHaveAttribute("sandbox", LIVE_SANDBOX);
+      else
+        expect(
+          (await iframe.getAttribute("sandbox"))?.split(/\s+/u),
+        ).not.toContain("allow-scripts");
       await expectCanvasViewport(page, viewport);
     });
   }

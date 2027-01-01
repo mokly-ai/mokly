@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { frameDocumentState } from "./frame_address.js";
 import { untilFrameLoads } from "./frame_load.js";
 import { expectDestination } from "./navigation_destination.js";
 import { nestedScriptNotice } from "./navigation_error_allowances.js";
@@ -38,11 +39,7 @@ test("Back restores shell navigation after a frame follows a native link", async
   ).toBeVisible();
   await expect(element).toHaveAttribute("data-mokly-frame-state", "ready");
   await expect(page).toHaveURL(/\/view\/fixture\/nested\/home\/$/);
-  expect(
-    await element.evaluate(
-      (iframe: HTMLIFrameElement) => iframe.contentDocument!.URL,
-    ),
-  ).toBe(nativeUrl);
+  expect((await frameDocumentState(element))?.url).toBe(nativeUrl);
 
   // Back changes the frame's joint history without a top-level load.
   await untilFrameLoads(element, () => page.evaluate(() => history.back()));

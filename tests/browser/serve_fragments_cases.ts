@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test as baseTest } from "./browser_test.js";
+import { inFrame } from "./frame_address.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import {
   canvasFrame,
@@ -38,13 +39,7 @@ export function registerServeFragments(test = baseTest) {
   }
   async function expectTop(page: Page) {
     for (const frame of await page.locator(FRAMES).all())
-      await expect
-        .poll(() =>
-          frame.evaluate(
-            (element: HTMLIFrameElement) => element.contentWindow!.scrollY,
-          ),
-        )
-        .toBe(0);
+      await expect.poll(() => inFrame(frame, () => scrollY, undefined)).toBe(0);
   }
   test("direct screen fragments update current and keep each frame's scheme", async ({
     page,

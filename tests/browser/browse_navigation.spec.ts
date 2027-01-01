@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { shellRoot } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
 import { searchCatalogue, searchField } from "./catalogue_search.js";
+import { untilLive } from "./frame_address.js";
 import { expectDestination } from "./navigation_destination.js";
 import { nestedScriptNotice } from "./navigation_error_allowances.js";
 import {
@@ -134,6 +135,7 @@ test("raw native links navigate from desktop, area, SVG, flow, and legacy frames
     "data-mokly-frame-state",
     "ready",
   );
+  await untilLive(useCaseStepFrame(page, 1));
   await useCaseStepFrame(page, 1).contentFrame().locator("#raw-link").click();
   await expectDestination(page);
 
@@ -209,6 +211,8 @@ async function navigateFrom(
     "data-mokly-frame-state",
     "ready",
   );
+  // A press while the live runtime replaces the body can meet no link.
+  await untilLive(page.locator(frameSelector));
   const link = page.frameLocator(frameSelector).locator(linkSelector);
   if (dispatch) {
     await link.evaluate((element) =>

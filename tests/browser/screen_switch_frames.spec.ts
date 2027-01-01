@@ -24,6 +24,7 @@ import {
   frameElement,
   historyLength,
   isPicture,
+  PICTURES,
   sameElement,
   shownAddress,
   shownHeading,
@@ -44,12 +45,19 @@ const DETAILS_HEADING = "Example catalogue details";
 
 /**
  * Wait until `frame` is ready, then move the paused clock past the animation
- * frames after which the stage takes the frame's page as painted. The move
- * stays far below the delay after which a frame is late.
+ * frames after which the stage takes the frame's page as painted. A live
+ * frame's stage can ask for those animation frames after the test reads the
+ * state, so the clock moves in short steps until no picture is left. The
+ * moves stay far below the delay after which a frame is late.
  */
 async function painted(frame: Locator): Promise<void> {
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
-  await frame.page().clock.runFor(100);
+  const page = frame.page();
+  await page.clock.runFor(100);
+  for (let step = 0; step < 4; step += 1) {
+    if ((await page.locator(PICTURES).count()) === 0) return;
+    await page.clock.runFor(50);
+  }
 }
 
 /** The failure note of each frame of the stage. */

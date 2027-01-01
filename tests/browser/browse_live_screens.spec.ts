@@ -21,8 +21,7 @@ import { shim } from "../helpers/mokly_serve.js";
 import { serveStaticFiles } from "../helpers/static_server.js";
 
 import { test } from "./browser_test.js";
-
-const LIVE_SANDBOX = "allow-same-origin allow-scripts allow-forms";
+import { LIVE_SANDBOX } from "./frame_address.js";
 
 const files = {
   "mokly.config.json": JSON.stringify({ roots: [{ dir: "specs" }] }),

@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { openSearch } from "./catalogue_search.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, expectFrameSource } from "./workspace_actions.js";
 
 const component = "example/components/action";
 const variant = `${component}/disabled`;
@@ -71,19 +71,18 @@ async function expectInitialVariantEntry(page: Page): Promise<void> {
   ).toHaveText("Disabled");
   // The variant's own row of the set opens at the fragment, and the parent's
   // row, another entry, does not.
-  await expect(
+  await expectFrameSource(
     page.locator(
       `${canvasFrame("desktop")}[data-workspace-variant="${variant}"]`,
     ),
-  ).toHaveAttribute(
-    "src",
     new RegExp(`action/disabled/index\\.desktop\\.html#${fragment}$`),
   );
-  await expect(
+  await expectFrameSource(
     page.locator(
       `${canvasFrame("desktop")}[data-workspace-variant="${component}"]`,
     ),
-  ).toHaveAttribute("src", /components\/action\/index\.desktop\.html$/);
+    /components\/action\/index\.desktop\.html$/,
+  );
 }
 
 /** Align the fixture edges so integer scroll offsets can meet exact containment. */
