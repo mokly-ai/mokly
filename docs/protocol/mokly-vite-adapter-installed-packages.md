@@ -53,9 +53,17 @@ and a setup loads its own packages before its alias is known. So when a page
 reaches a package that the setup loaded with another React, also through a
 package between them, the sidecar asks for a fresh process. That process
 evaluates the compiled pages and loads no setup. A page that reaches no such
-package needs no fresh process. Decision: only a page that needs the process
-pays for it. Rejected: a second process for each build, and a fresh process for
-each such setup, because Serve would then start one after each edit.
+package needs no fresh process.
+
+A module of a package can also ask for the path of React, with `require.resolve`
+or `import.meta.resolve`, and then load that path or another file in its folder.
+This counts as an import of React. A module that only asks for the path, or that
+reads the `package.json` of React by its path, needs no fresh process. A path that
+the module got in another way, such as from another module, counts for nothing.
+
+Decision: only a page that needs the process pays for it. Rejected: a second
+process for each build, and a fresh process for each such setup, because Serve
+would then start one after each edit.
 
 ## Key Inputs
 

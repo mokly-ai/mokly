@@ -22,7 +22,11 @@ import {
   recordNodeImport,
   recordNodeLoad,
 } from "./vite-node-loads.js";
-import { checkSelectedReact, withSelectedReact } from "./vite-setup-react.js";
+import {
+  checkSelectedReact,
+  reactImport,
+  withSelectedReact,
+} from "./vite-setup-react.js";
 import type { SelectReact } from "./vite-setup-react.js";
 import { observeWrittenFiles } from "./vite-written-files.js";
 
@@ -31,7 +35,6 @@ const loadedFiles = new Map<string, string | null>();
 const loadedDirectories = new Map<string, string>();
 let loadedPeers: string | undefined;
 const selections = new WeakMap<Generation, SelectReact>();
-const reactImport = /^(react|react-dom)(?:\/|$)/;
 let installed = false;
 
 /** Admit a generation before it can populate the process-wide Node caches. */

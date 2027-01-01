@@ -26,7 +26,8 @@ import {
 } from "./resolve-paths.js";
 import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
-import { nodeFile } from "./vite-node-files.js";
+import { moduleUrl, nodeFile } from "./vite-node-files.js";
+import { recordReactPath } from "./vite-setup-react.js";
 
 /** The side that a hook serves now, with the paths of a base, or nothing outside its work. */
 type HookSide = () => { base?: ModulePaths | undefined } | undefined;
@@ -107,7 +108,11 @@ export function answerResolve(): void {
         Reflect.apply(native, nodeModule, args),
       );
     };
-    return last ? selectedFile(active, conditions, call, find) : find(active);
+    const file = last
+      ? selectedFile(active, conditions, call, find)
+      : find(active);
+    recordReactPath(request, moduleUrl(importer), moduleUrl(String(file)));
+    return file;
   };
   Reflect.set(nodeModule, "_resolveFilename", answer);
 }
