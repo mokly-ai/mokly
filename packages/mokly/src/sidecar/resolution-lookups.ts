@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { LayoutFact, LayoutFacts } from "./layout-facts.js";
+import type { OpenLookup } from "./lookup-winners.js";
 
 /** The sorted names in a directory. */
 export interface DirectoryEntries {
@@ -23,6 +24,8 @@ export class LookupRecord {
    * request in it. A name that appears later can win the next lookup.
    */
   readonly listings = new Map<string, DirectoryEntries>();
+  /** The lookups that a new file in a lookup directory can win. */
+  readonly open = new Map<string, OpenLookup>();
   /** The file candidates that did not exist at the lookup. */
   readonly absences = new Set<string>();
   /**
@@ -53,6 +56,11 @@ export class LookupRecord {
 
   directory(directory: string): void {
     for (const { directories } of this.targets()) directories.add(directory);
+  }
+
+  opened(lookup: OpenLookup): void {
+    const key = JSON.stringify(lookup);
+    for (const { open } of this.targets()) open.set(key, lookup);
   }
 
   absence(file: string): void {
@@ -88,6 +96,7 @@ export class LookupRecord {
   merge(other: LookupRecord): string | undefined {
     for (const file of other.files) this.files.add(file);
     for (const directory of other.directories) this.directories.add(directory);
+    for (const [key, lookup] of other.open) this.open.set(key, lookup);
     for (const file of other.absences) this.absences.add(file);
     for (const file of other.vacancies) this.vacancies.add(file);
     for (const file of other.loops) this.loops.add(file);

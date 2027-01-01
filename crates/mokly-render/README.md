@@ -761,9 +761,15 @@ view after the edit and counts real process starts and hello calls.
   gives the files of an expected write to the next request. A file of another change
   keeps the digest of the lookup, so Serve builds again one time. A file of an
   expected write takes its digest at the end of the request. After a failure,
-  `settle_failure` records the file in the `ReadStates` of the preparation. A folder graph that read the file as another input keeps its digest.
+  `settle_failure` in [`src/changed_layouts_failure.rs`](./src/changed_layouts_failure.rs)
+  records the file in the `ReadStates` of the preparation. A folder graph that read the file as another input keeps its digest.
   `Runtime::with_layout_rebuilds` turns this on for a watched Serve. Each other
   side takes the digest at the end at once.
+- [`src/changed_directories.rs`](./src/changed_directories.rs) keeps the lookup directories
+  that the last bundle and the last request for each stylesheet changed, for the same
+  reason. `expected` gives them to the next equal request, a failed request forgets its own,
+  and the sidecar applies the
+  [lookup directory rule](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve).
 - [`src/rewritten_layouts.rs`](./src/rewritten_layouts.rs) keeps the record of a
   stylesheet that writes a layout file in each compile, after another request of the
   build writes the file. `ChangedLayouts` gives each series of expected writes a number.

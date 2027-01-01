@@ -52,7 +52,7 @@ export async function resolveViteStylesheet(
   const preferred = await preferRelative(source, from);
   // A bare name also selects a local file, which wins over the package.
   const chosen = preferred && viteFile(preferred);
-  await recordVitePath(lookup, local, chosen);
+  await recordVitePath(lookup, local, chosen, options);
   const renamed = !chosen && viteRenamed(source, target, preferred);
   if (preferred && !chosen && !renamed) return preferred;
   if (chosen) {

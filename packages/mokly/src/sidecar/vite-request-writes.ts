@@ -51,6 +51,15 @@ export class RequestWrites {
     return this.expected.has(this.paths.metadataName(file));
   }
 
+  /**
+   * The winners that appeared in this lookup directory during the last equal requests.
+   * Nothing when the last one did not change the directory.
+   */
+  directoryWinners(name: string): readonly string[] | undefined {
+    const { directories = {} } = this.writes;
+    return Object.hasOwn(directories, name) ? directories[name] : undefined;
+  }
+
   /** Whether the request changed an expected file, also one that no setup keeps yet. */
   rewrote(file: string): boolean {
     const name = this.paths.metadataName(file);

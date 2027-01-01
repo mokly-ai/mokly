@@ -108,6 +108,13 @@ export class MissingImports {
       this.keep(this.module(written, lookup));
   }
 
+  /** Each file that a lookup of the absolute path `base` tries, without a record. */
+  pathPlaces(base: string, lookup: PathLookup): string[] {
+    return spellings(base, lookup).flatMap((written) => [
+      ...this.module(written, lookup),
+    ]);
+  }
+
   /**
    * Each file of the package copy at `pkg` that can supply the import `name`,
    * without a record. An `exports` field allows only its own targets. A `null`
@@ -117,9 +124,7 @@ export class MissingImports {
     const subpath = "." + name.slice(packageName(name).length);
     const exported = this.exported(pkg);
     if (!exported.length)
-      return spellings(path.join(pkg, subpath), lookup).flatMap((written) => [
-        ...this.module(written, lookup),
-      ]);
+      return this.pathPlaces(path.join(pkg, subpath), lookup);
     return exported.flatMap((value) =>
       [...packageMapTargets(value, subpath, undefined, 0, true)]
         .filter(({ target }) => target.startsWith("./"))

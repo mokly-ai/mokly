@@ -12,7 +12,7 @@ import {
 } from "./fixtures/storybook_folder_graphs.js";
 import { storySource } from "./fixtures/storybook_vite.js";
 import { testViteVersions } from "./fixtures/vite/support.js";
-import { lookupFixture } from "./fixtures/vite_lookups.js";
+import { lookupFixture, repeatedRequest } from "./fixtures/vite_lookups.js";
 import { reviewPage } from "./fixtures/vite_review.js";
 
 const page = "src/review.mockup.ts";
@@ -85,7 +85,8 @@ testViteVersions(
     await fixture.write(
       "vite.config.ts",
       writer(
-        'fs.writeFileSync(new URL(`log-${count}.txt`, directory), "log");',
+        // A later worker starts its own count, so the disk numbers the files.
+        'fs.writeFileSync(new URL(`log-${fs.readdirSync(directory).length}.txt`, directory), "log");',
       ),
     );
     await fixture.write(`${directory}/value.js`, 'export default "value";');
@@ -95,14 +96,35 @@ testViteVersions(
       reviewPage("value", 'import value from "./shared/value";'),
     );
     await fixture.write(site, '@import "./shared/theme";');
+    const transform = repeatedRequest((expected) =>
+      fixture.transform(site, expected),
+    );
+    const names = (
+      changed: Record<string, string[]> | undefined,
+      lists: Record<string, string[]> | undefined,
+    ) => {
+      assert.deepEqual(changed, { [directory]: [] });
+      return lists?.[directory];
+    };
     const requests = {
-      bundle: async () =>
-        (await fixture.compile()).compiled.metadataDirectories[directory],
-      stylesheet: async () =>
-        (await fixture.transform(site)).metadataDirectories?.[directory],
+      bundle: async () => {
+        // Vite keeps the transform of an unchanged module, and then nothing writes.
+        await fs.appendFile(
+          path.join(fixture.root, directory, "value.js"),
+          "// edited\n",
+        );
+        const { compiled } = await fixture.repeatedBundle();
+        const changed = compiled.vite?.changedDirectories;
+        return names(changed, compiled.metadataDirectories);
+      },
+      stylesheet: async () => {
+        const reply = await transform();
+        return names(reply.changedDirectories, reply.metadataDirectories);
+      },
     };
     for (const [name, request] of Object.entries(requests)) {
       assert.notDeepEqual(await request(), await listed(), name);
+      await fixture.replaceWorker();
       assert.deepEqual(await request(), await listed(), name);
       assert.deepEqual(await request(), await listed(), name);
     }
@@ -204,7 +226,7 @@ test("a public file that no request read can go away without a fresh worker", as
     reviewPage("value", 'import value from "./shared/value";'),
   );
   const names = async () =>
-    (await fixture.compile()).compiled.metadataDirectories[directory];
+    (await fixture.repeatedBundle()).compiled.metadataDirectories[directory];
   assert.deepEqual(await names(), ["value.js"]);
   assert.deepEqual(await names(), ["out-2.txt", "value.js"]);
   await fs.rm(path.join(fixture.root, directory, "out-2.txt"));
@@ -242,8 +264,11 @@ for (const reader of ["both graphs", "the first graph"])
       export default defineScreen({ title: "Loose", description: "",
         render: () => <output>{value}</output> });`,
     });
+    const bundle = repeatedRequest((expected) =>
+      fixture.compile({ ...fixture.params, ...expected }),
+    );
     const compile = async () => {
-      const { compiled } = await fixture.compile();
+      const { compiled } = await bundle();
       assert.equal(compiled.vite?.folderGraphs?.length, 2);
       const file = path.join(await fs.realpath(fixture.root), directory);
       const names = compiled.metadataDirectories[directory];

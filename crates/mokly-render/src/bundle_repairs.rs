@@ -21,7 +21,8 @@ use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle::BundleState;
 use crate::bundle_watch::{BundleWatch, Lookups};
-use crate::changed_layouts::{self, LayoutRequest};
+use crate::changed_layouts::LayoutRequest;
+use crate::changed_layouts_failure::settle_failure;
 use crate::error::{RenderError, Result};
 use crate::listed_projections::ListedProjections;
 use crate::runtime::Runtime;
@@ -121,7 +122,7 @@ pub(crate) fn describe(
     };
     let side = runtime.side(config);
     let request = LayoutRequest::Bundle;
-    changed_layouts::settle_failure(runtime, request, &error, &side, &config.repo_root);
+    settle_failure(runtime, request, &error, &side, &config.repo_root);
     let Some(reads) = runtime
         .read_states
         .as_ref()

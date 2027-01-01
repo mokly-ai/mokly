@@ -74,8 +74,6 @@ export class ViteCssTransform {
   nativeCallbacks = false;
   /** A lookup found a public file that is newer than the list of the setup. */
   stalePublicFiles = false;
-  /** The lookup directories that changed during the last request of a stylesheet. */
-  private readonly changedDirectories = new Map<string, ReadonlySet<string>>();
   private turn: Promise<unknown> = Promise.resolve();
 
   /**
@@ -254,11 +252,11 @@ export class ViteCssTransform {
             `${input.paths.metadataName(name)} changed during Vite compilation`,
           );
       }
-      const { entries, changed } = await settleDirectories(
-        [metadata],
-        this.changedDirectories.get(stylesheet),
-      );
-      this.changedDirectories.set(stylesheet, changed);
+      const settled = await settleDirectories([metadata], writes);
+      const { entries, changed } = settled;
+      // The core can replace the entries of a directory that stylesheets share.
+      for (const winner of settled.winners)
+        metadata.metadataInputs[input.paths.metadataName(winner)] = null;
       const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {
@@ -280,6 +278,7 @@ export class ViteCssTransform {
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),
+          ...(Object.keys(changed).length && { changedDirectories: changed }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),

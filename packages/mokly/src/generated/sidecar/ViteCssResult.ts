@@ -53,6 +53,11 @@ changedLayouts?: { [key in string]: string | null },
  */
 metadataDirectories?: { [key in string]: Array<string> },
 /**
+ * The lookup directories that changed while the request ran, by their logical names, each
+ * with the files that can win a lookup and appeared there in this and the earlier requests.
+ */
+changedDirectories?: { [key in string]: Array<string> },
+/**
  * The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
  */
 storybookSetups?: { [key in string]: string | null },

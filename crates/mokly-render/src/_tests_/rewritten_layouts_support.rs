@@ -112,6 +112,7 @@ impl Disk {
             metadata_inputs: BTreeMap::from([(LAYOUT.into(), read)]),
             late_inputs: Vec::new(),
             metadata_directories: BTreeMap::new(),
+            changed_directories: BTreeMap::new(),
             storybook_setups: BTreeMap::new(),
             storybook_links: BTreeMap::new(),
             env_inputs: None,

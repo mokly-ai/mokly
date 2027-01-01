@@ -17,6 +17,7 @@ use mokly_sidecar::wire::MethodResult;
 
 use crate::bundle_inputs;
 use crate::changed_layouts::{self, Digests, LayoutRequest};
+use crate::changed_layouts_failure::settle_failure;
 use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
@@ -240,7 +241,7 @@ impl Transform for RootStylesheets<'_> {
                 let lookups = source.sidecar_lookups().cloned().unwrap_or_default();
                 *self.failed.lock().unwrap_or_else(|e| e.into_inner()) = lookups;
                 let (runtime, side) = (&input.runtime, &input.side);
-                changed_layouts::settle_failure(runtime, request, &source, side, &input.root);
+                settle_failure(runtime, request, &source, side, &input.root);
                 return Err(source.into_transform());
             }
         };
