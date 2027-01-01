@@ -105,8 +105,15 @@ scripts on the viewer's origin can change the viewer.
 A live view has one document, its current document. That document holds the
 static render, the [frame probe](./mokly-frame-probe.md) and its map, and the
 live map. Before the start, the frame paints the static render as a static
-view does. It runs no live code and requests no live file. A frame without
-scripts, and a frame that the host never starts, shows only the static render.
+view does. It runs no live code and requests no live file. In a frame with
+scripts, an inline script of the static render runs once, when the document
+loads. A frame without scripts, and a frame that the host never starts, shows
+only the static render.
+
+Decision: a live frame runs the inline scripts of the static render, because a
+live frame runs the team's own code and a hosted frame already runs the scripts
+of its document. The live runtime renders such a script again, and the browser
+does not run a script that React creates.
 
 Decision: the current document carries the live map, not a separate live
 document for each view, because separate documents add 3,982 files and about

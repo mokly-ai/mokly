@@ -4,7 +4,9 @@ import { ISOLATED_CATALOGUE_SETUP_TIMEOUT_MS } from "../helpers/fixture_timing.j
 
 import { test } from "./browser_test.js";
 import { documentFavicon } from "./document_error_allowance.js";
+import { LIVE_SANDBOX } from "./frame_address.js";
 import { startLinkControlFixture } from "./link_controls_fixture.js";
+import { openPanelTab } from "./panel_actions.js";
 import { useCaseStepFrame } from "./use_case_steps.js";
 import { canvasFrame } from "./workspace_actions.js";
 
@@ -63,13 +65,22 @@ for (const viewport of ["mobile", "desktop"] as const) {
       path: `.context/link-control-${viewport}.png`,
       fullPage: true,
     });
+    await link.click();
+    await expect(page).toHaveURL(/\/view\/details\/$/);
+
+    // A live frame of Browse runs the team's inline scripts. Inspect keeps the
+    // static document, which runs no script.
+    await page.goto(`${controls.url}/view/home/`);
+    await openPanelTab(page, "Inspect");
+    const inspected = page.locator(canvasFrame(viewport));
+    await expect(inspected).not.toHaveAttribute("sandbox", LIVE_SANDBOX);
+    await expect(inspected).toHaveAttribute("data-mokly-frame-state", "ready");
     expect(
-      await frame
+      await page
+        .frameLocator(canvasFrame(viewport))
         .locator("body")
         .evaluate(() => "__consumerScriptRan" in window),
     ).toBe(false);
-    await link.click();
-    await expect(page).toHaveURL(/\/view\/details\/$/);
   });
 }
 
