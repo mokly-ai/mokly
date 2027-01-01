@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { cleanTab } from "./branch-tab";
 import type { BranchTab } from "./branch-tab";
-import type { SentMessage } from "./message-context";
 import { draftKey, noChoice } from "./row-tabs";
 
 /** The state of the shown branch's tab, and what changes it. */
@@ -14,8 +13,6 @@ export interface BranchTabState {
   openDraft: () => void;
   closeDraft: () => void;
   setText: (key: string, next: string) => void;
-  /** Set the messages of a retry that are left to send, or none. */
-  setRest: (key: string, rest?: readonly SentMessage[]) => void;
 }
 
 /**
@@ -75,10 +72,6 @@ export function useBranchTab(scope: string): BranchTabState {
       closeDraft: () => change(() => ({ choice: noChoice, chosen: false })),
       setText: (key, next) =>
         change((tab) => ({ texts: { ...tab.texts, [key]: next } })),
-      setRest: (key, rest = []) =>
-        change((tab) => ({
-          rests: { ...tab.rests, [key]: rest.length > 0 ? rest : undefined },
-        })),
     }),
     [change],
   );

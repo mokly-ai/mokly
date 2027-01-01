@@ -2,7 +2,10 @@ import { useCallback, useState } from "react";
 
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { createAgentBranch } from "../../data/agent-branches";
-import type { AgentFollowWrite } from "../../data/agent-follow-state";
+import type {
+  AgentFollowState,
+  AgentFollowWrite,
+} from "../../data/agent-follow-state";
 import type { AgentSession } from "../../data/agent-sessions";
 import {
   createAgentBranchSession,
@@ -10,11 +13,11 @@ import {
 } from "../../data/agent-sessions";
 import type { Write } from "../../settings/write";
 
+import { useBranchRetries } from "./kept-retries";
 import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { forgetSettled } from "./refusals";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
 import type { FootPlace, Refusals, Spent } from "./state";
@@ -53,10 +56,16 @@ export interface AgentTabState {
    */
   sendAgain: (session: AgentSession, messages: readonly SentMessage[]) => void;
   /**
+   * End the session's running retry after the message that is on its way, as a
+   * Stop does, and forget the messages after it.
+   */
+  stopRetry: (sessionId: string) => void;
+  /**
    * The messages of a failed turn that a retry of the session has still to
    * send, the first of them refused when a refusal stopped it, or nothing.
    * They stay until they went or met a refusal that no retry can pass, also
-   * through a notice, a pause and a send from another place.
+   * through a notice, a pause, a send from another place and a move to another
+   * thread. While a retry runs, and until the whole log is read, it gives nothing.
    */
   rest: (session: AgentSession) => readonly SentMessage[] | undefined;
   /** The context that each send of the composer gives, and its chip. */
@@ -82,13 +91,15 @@ export function useAgentTab(input: {
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
   context: MessageContextState;
+  /** What the tab shows, whose log says what of a retry went elsewhere. */
+  follow?: AgentFollowState | undefined;
 }): AgentTabState {
   const { projectId, branchId, apply, context } = input;
   const { onStarted } = input;
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
-  const { held, select, selectStarted, openDraft, closeDraft, ...writes } =
+  const { held, select, selectStarted, openDraft, closeDraft, setText } =
     useBranchTab(scope);
-  const { setText, setRest } = writes;
+  const retries = useBranchRetries(scope, input.follow);
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
   const sends = useTabWrite(scope, input.onSpent);
@@ -97,13 +108,14 @@ export function useAgentTab(input: {
   // Send messages to a session one at a time, oldest first: each waits for
   // the answer to the one before it, so the first starts a turn or waits,
   // and each later one steers that turn or waits with it. `sent` hears the
-  // messages left after each one that Mokly took. Each message and each start
-  // carries the composer's model and effort, and its context.
+  // messages left after each one that Mokly took, and the sequence of its
+  // event, and answers whether they go too. Each message and each start carries
+  // the composer's model and effort, and its context.
   const toSession = useCallback(
     async (
       sessionId: string,
       bodies: readonly SentMessage[],
-      sent?: (rest: readonly SentMessage[]) => void,
+      sent?: (rest: readonly SentMessage[], sequence: number) => boolean,
     ) => {
       for (const [index, message] of bodies.entries()) {
         const { body, context: given, attachments = [] } = message;
@@ -115,7 +127,7 @@ export function useAgentTab(input: {
           effort: model.effort,
         });
         apply({ kind: "message", sessionId, event });
-        sent?.(bodies.slice(index + 1));
+        if (sent?.(bodies.slice(index + 1), event.sequence) === false) return;
       }
     },
     [projectId, model, apply],
@@ -202,30 +214,31 @@ export function useAgentTab(input: {
   // The messages of a failed turn go again as they went at its start, and
   // the field keeps the reader's own text. Each message that goes leaves the
   // rest, which a refusal keeps for the composer's Try again, so no message
-  // goes twice. An answer after the reader left the branch and came back sets
-  // the rest too, because nothing else then shows the messages that did not go.
+  // goes twice. The retry goes on after the reader left the branch, and the rest
+  // is there when they come back, because nothing else then shows the messages
+  // that did not go.
   const sendAgain = useCallback(
     (session: AgentSession, messages: readonly SentMessage[]) => {
       // The log's Try again does not wait on the one send, so a press while
-      // another send works sends nothing and leaves that send's state alone.
+      // another send works sends nothing and leaves that send's state alone. An
+      // earlier viewer's retry of this session can also still run.
       const key = placeKey({ kind: "session", session });
-      const works = send.pending || filesOf(key).renewing;
+      const works =
+        send.pending || filesOf(key).renewing || retries.runs(session.id);
       if (messages.length === 0 || works) return;
-      setRest(key, messages);
       write(
         key,
         (taken) =>
-          forgetSettled(
-            toSession(session.id, messages, (rest) => {
+          retries.run(session.id, messages, (sent) =>
+            toSession(session.id, messages, (rest, sequence) => {
               taken();
-              setRest(key, rest);
+              return sent(rest, sequence);
             }),
-            () => setRest(key),
           ),
         refusals,
       );
     },
-    [setRest, filesOf, send.pending, write, refusals, toSession],
+    [retries, filesOf, send.pending, write, refusals, toSession],
   );
 
   return {
@@ -245,7 +258,8 @@ export function useAgentTab(input: {
     send,
     sendFrom,
     sendAgain,
-    rest: (session) => held.rests[session.id],
+    stopRetry: retries.stop,
+    rest: (session) => retries.rest(session.id),
     context,
     refusals,
     forgetNoLogin,

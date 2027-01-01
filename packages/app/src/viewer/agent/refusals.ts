@@ -2,7 +2,6 @@ import { useCallback } from "react";
 
 import { asApiError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
-import { canRetry } from "../../api/form-error";
 import { useReportPause } from "../../data/configuration-provider";
 
 import type { SendRefusal, Spent } from "./state";
@@ -62,21 +61,4 @@ export function useNotedSend(
     },
     [onSpent, reportPause],
   );
-}
-
-/**
- * Send the messages of a retry, and forget its unsent rest after a refusal
- * that the same messages would meet again. The refusal still fails the write.
- */
-export async function forgetSettled<T>(
-  work: Promise<T>,
-  forget: () => void,
-): Promise<T> {
-  try {
-    return await work;
-  } catch (caught) {
-    const refused = asApiError(caught);
-    if (refused && !canRetry(refused)) forget();
-    throw caught;
-  }
 }

@@ -192,6 +192,18 @@ fn a_text_that_never_settles_ends_until_an_input_of_main_changes() {
 }
 
 #[test]
+fn two_files_that_change_in_turn_end_at_their_own_limits() {
+    let lab = Lab::new();
+    for rebuild in 1..REBUILD_LIMIT * 2 {
+        let file = [COUNT, "data/title.txt"][usize::from(rebuild % 2 == 0)];
+        lab.begin(true);
+        lab.write(file, &rebuild.to_string());
+        lab.left(file, None);
+        assert_eq!(lab.takes(file), rebuild < REBUILD_LIMIT * 2 - 1);
+    }
+}
+
+#[test]
 fn two_loads_and_two_preparations_of_one_rebuild_count_once() {
     let lab = Lab::new();
     for rebuild in 1..=REBUILD_LIMIT {

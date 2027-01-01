@@ -1,6 +1,6 @@
 # Mokly Build And Browse Runtime
 
-Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass.
+Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. On Linux and macOS, a child process that started its own session can survive the clean exit of its sidecar, until the detached child item (`plans/follow-ups/detached-child-survives-clean-sidecar-exit.md`) decides how Mokly ends it.
 
 This page is the runtime contract of `mokly serve` and `mokly build`: how a
 catalogue is discovered, rendered, cached, served, written, and shut down. The

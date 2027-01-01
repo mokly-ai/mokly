@@ -20,6 +20,7 @@ import {
 import { Composer } from "./composer";
 import { composerCopy, noticeCopy } from "./copy";
 import { creditLine } from "./credit-line";
+import { endedRetry } from "./kept-retries";
 import {
   CreditLine,
   LimitRows,
@@ -76,15 +77,18 @@ function OwnComposer({
   const session = place.kind === "session" ? place.session : undefined;
   const sessionId = session?.id;
   const files = tab.files(place);
+  const { stopRetry } = tab;
   const onStop = useCallback(() => {
     if (sessionId === undefined) return;
-    // A message that waits for its files must not start work after a Stop.
+    // A message that waits for its files, and the messages of a Try again that
+    // did not go yet, must not start work after a Stop.
     files.stop();
+    stopRetry(sessionId);
     void stop.run(async () => {
       await stopAgentSessionTurn(projectId, sessionId);
       apply({ kind: "stop", sessionId });
     });
-  }, [stop, projectId, sessionId, apply, files]);
+  }, [stop, projectId, sessionId, apply, files, stopRetry]);
   const send = writeWith(tab.send, files);
   const error = tab.refusals[placeKey(place)];
   // A refusal that the tab answers in its own way stands as its notice, or
@@ -95,7 +99,9 @@ function OwnComposer({
     ? noticeCopy.limit.cause
     : own && formError(own, {}).message;
   const retryable =
-    foot.limit !== undefined || (own !== undefined && canRetry(own));
+    shown !== undefined &&
+    (foot.limit !== undefined || canRetry(shown)) &&
+    !endedRetry(shown);
   // A retry of a failed turn that a refusal stopped goes on here, also once
   // the notice or the pause that stopped it is over: Try again sends the
   // refused message and those after it, not the field's text.
