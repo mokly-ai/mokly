@@ -7,7 +7,7 @@ use std::sync::Arc;
 use mokly_catalogue::template_imports::{
     TemplateFolder, TemplatePattern, skipped_folder, unwatched_folder,
 };
-use mokly_sidecar::compiled::TemplateImport;
+use mokly_sidecar::compiled::{CompiledGeneration, TemplateImport};
 use mokly_sidecar::results;
 use mokly_source_interface::error::{Result, SourceError};
 use mokly_source_interface::tree::{Child, FileKind, SourceTree};
@@ -152,6 +152,15 @@ impl Runtime {
 }
 
 impl InputStamp {
+    /// Take the written start folders of `compiled`, with those of the passed package copies.
+    pub(crate) fn template_starts(&mut self, compiled: &CompiledGeneration) {
+        let starts = compiled.template_starts.iter();
+        self.template_starts = starts
+            .map(|(path, real)| (path.into(), real.into()))
+            .collect();
+        self.passed_folders = compiled.passed_folders.iter().map(PathBuf::from).collect();
+    }
+
     /// Each written start folder, and each link that a template import matches, with its real path.
     pub(crate) fn template_ways(&self) -> impl Iterator<Item = (&PathBuf, &PathBuf)> {
         let links = self.templates.iter().flat_map(|lookup| &lookup.links);

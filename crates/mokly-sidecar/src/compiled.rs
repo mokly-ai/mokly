@@ -1,6 +1,6 @@
 //! Immutable compiled recipes restore live generations without reading changed sources.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -220,6 +220,11 @@ pub struct CompiledGeneration {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, String>>")]
     pub template_starts: BTreeMap<String, String>,
+    /// The folders of `templateStarts` where no template import starts. A lookup passed the package
+    /// copy that holds each of them.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[ts(optional, as = "Option<BTreeSet<String>>")]
+    pub passed_folders: BTreeSet<String>,
 }
 
 /// One lookup of a template import, such as ``import(`./l/${name}.js`)``. esbuild bundles each
@@ -273,6 +278,7 @@ impl CompiledGeneration {
             && self.input_directories == other.input_directories
             && self.template_imports == other.template_imports
             && self.template_starts == other.template_starts
+            && self.passed_folders == other.passed_folders
             && self.unmapped_dependency_directories == other.unmapped_dependency_directories
     }
 }

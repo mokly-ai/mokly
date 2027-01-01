@@ -16,7 +16,10 @@ const skipped = (folder: string) =>
   folder === "node_modules" || folder === ".git";
 
 /** The evidence of the template imports of a compile. */
-type Templates = Pick<CompiledGeneration, "templateImports" | "templateStarts">;
+type Templates = Pick<
+  CompiledGeneration,
+  "passedFolders" | "templateImports" | "templateStarts"
+>;
 
 /** The lookups that a reuse check repeats. No name exists for a folder outside the roots. */
 export function templateEvidence(
@@ -65,7 +68,14 @@ export function withLinkedFolders(
   const linked = lookups.flatMap(({ folders }) => [...folders]);
   if (!linked.length) return templates;
   const starts = { ...Object.fromEntries(linked), ...templates.templateStarts };
-  return { ...templates, templateStarts: starts };
+  const passed = linked
+    .map(([link]) => link)
+    .filter((link) => !Object.hasOwn(templates.templateStarts ?? {}, link));
+  return {
+    ...templates,
+    templateStarts: starts,
+    ...(passed.length && { passedFolders: [...new Set(passed)].sort() }),
+  };
 }
 
 /** Whether each lookup of a compile still starts in the recorded folder and matches its files. */

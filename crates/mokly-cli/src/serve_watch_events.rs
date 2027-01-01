@@ -11,7 +11,6 @@ use mokly_watch::plan::Plan;
 
 use crate::serve_watch::failure;
 use crate::serve_watch_attempts::{Attempts, Change, Seen};
-use crate::serve_watch_dangling;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::{Way, classify, moves};
 use crate::serve_watch_state::{Retry, State};
@@ -176,9 +175,8 @@ impl Look<'_> {
         }
         for (written, way) in self.plan.ways_through(&event.path) {
             let place = self.moved.place(written, (way, self.plan), self.files);
-            let way = (written.as_path(), way);
             starts |= place.is_some_and(|place| self.once(Way::Template, &place, event))
-                && serve_watch_dangling::again(self.state, way, self.plan, self.files);
+                && (!way.limited || self.again(written));
         }
         starts.then_some((Action::Rebuild, None)).or(found)
     }
@@ -249,6 +247,14 @@ impl Look<'_> {
         };
         let during = wrote || time.is_some_and(|time| time > now);
         !during || state.moves.first(way, place)
+    }
+
+    /// Whether the way of `written` starts one more rebuild.
+    fn again(&self, written: &Path) -> bool {
+        let now = self.files.now();
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let after = state.started;
+        state.moves.again(written, after, now)
     }
 
     /// When a change with the time `touched` came after a failure, seen at `now`.

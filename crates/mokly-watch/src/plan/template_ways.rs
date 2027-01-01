@@ -14,6 +14,8 @@ pub struct TemplateWay {
     pub directory: PathBuf,
     /// Each link on the way with its written target, and the first missing entry without one.
     pub places: BTreeMap<PathBuf, Option<PathBuf>>,
+    /// Whether its changes start only some rebuilds in a row. No template import needs the way.
+    pub limited: bool,
 }
 
 /// The ways by their written paths.

@@ -58,6 +58,7 @@ pub(crate) fn restore() -> RestoreGeneration {
             metadata_directories: Default::default(),
             template_imports: Vec::new(),
             template_starts: Default::default(),
+            passed_folders: Default::default(),
         }),
     }
 }

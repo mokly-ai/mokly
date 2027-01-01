@@ -241,6 +241,7 @@ pub(super) fn failed(
         state.failed = true;
         state.ended = true;
         state.attempts.fail(failure.to_vec(), now);
+        state.moves.finish(now);
     }
     serve_watch_ways::failed(state, files);
     let Some(lookups) = lookups else { return };

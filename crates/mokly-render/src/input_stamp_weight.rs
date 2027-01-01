@@ -112,6 +112,7 @@ impl InputStamp {
         let absent: usize = self
             .absent
             .iter()
+            .chain(&self.passed_folders)
             .map(|path| size_of_val(path) + path.capacity())
             .sum();
         (files + directories + memberships + assets + projections + physical + vite_env + previews)

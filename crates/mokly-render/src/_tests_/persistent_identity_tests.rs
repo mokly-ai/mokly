@@ -36,6 +36,7 @@ fn persistent_compilation_identity_requires_stable_metadata_and_toolchain_only()
         metadata_directories: Default::default(),
         template_imports: Vec::new(),
         template_starts: Default::default(),
+        passed_folders: Default::default(),
         unmapped_dependency_directories: None,
     };
     let original = compilation(&input).unwrap();

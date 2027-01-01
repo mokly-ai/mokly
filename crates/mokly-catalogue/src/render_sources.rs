@@ -42,6 +42,8 @@ pub struct JavaScriptGeneration {
     /// The physical folder where each template import starts, as it is written, and each link that
     /// one matches, with its real path.
     pub template_ways: BTreeMap<PathBuf, PathBuf>,
+    /// The folders of `template_ways` that only a passed package copy gave.
+    pub passed_folders: BTreeSet<PathBuf>,
     /// The dependency folder that admits each resolution file or directory of a dependency.
     /// Empty when the fields above keep logical names, outside Serve.
     pub resolution_roots: BTreeMap<String, PathBuf>,

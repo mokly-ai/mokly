@@ -8,6 +8,7 @@ import { build } from "esbuild";
 
 import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
+import { withLinkedFolders } from "../packages/mokly/src/sidecar/template-evidence.js";
 
 import {
   link,
@@ -280,4 +281,16 @@ test("a recipe without the target of a matched link is not reused", async (conte
   assert.equal(links!.length, 1);
   assert.ok(await reused({ templateImports: [{ ...older, links: links! }] }));
   assert.ok(!(await reused({ templateImports: [older] })));
+});
+
+test("a folder of a passed package copy has a name of its own beside the start folders", () => {
+  const folders = new Map([
+    ["/kit", "/real/kit"],
+    ["/ui/dist", "/real/dist"],
+  ]);
+  const starts = { "/kit": "/real/kit" };
+  assert.deepEqual(withLinkedFolders({ templateStarts: starts }, { folders }), {
+    templateStarts: { ...starts, "/ui/dist": "/real/dist" },
+    passedFolders: ["/ui/dist"],
+  });
 });

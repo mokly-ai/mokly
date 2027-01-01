@@ -73,6 +73,7 @@ pub(crate) fn finish(
                 .template_ways()
                 .map(|(path, real)| (path.clone(), real.clone()))
                 .collect(),
+            passed_folders: bundle.stamp.passed_folders.clone(),
             resolution_roots: watch.roots,
             resolution_targets: watch.targets,
             lease: Some(lease),

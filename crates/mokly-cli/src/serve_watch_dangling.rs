@@ -3,17 +3,15 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
-use std::sync::Mutex;
 
 use mokly_catalogue::config::relative;
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_cli::serve::PreparedServe;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
-use mokly_watch::plan::{Plan, TemplateWay, TemplateWays};
+use mokly_watch::plan::TemplateWays;
 
 use crate::serve_watch_files::Observers;
-use crate::serve_watch_state::{self, State};
 use crate::serve_watch_ways;
 
 /// What is at the folder of a name.
@@ -63,7 +61,13 @@ pub(super) fn ways(
         let written = generation.template_ways.iter();
         starts.extend(written.map(|(path, real)| (path.clone(), real.clone())));
     }
-    serve_watch_ways::ways(&starts, files)
+    let template = |written: &PathBuf| {
+        javascript.is_some_and(|generation| {
+            generation.template_ways.contains_key(written)
+                && !generation.passed_folders.contains(written)
+        })
+    };
+    limited(&starts, template, files)
 }
 
 /// The ways through each link that leads nowhere, after a failed build.
@@ -78,28 +82,20 @@ pub(super) fn failed(
         found: &|_| false,
         absent: &|_, path| lookups.reads.changed(path),
     };
-    serve_watch_ways::ways(&starts(&names, files), files)
+    limited(&starts(&names, files), |_| false, files)
 }
 
-/// Whether a change of the way of `written` starts one more rebuild. The ways of the template imports
-/// have no limit for a change after a rebuild.
-pub(super) fn again(
-    state: &Mutex<State>,
-    (written, way): (&Path, &TemplateWay),
-    plan: &Plan,
+/// The ways of `starts`. Those that no template import needs have a limit for the rebuilds in a row.
+fn limited(
+    starts: &BTreeMap<PathBuf, PathBuf>,
+    template: impl Fn(&PathBuf) -> bool,
     files: &dyn Observers,
-) -> bool {
-    // The plan names the real folders, and the import writes a link to one or a link in one.
-    let holder = written.parent().and_then(|path| files.identity(path).ok()?);
-    let starts = [Some(written), Some(&way.directory), holder.as_deref()];
-    let mut above = starts.into_iter().flatten().flat_map(Path::ancestors);
-    if above.any(|folder| plan.template_folders().contains_key(folder)) {
-        return true;
+) -> TemplateWays {
+    let mut ways = serve_watch_ways::ways(starts, files);
+    for (written, way) in &mut ways {
+        way.limited = !template(written);
     }
-    let now = files.now();
-    let mut state = serve_watch_state::lock(state);
-    let after = state.started;
-    state.moves.again(written, after, now)
+    ways
 }
 
 /// The path of each name without a file in the build that a link leads to a place without a name, as

@@ -14,7 +14,7 @@ use crate::serve_watch_state::State;
 /// The rebuilds in a row that the changes of one way to a missing file start.
 const LATE_LIMIT: u32 = 10;
 
-/// The time without such a rebuild after which the count starts again.
+/// The time after which the count starts again. The time of the rebuilds in between does not count.
 const LATE_PAUSE: Duration = Duration::from_secs(30);
 
 /// Why Serve takes a change. Each way counts by itself, so that a change that Serve takes in one
@@ -46,6 +46,9 @@ pub(super) struct Moves {
     began: Option<SystemTime>,
     ended: Option<SystemTime>,
     repeated: BTreeSet<(Way, PathBuf)>,
+    /// When the rebuild that runs began, and the time that all earlier ones took.
+    rebuilds: Option<SystemTime>,
+    spent: Duration,
     late: BTreeMap<PathBuf, Late>,
 }
 
@@ -54,12 +57,15 @@ struct Late {
     /// When the preparation before the last one of them began.
     after: SystemTime,
     at: SystemTime,
+    /// The time that all rebuilds had taken then.
+    spent: Duration,
     count: u32,
 }
 
 impl Moves {
     /// A preparation begins at `now`. The window opens with the first one after an adoption.
     pub(super) fn begin(&mut self, now: SystemTime) {
+        self.rebuilds.get_or_insert(now);
         if self.ended.take().is_some() || self.began.is_none() {
             self.began = Some(now);
         }
@@ -68,6 +74,14 @@ impl Moves {
     /// Serve adopts the candidate of the last preparation at `now`.
     pub(super) fn end(&mut self, now: SystemTime) {
         self.ended = Some(now);
+        self.finish(now);
+    }
+
+    /// The rebuild that runs ends at `now`, good or not.
+    pub(super) fn finish(&mut self, now: SystemTime) {
+        if let Some(began) = self.rebuilds.take() {
+            self.spent += now.duration_since(began).unwrap_or_default();
+        }
     }
 
     /// Whether the move of `path` at `time` starts a rebuild.
@@ -100,10 +114,12 @@ impl Moves {
         let late = self.late.entry(written.into()).or_insert(Late {
             after,
             at: now,
+            spent: self.spent,
             count: 1,
         });
         let since = now.duration_since(late.at).unwrap_or_default();
-        if since > LATE_PAUSE {
+        let idle = since.saturating_sub(self.spent - late.spent);
+        if idle > LATE_PAUSE {
             late.count = 1;
         } else if late.after != after {
             late.count = late.count.saturating_add(1);
@@ -112,6 +128,7 @@ impl Moves {
         }
         late.after = after;
         late.at = now;
+        late.spent = self.spent;
         late.count <= LATE_LIMIT
     }
 }

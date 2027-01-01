@@ -15,6 +15,7 @@ impl InputStamp {
             memberships,
             templates,
             template_starts,
+            passed_folders,
             files,
             absent,
             unretained,
@@ -30,6 +31,7 @@ impl InputStamp {
         let mut result = Self {
             vite_env: vite_env.clone(),
             template_starts: template_starts.clone(),
+            passed_folders: passed_folders.clone(),
             templates: templates
                 .iter()
                 .filter_map(|lookup| lookup.repeated(tree))

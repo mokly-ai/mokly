@@ -14,7 +14,7 @@ use mokly_css::watch_inputs::WatchInputs;
 use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::event::{Action, Kind};
 
-use super::{Names, starts};
+use super::{Names, limited, starts};
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_state;
@@ -199,38 +199,32 @@ fn a_program_that_makes_the_target_again_after_each_rebuild_stops_after_ten() {
     let project = project("nowhere");
     save(&project, "real/other.ts");
     link(&project, "kit/one.ts", "../real/theme.ts");
-    let written = project.at("kit/one.ts");
-    let way = BTreeMap::from([(written.clone(), written)]);
+    let way = BTreeMap::from([(project.at("kit/one.ts"), project.at("kit/one.ts"))]);
     let now = project.files.now();
-    let rebuild = |second: u64| {
-        let mut state = project.state.lock().unwrap();
-        state.started = now + Duration::from_secs(second);
-        drop(state);
-        let ways = ways(&way, &project.files);
-        project.state.lock().unwrap().plan.follow_templates(&ways);
-    };
     // The last build read the target, so its removal is the change of an input.
-    let make = || {
-        fs::write(project.at("real/theme.ts"), "").unwrap();
-        let action = project.action("real/theme.ts", Kind::Membership);
-        fs::remove_file(project.at("real/theme.ts")).unwrap();
-        action
+    let rebuilds = |template: bool, times: u64| {
+        let ways = limited(&way, |_| template, &project.files);
+        project.state.lock().unwrap().plan.follow_templates(&ways);
+        let rebuilds = (0..times).map(|run| {
+            project.state.lock().unwrap().started = now + Duration::from_secs(run);
+            fs::write(project.at("real/theme.ts"), "").unwrap();
+            let action = project.action("real/theme.ts", Kind::Membership);
+            fs::remove_file(project.at("real/theme.ts")).unwrap();
+            usize::from(action == Some(Action::Rebuild))
+        });
+        rebuilds.sum::<usize>()
     };
-    for run in 0..10 {
-        rebuild(run);
-        assert_eq!(make(), Some(Action::Rebuild), "{run}");
-    }
-    rebuild(10);
-    assert_eq!(make(), None);
+    assert_eq!(rebuilds(true, 15), 15, "a template import has no limit");
+    assert_eq!(rebuilds(false, 15), 10);
 }
 
 #[test]
-fn the_count_of_late_changes_starts_again_after_a_pause() {
-    let mut moves = Moves::default();
+fn the_count_of_late_changes_starts_again_after_a_pause_without_the_rebuilds() {
     let start = SystemTime::UNIX_EPOCH;
     let at = |second| start + Duration::from_secs(second);
     let way = Path::new("/repo/kit/one.ts");
     let other = Path::new("/repo/kit/two.ts");
+    let mut moves = Moves::default();
     assert!((0..10).all(|second| moves.again(way, at(second), at(second))));
     assert!(
         moves.again(way, at(9), at(9)),
@@ -240,4 +234,18 @@ fn the_count_of_late_changes_starts_again_after_a_pause() {
     assert!(moves.again(other, at(10), at(10)));
     assert!(!moves.again(way, at(10), at(40)));
     assert!(moves.again(way, at(10), at(41)));
+
+    // Each rebuild takes a minute, and the next change comes one second after it.
+    let mut moves = Moves::default();
+    let slow = (0..15).filter(|run| {
+        let counts = moves.again(way, at(61 * run), at(61 * run));
+        moves.begin(at(61 * run));
+        if run % 2 == 0 {
+            moves.end(at(61 * run + 60));
+        } else {
+            moves.finish(at(61 * run + 60));
+        }
+        counts
+    });
+    assert_eq!(slow.count(), 10);
 }
