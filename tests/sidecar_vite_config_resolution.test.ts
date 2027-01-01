@@ -55,6 +55,47 @@ export default async () => {
 );
 
 testViteVersions(
+  "Vite config modules import computed names beside their own require",
+  async (context, vite) => {
+    const fixture = await reviewFixture(context, "base", vite);
+    for (const name of ["config", "helper", "commonjs"])
+      await fixture.write(`data/${name}.mjs`, `export default "${name}";`);
+    await fixture.write("data/own.cjs", 'module.exports = "own require";');
+    await fixture.write(
+      "config/helper.mjs",
+      `import { createRequire } from 'node:module';
+function require(name) { return createRequire(import.meta.url)(name); }
+const _moklyContext = '../data/helper.mjs';
+const { default: value } = await import(import.meta.resolve(_moklyContext));
+export const helper = [require('../data/own.cjs'), value];`,
+    );
+    await fixture.write(
+      "config/helper.cjs",
+      `var require = process.getBuiltinModule('module').createRequire(__filename);
+const name = '../data/commonjs.mjs';
+exports.load = async () => [require('../data/own.cjs'), (await import(name)).default];`,
+    );
+    await fixture.write(
+      "vite.config.mjs",
+      `import { createRequire } from 'node:module';
+import { helper } from './config/helper.mjs';
+import { load } from './config/helper.cjs';
+const require = createRequire(import.meta.url);
+const name = './data/config.mjs';
+export default async () => ({ define: { __CONFIG__: JSON.stringify([
+  require('./data/own.cjs'), (await import(name)).default, ...helper, ...(await load()),
+].join('|')) } });`,
+    );
+    await fixture.write("src/review.mockup.ts", reviewPage("__CONFIG__"));
+    assert.equal(
+      (await fixture.render(await fixture.compile())).html,
+      "<html><head></head><body>own require|config|own require|helper|own require|commonjs</body></html>",
+    );
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
   "Vite base config modules resolve from their own files and use import conditions",
   async (context, vite) => {
     const fixture = await reviewFixture(context, "base", vite);
