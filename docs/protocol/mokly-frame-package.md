@@ -59,6 +59,16 @@ their own descendants. Ancestor visibility and opacity remain effective across
 a fixed-position or an absolute escape. This follows the
 [CSS containing-block model](https://www.w3.org/TR/css-position-3/#def-cb).
 
+Both built-in adapters also scroll to a target with one rule, the `nearest`
+rule of the
+[CSS scroll positions](https://www.w3.org/TR/cssom-view-1/#determine-the-scroll-into-view-position).
+Each container that holds the target scrolls by the shortest distance on each
+axis, as far as it can scroll. A target that fits is then inside the
+container. A target that is larger than the container shows from its nearer
+edge, and it stays when it already fills the container. On an axis where the
+target is larger than an inner scroll container, outer containers scroll to
+the part that the inner one shows, and not to the part that it hides.
+
 ## Release
 
 The package releases in lockstep with `@mokly/mokly`, `@mokly/viewer`,
