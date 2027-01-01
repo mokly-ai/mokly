@@ -247,6 +247,9 @@ mod serve_main_folders_tests;
 #[path = "_tests_/serve_main_loads_tests.rs"]
 mod serve_main_loads_tests;
 #[cfg(test)]
+#[path = "_tests_/serve_main_removed_tests.rs"]
+mod serve_main_removed_tests;
+#[cfg(test)]
 #[path = "_tests_/serve_main_unnamed_tests.rs"]
 mod serve_main_unnamed_tests;
 #[cfg(test)]

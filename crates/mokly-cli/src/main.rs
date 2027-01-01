@@ -95,6 +95,7 @@ mod serve_main_content;
 mod serve_main_entries;
 mod serve_main_limits;
 mod serve_main_loads;
+mod serve_main_record;
 mod serve_main_records;
 mod serve_main_unnamed;
 mod serve_pool;

@@ -37,6 +37,10 @@ The next load can make the folder behind the link again too, and then the new
 folder is no edit. The rules for files hold for the target of the link in place
 of the content of a file.
 
+Serve remembers what a load left at each path that it changed. It forgets a path
+that a load removed when the loads of ten rebuilds in a row neither read nor
+changed it. A later event of that path is an edit.
+
 Decision: the names in a folder and the paths below it tell a write of the load
 from an edit. Rejected: a folder event starts nothing while each known file
 below the folder is unchanged, because Serve then misses a new file and a moved

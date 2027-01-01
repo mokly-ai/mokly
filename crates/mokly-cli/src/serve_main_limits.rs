@@ -89,6 +89,11 @@ impl FolderCounts {
             .retain(|folder, _| !path.starts_with(folder) && !folder.starts_with(path));
     }
 
+    /// The record of `folder`, which a load made and removed, ends.
+    pub(super) fn forget(&mut self, folder: &Path) {
+        self.made.remove(folder);
+    }
+
     pub(super) fn all(&mut self) -> impl Iterator<Item = (&PathBuf, &mut Count)> {
         self.made.iter_mut().chain(self.names.iter_mut())
     }

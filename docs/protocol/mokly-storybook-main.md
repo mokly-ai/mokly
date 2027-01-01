@@ -202,9 +202,12 @@ of the load. Such a write follows these rules:
   other result.
 - Otherwise it starts the next rebuild. So a file that settles after some loads
   gives its settled result.
-- It starts no rebuild when the loads of ten rebuilds in a row changed the
-  content of the file, and no edit came between them. Serve then shows the
-  result of the last load. Each later load reads the file again.
+- It starts no rebuild when the loads changed the content of the file in ten
+  rebuilds of one chain. In a chain, a write of a load starts each next rebuild,
+  and no edit comes between them. A rebuild that leaves the file alone does not
+  set its count back. So two files that change in turn end the chain after 19
+  rebuilds. Serve then shows the result of the last load. Each later load reads
+  the file again.
 
 An edit of an input of `main.*`, of a folder above one, or of a file that can
 select another `main.*`, starts all these counts again. Another edit, such as

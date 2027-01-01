@@ -11,6 +11,7 @@ use mokly_watch::plan::Plan;
 use crate::serve_main_content::{Content, left_by};
 use crate::serve_main_entries::Entries;
 use crate::serve_main_limits::{Count, FolderCounts};
+use crate::serve_main_record::Record;
 use crate::serve_watch_files::Observers;
 
 /// The paths that the loads changed, as the last load left them.
@@ -21,29 +22,10 @@ pub(super) struct Records {
     entries: Entries,
 }
 
-/// One path as the last load left it.
-#[derive(Default)]
-pub(super) struct Record {
-    content: Content,
-    /// A load of the last preparation read or found another content than it left.
-    changed: bool,
-    /// A load of the last preparation made the path, or removed it.
-    moved: bool,
-    /// A load of the present rebuild changed the path, or tried to.
-    touched: bool,
-    count: Count,
-}
-
-impl Record {
-    /// The present rebuild removed the path. Later, a person can make and remove it again.
-    fn removed(&self) -> bool {
-        self.touched && !self.content.present()
-    }
-}
-
 impl Records {
     /// A preparation begins, which is the first one of its rebuild when `first` is true. An edit
-    /// that no watch reported ends the record of its path too.
+    /// that no watch reported ends the record of its path too. Each rebuild looks at each record, so
+    /// the record of a path that is gone ends after the limit, like a path that Serve names.
     pub(super) fn begin(&mut self, first: bool, files: &dyn Observers) {
         let edited = |path: &&PathBuf| !self.holds(path, files);
         let edited: Vec<_> = self.paths.keys().filter(edited).cloned().collect();
@@ -51,12 +33,14 @@ impl Records {
             self.paths.remove(&path);
             self.folders.edited(&path);
         }
-        for record in self.paths.values_mut() {
-            record.changed = false;
-            record.moved = false;
-            record.touched &= !first;
-            record.count.begin(first);
-        }
+        self.paths.retain(|path, record| {
+            record.begin(first);
+            let ended = record.ended();
+            if ended {
+                self.folders.forget(path);
+            }
+            !ended
+        });
         self.folders.begin(first);
         self.entries.begin(first);
     }
@@ -71,6 +55,8 @@ impl Records {
         if self.paths.get(path).is_some_and(edited) {
             self.paths.remove(path);
             self.restart_below(root);
+        } else if let Some(record) = self.paths.get_mut(path) {
+            record.idle = 0;
         }
     }
 
@@ -129,6 +115,7 @@ impl Records {
         let mut record = last.unwrap_or_default();
         record.content = content;
         record.touched = true;
+        record.idle = 0;
         let mut read = load.inputs.get(name).into_iter().flatten();
         let read = read.any(|digest| record.content.digest() != digest.as_ref());
         let changed = !temporary && (!same || edited || read);
