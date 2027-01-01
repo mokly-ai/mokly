@@ -71,13 +71,7 @@ fn only_a_missing_file_behind_a_link_to_a_place_without_a_name_starts_a_way() {
         "kit/linked.ts",
         "../outside.ts",
     ];
-    let expected = [
-        "kit/chain.ts",
-        "kit/circle.ts",
-        "kit/folder/deep/theme.ts",
-        "kit/folder/theme.ts",
-        "kit/link.ts",
-    ];
+    let expected = ["kit/chain.ts", "kit/circle.ts", "kit/folder", "kit/link.ts"];
     assert_eq!(started(&project, &named, &[]), expected);
     // The mapping names the real path of this file too, so it has a watch already.
     assert_eq!(started(&project, &["kit/there/part.ts"], &[]), [""; 0]);

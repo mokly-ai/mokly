@@ -18,8 +18,8 @@ use crate::serve_watch_ways;
 #[derive(Clone)]
 enum Folder {
     Real(PathBuf),
-    /// A link on the way to the folder leads nowhere.
-    Dangling,
+    /// The link on the way to the folder that leads nowhere.
+    Dangling(PathBuf),
     Missing,
 }
 
@@ -99,7 +99,8 @@ fn limited(
 }
 
 /// The path of each name without a file in the build that a link leads to a place without a name, as
-/// the start of a way. As for a folder that is gone, its real path in the build is the written one.
+/// the start of a way. Thousands of names can lie below one link, and it is the start for all of them.
+/// As for a folder that is gone, the real path in the build is the written one.
 fn starts(names: &Names<'_>, files: &dyn Observers) -> BTreeMap<PathBuf, PathBuf> {
     let mut folders = HashMap::new();
     let mut starts = BTreeMap::new();
@@ -108,37 +109,36 @@ fn starts(names: &Names<'_>, files: &dyn Observers) -> BTreeMap<PathBuf, PathBuf
         let outside = path.components().any(|part| part == Component::ParentDir);
         if !outside
             && path.starts_with(names.repository)
-            && dangling(names, name, &path, files, &mut folders)
+            && let Some(start) = start(names, name, path, files, &mut folders)
         {
-            starts.insert(path.clone(), path);
+            starts.insert(start.clone(), start);
         }
     }
     starts
 }
 
-fn dangling(
+fn start(
     names: &Names<'_>,
     name: &str,
-    path: &Path,
+    path: PathBuf,
     files: &dyn Observers,
     folders: &mut HashMap<PathBuf, Folder>,
-) -> bool {
-    let Some(parent) = path.parent() else {
-        return false;
-    };
+) -> Option<PathBuf> {
+    let parent = path.parent()?;
     let real = match folder(parent, files, folders) {
         Folder::Real(real) => real,
-        Folder::Dangling => return true,
-        Folder::Missing => return false,
+        Folder::Dangling(link) => return Some(link),
+        Folder::Missing => return None,
     };
-    let link = files.link(path).is_some();
+    let link = files.link(&path).is_some();
     if !link && real == parent {
-        return false;
+        return None;
     }
-    match files.identity(path).ok().flatten() {
-        Some(target) => !names.holds(&target) && (names.absent)(name, path),
+    let starts = match files.identity(&path).ok().flatten() {
+        Some(target) => !names.holds(&target) && (names.absent)(name, &path),
         None => link,
-    }
+    };
+    starts.then_some(path)
 }
 
 impl Names<'_> {
@@ -156,10 +156,10 @@ fn folder(path: &Path, files: &dyn Observers, known: &mut HashMap<PathBuf, Folde
     let found = if let Some(real) = files.identity(path).ok().flatten() {
         Folder::Real(real)
     } else if files.link(path).is_some() {
-        Folder::Dangling
+        Folder::Dangling(path.to_owned())
     } else {
         match path.parent().map(|parent| folder(parent, files, known)) {
-            Some(Folder::Dangling) => Folder::Dangling,
+            Some(Folder::Dangling(link)) => Folder::Dangling(link),
             _ => Folder::Missing,
         }
     };
