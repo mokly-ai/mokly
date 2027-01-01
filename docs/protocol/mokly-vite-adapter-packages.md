@@ -117,9 +117,8 @@ input. Vite cannot load a package from there.
 
 A plugin or a config of the project can write a state file in each request.
 Serve treats such a write like a [write of a load of
-`main.*`](./mokly-storybook-main.md#files-that-a-load-changes): it starts the
-next rebuild, and it starts none after ten rebuilds in a row that each changed
-the file. An install changes a state file only a few times, so it does not reach
+`main.*`](./mokly-storybook-main.md#files-that-a-load-changes), with the same
+limit. An install changes a state file only a few times, so it does not reach
 this limit.
 
 ## Related Docs

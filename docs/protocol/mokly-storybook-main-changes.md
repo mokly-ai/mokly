@@ -43,6 +43,16 @@ below the folder is unchanged, because Serve then misses a new file and a moved
 folder. Rejected: a link is the same while its target is, because Serve then
 misses a new folder behind it.
 
+## Removed Paths
+
+Serve remembers what a load left at each path that it changed. It forgets a path
+that a load removed when the loads of ten rebuilds in a row neither read nor
+changed it and its [count](./mokly-storybook-main.md#files-that-a-load-changes)
+is zero. So a path at the limit stays there when it comes back. A later event of
+a forgotten path follows the rules for a path that no load changed. Rejected:
+Serve forgets the path at once, because the events of the removal come after the
+load.
+
 ## Processes And Threads
 
 Mokly sees no call of a process or another thread that the load starts. In
