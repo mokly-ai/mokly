@@ -117,6 +117,22 @@ test("a late file of an expected write that no plugin makes stays an input", asy
   await shutdown();
 });
 
+test("a late file that only a stylesheet of a bundle loads is no input after an expected write", async (context) => {
+  const { bundle, digest, write, shutdown } = await lateModules(context, {
+    "postcss.config.cjs": `module.exports = { plugins: [{ postcssPlugin: "late",
+      Declaration(node) { node.value = ${late.replace("load", "require")}; } }] };`,
+    "src/review.css": ".review { --color: teal }",
+    [entry]: reviewPage("css", 'import css from "./review.css?inline";'),
+  });
+  const { metadataInputs } = (await bundle(unexpected)).compiled;
+  for (const input of lateFiles)
+    assert.equal(metadataInputs[input], await digest(input));
+  await write("src/review.css", ".review { --color: red }");
+  const { compiled } = await bundle({ files: lateFiles });
+  for (const input of lateFiles) assert.ok(!(input in compiled.metadataInputs));
+  await shutdown();
+});
+
 test("a late file that a module plugin keeps in a variable stays an input of later bundles", async (context) => {
   const { bundle, digest, write, shutdown } = await lateModules(context, {
     "vite.config.mjs": config(transform(`(kept ??= ${late})`), "let kept;"),

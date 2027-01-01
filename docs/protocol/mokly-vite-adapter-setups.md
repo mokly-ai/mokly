@@ -125,8 +125,8 @@ does not load the setup again for a stylesheet that did not use the file. A docu
 to such a file, because it is no protected source.
 
 A file that a plugin or the config writes during the request, before a plugin loads it, is an output
-and no input. When a plugin writes the file after its use, `build` keeps the state that Node loaded
-first as the input, and the write does not fail the build.
+and no input. For a stylesheet, so is each [expected write](./mokly-watch-runtime.md#changes-during-a-vite-request).
+When a plugin writes the file after its use, the input of a `build` is the state that Node loaded.
 
 A plugin can load the module that it transforms again with a new query, as in `import(id + "?t=1")`.
 An edit of that module then keeps the process, because the new query loads the new bytes. A file that

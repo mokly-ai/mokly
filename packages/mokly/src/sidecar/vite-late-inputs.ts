@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
+import { viteStylesheetRequest } from "./vite-css-paths.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import {
   changeTime,
@@ -28,8 +29,8 @@ interface SideRequest {
   /** Whether each late file is an input, as its first use in this request decided. */
   inputs: Map<string, boolean>;
   /**
-   * What the plugins loaded in each bundle of this process, because a plugin can keep it in a
-   * variable. Nothing for a request of a stylesheet, which has its own late files.
+   * What the plugins loaded for the modules of each bundle of this process, because a plugin can
+   * keep it in a variable. Nothing for a request of a stylesheet, which has its own late files.
    */
   bundled: Map<string, Digest> | undefined;
   /** The inputs that the process loaded before the request and that changed since then. */
@@ -63,7 +64,7 @@ export async function recordLateLoads<T>(
   try {
     return await recordUses(uses, run);
   } finally {
-    if (uses.size) keepUses(uses, started, paths(), viteFile(id));
+    if (uses.size) keepUses(uses, started, paths(), id);
   }
 }
 
@@ -71,8 +72,10 @@ function keepUses(
   uses: Uses,
   started: number,
   paths: ModulePaths,
-  source: string | undefined,
+  id: string,
 ): void {
+  const source = viteFile(id);
+  const stylesheet = viteStylesheetRequest(id);
   const request = requests.get(paths.sourceRoot);
   const start = Math.min(started, request?.started ?? started);
   for (const [used, time] of uses)
@@ -102,7 +105,7 @@ function keepUses(
         )
           request.stale.add(file);
         paths.lookups.load(file, digest);
-        if (request?.bundled && !request.bundled.get(file))
+        if (!stylesheet && request?.bundled && !request.bundled.get(file))
           request.bundled.set(file, digest);
       }
     }
@@ -180,8 +183,11 @@ export function lateInputs({
   lookups,
 }: ModulePaths): ReadonlyMap<string, Digest> {
   const { writes, bundled, stale = [] } = requests.get(sourceRoot) ?? {};
-  if ([...stale].some((file) => !writes?.rewrote(file)))
-    throw new FreshViteWorker();
+  // A plugin writes an output in each request, so the next request would start a rebuild. The
+  // request of another stylesheet can write a file of a stylesheet.
+  const output = (file: string) =>
+    !!(bundled?.has(file) ? writes?.rewrote(file) : writes?.expects(file));
+  if ([...stale].some((file) => !output(file))) throw new FreshViteWorker();
   const loads = bundled
     ? new Map([...bundled, ...lookups.loads])
     : lookups.loads;
@@ -189,8 +195,7 @@ export function lateInputs({
   if (!writes) return loads;
   const inputs = new Map<string, Digest>();
   for (const [file, digest] of loads) {
-    // A plugin writes it in each request, so the next request would start a rebuild.
-    if (writes.rewrote(file)) continue;
+    if (output(file)) continue;
     if (!kept.has(file)) kept.set(file, digest);
     inputs.set(file, kept.get(file)!);
   }
