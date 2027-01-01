@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -71,7 +72,27 @@ test("a file that a Vite setup finds with `require.resolve`, and each name befor
   await site.end();
 });
 
-test("a file that a Vite setup writes, or removes again, is no input where Node runs no hook", async (context) => {
+test("a setup that installs a resolver has the names that Node did not find as inputs", async (context) => {
+  const site = await setup(
+    context,
+    `const Module = createRequire(import.meta.url)("node:module");
+const native = Module._resolveFilename;
+Module._resolveFilename = function (...args) { return native.apply(this, args); };
+let value = "none";
+try { value = fs.readFileSync(resolve("./data.json"), "utf8"); } catch {}
+Module._resolveFilename = native;`,
+  );
+  const first = await site.bundle();
+  assert.equal(await site.body(first), "none");
+  assert.equal(first.compiled.metadataInputs["data.json"], null);
+  await site.write("data.json", "1");
+  await assert.rejects(site.bundle(), { code: "fresh-worker-required" });
+  await site.replaceWorker();
+  assert.equal(await site.body(await site.bundle()), "1");
+  await site.end();
+});
+
+test("a Vite setup can write, or remove again, a file that it finds, where Node runs no hook", async (context) => {
   const site = await setup(
     context,
     `const value = "kept";
@@ -90,17 +111,29 @@ fs.writeFileSync(file("stamped.json"), String(process.hrtime.bigint()));`,
     await assert.rejects(site.bundle(), /changed during|fresh worker/);
     return;
   }
-  const first = await site.bundle();
-  assert.equal(await site.body(first), "kept");
-  const names = Object.keys(first.compiled.metadataInputs);
-  assert.deepEqual(
-    names.filter((name) =>
-      /^(?:written|removed|tried|stamped)\.json$/.test(name),
-    ),
-    [],
-  );
+  const digests: (string | undefined)[] = [];
+  const load = async (files: string[] = []) => {
+    const result = await site.bundle({ files });
+    const { metadataInputs, vite } = result.compiled;
+    assert.ok(!("removed.json" in metadataInputs));
+    assert.deepEqual(Object.keys(vite?.changedLayouts ?? {}), ["stamped.json"]);
+    digests.push(vite?.setupDigest);
+    return site.body(result);
+  };
+  assert.equal(await load(), "kept");
+  // The core expects no write yet. It can be a save of the author during the load.
+  await assert.rejects(site.bundle(), { code: "fresh-worker-required" });
+  await site.replaceWorker();
+  assert.equal(await load(["stamped.json"]), "kept");
   await site.write("src/review.mockup.ts", reviewPage('VALUE + " page"'));
   assert.equal(await site.body(await site.bundle()), "kept page");
+  // A later save counts, also for a file that somebody wrote during the load.
+  await site.write("written.json", '"author"');
+  await assert.rejects(site.bundle(), { code: "fresh-worker-required" });
+  await site.replaceWorker();
+  assert.equal(await load(["stamped.json"]), "kept page");
+  // Each load after the first one starts with the same names, and writes other texts.
+  assert.equal(digests[1], digests[2]);
   await site.end();
 });
 
@@ -225,5 +258,39 @@ module.exports = JSON.parse(fs.readFileSync(require.resolve("./data.json"), "utf
   const files = Object.assign({}, ...Object.values(repositoryLoads));
   assert.equal(files[data], sha256('"base"'));
   assert.ok(!("packages/color/removed.json" in files));
+  await fixture.sidecar.call("shutdown");
+});
+
+test("a render can find a FIFO, and a file that it then removes, with `require.resolve`", async (context) => {
+  const fixture = await reviewFixture(context);
+  if (process.platform !== "win32")
+    execFileSync("mkfifo", [path.join(fixture.root, "pipe")]);
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage(
+      "text()",
+      `import fs from "node:fs";
+import { createRequire } from "node:module";
+const { resolve } = createRequire(import.meta.url);
+const text = () => {
+  if (process.platform !== "win32") resolve("../pipe");
+  const file = new URL("../removed.json", import.meta.url);
+  fs.writeFileSync(file, "{}");
+  resolve("../removed.json");
+  fs.rmSync(file);
+  return fs.readFileSync(resolve("../data.json"), "utf8");
+};`,
+    ),
+  );
+  await fixture.write("data.json", "1");
+  const { html, repositoryLoads } = await fixture.render(
+    await fixture.compile(),
+  );
+  assert.match(html, /<body>1<\/body>/);
+  // The manifest decides the format of a file that Node loads.
+  assert.deepEqual(Object.keys(repositoryLoads ?? {}).sort(), [
+    "data.json",
+    "package.json",
+  ]);
   await fixture.sidecar.call("shutdown");
 });

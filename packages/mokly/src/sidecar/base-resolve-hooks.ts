@@ -156,7 +156,7 @@ function activeBases(): ActiveBase[] {
 /**
  * The file that an importer gets in the working tree. Node answers each call that it can
  * answer, and `native` gives its exact answer. `fallback` tells whether the hooks can look for
- * a package that Node does not find.
+ * a package that Node does not find. Otherwise, they only record the names that Node tried.
  */
 function workingFile(
   active: readonly ActiveHook[],
@@ -171,12 +171,21 @@ function workingFile(
     if (typeof found === "string") recordFile(active, conditions, call, found);
     return found;
   } catch (error) {
-    if (!fallback || searched(call) || !viteMissingImport(error)) throw error;
-    try {
-      return runHooks(active, conditions, call);
-    } catch {
+    if (searched(call) || !viteMissingImport(error)) throw error;
+    const find = () => {
       throw error;
+    };
+    try {
+      const found = runHooks(
+        active,
+        conditions,
+        fallback ? call : { ...call, find },
+      );
+      if (fallback) return found;
+    } catch {
+      // The error of Node names the request.
     }
+    throw error;
   } finally {
     running = false;
   }

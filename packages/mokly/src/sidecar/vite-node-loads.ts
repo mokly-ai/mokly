@@ -23,7 +23,7 @@ const fileless = new Set<string>();
  * that selects it, or nothing for a file of an installed package.
  */
 const sources = new Map<string, { real: string; digest: string }[]>();
-/** The addresses whose bytes Node loaded. A lookup alone gives a file without a load. */
+/** The addresses and files whose bytes Node loaded. A lookup alone gives a file without a load. */
 const loaded = new Set<string>();
 /**
  * The files that Node selected for a repository file that it did not load itself: a source
@@ -93,7 +93,7 @@ export function recordNodeLoad(url: string): void {
       equal ? known : now.map(({ real }) => ({ real, digest: "" })),
     );
   if (!equal) changes += 1;
-  loaded.add(url);
+  loaded.add(url).add(file);
 }
 
 function installed(file: string): boolean {
@@ -105,7 +105,7 @@ function recordSource(file: string): void {
   sources.set(file, []);
   try {
     const real = fs.realpathSync.native(file);
-    if (installed(real)) return;
+    if (installed(real) || !fs.statSync(real).isFile()) return;
     repositoryFile = true;
     const files = [real, ...manifest(path.dirname(real))];
     sources.set(
@@ -165,8 +165,14 @@ export function loadedFiles(
     .flatMap(([, files]) => [...files]);
   for (const file of reached([...starts, ...callerless]))
     for (const { real, digest } of sources.get(file) ?? [])
-      if (paths.repositoryOwned(real)) loads[paths.name(real)] = digest;
+      if (paths.repositoryOwned(real) && (loaded.has(file) || present(real)))
+        loads[paths.name(real)] = digest;
   return loads;
+}
+
+/** Whether a file is there now. A module can remove a file that it only resolved. */
+function present(file: string): boolean {
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
 /** The file of each installed module of a graph, by its graph name. */
@@ -208,10 +214,7 @@ export function repositoryLoads(
     const files = [...reached([entry])]
       .filter(
         (file) =>
-          paths.repositoryOwned(file) &&
-          !fileless.has(file) &&
-          // A module can remove a file that it only resolved.
-          fs.existsSync(file),
+          paths.repositoryOwned(file) && !fileless.has(file) && present(file),
       )
       .sort();
     if (files.length)

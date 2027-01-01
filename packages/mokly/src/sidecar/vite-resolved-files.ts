@@ -11,7 +11,7 @@ type Digest = string | null;
  * request.
  */
 export class ResolvedFiles {
-  /** The state of each file while the setup loaded. */
+  /** The state of each file that kept it while the setup loaded. */
   private readonly loaded = new Map<string, Digest>();
   /** The state whose change loads the setup again. */
   private readonly kept = new Map<string, Digest>();
@@ -24,8 +24,12 @@ export class ResolvedFiles {
 
   constructor(private readonly paths: ModulePaths) {}
 
-  add(file: string, digest: Digest): void {
-    this.loaded.set(file, digest);
+  /**
+   * Add the state that the setup found. Nobody can tell a save of the author from a write of
+   * the setup, so a file that somebody `wrote` during the load is an input too.
+   */
+  add(file: string, digest: Digest, wrote: boolean): void {
+    if (!wrote) this.loaded.set(file, digest);
     this.kept.set(file, digest);
   }
 
@@ -38,9 +42,17 @@ export class ResolvedFiles {
     return this.watched ? this.named(this.kept) : [];
   }
 
-  /** Each file with the state that the setup used. */
+  /**
+   * The files that decide the digest of the setup. A setup can write another text in each
+   * load, which must not move the key of each page.
+   */
   get reads(): SetupInput[] {
     return this.named(this.loaded);
+  }
+
+  /** Each file of a failed setup, with the state now of a file that somebody wrote. */
+  get failed(): [string, Digest | undefined][] {
+    return [...this.kept.keys()].map((file) => [file, this.loaded.get(file)]);
   }
 
   /** The files that changed since the setup loaded, or since the last `settle`. */
