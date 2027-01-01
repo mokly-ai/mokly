@@ -31,7 +31,8 @@ pub struct Stylesheet {
     pub import_links: Vec<String>,
     /// Vite setup files and resolution candidates, separate from the closure.
     pub metadata: BTreeMap<String, Option<String>>,
-    /// Metadata files that only a plugin loaded through the runtime.
+    /// Files that a plugin loaded through the runtime, and that no lookup of Mokly read. A
+    /// plugin can report such a file too, and then `dependencies` also holds it.
     pub loaded: BTreeSet<String>,
 }
 
