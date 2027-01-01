@@ -28,6 +28,11 @@ text, which Vite looks up with `require.resolve`.
   A source that the project loads with the `require` of `tsx` does not fail,
   because `tsx` compiles it.
 - A package that no installation has keeps the error of Node.
+- A `require.resolve` with `paths` searches the folders of the caller in their
+  order, as [on the head](./mokly-vite-adapter-setups.md#folders-that-a-setup-searches).
+  For a folder of the base sources, the matching folder of the selected
+  installation counts too. It comes after the base sources themselves, and before
+  the next folder of the caller.
 - The base never loads the file of the working tree in place of a missing one.
 - Before Node 24.15, a `require.resolve` of an installed package still gives the
   path of the working tree when the base has no file at that path. Later releases

@@ -135,6 +135,14 @@ setup, because an edit would then load the setup again for every stylesheet.
 Rejected: a protected source like a file that a plugin reports, because a document
 can then no longer link to a file that only a plugin loads.
 
+## Folders That A Setup Searches
+
+A config, a module that it loads, and a plugin can call `require.resolve` with
+`paths`. The call then gives the answer of Node for these folders, as in
+`vite build`. So a folder without the package gives the error of Node, also when
+the folder of the caller has the package. Each supported Node release gives the
+same answer. A call without `paths` starts at the folder of the caller.
+
 ## File URLs
 
 Vite gives some imports the development URL of a file. Examples are

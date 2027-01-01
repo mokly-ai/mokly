@@ -1,19 +1,21 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { pathToFileURL } from "node:url";
 
-import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
+import { answerResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, repositoryOwned } from "./path-scope.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
+import { resolvePaths } from "./resolve-paths.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import {
   linkedFile,
   nativeRequire,
   nodeFile,
   resolveNodeFile,
+  sideModule,
 } from "./vite-node-files.js";
 import {
   mappedPaths,
@@ -105,10 +107,14 @@ export function withViteNodePeers<T>(
         if (!installed || !react) {
           if (!paths || !(installed || paths.repositoryOwned(parent)))
             return native();
-          const result = resolveNodeFile(paths, specifier, context, {
-            next: nextResolve,
-            native: (run) => active.exit(run),
-          });
+          const result =
+            resolvePaths(specifier, context, nextResolve, (found) =>
+              sideModule(paths, specifier, context, found),
+            ) ??
+            resolveNodeFile(paths, specifier, context, {
+              next: nextResolve,
+              native: (run) => active.exit(run),
+            });
           recordNodeImport(context, result.url);
           return result;
         }
@@ -136,7 +142,7 @@ export function withViteNodePeers<T>(
     });
     installed = true;
   }
-  if (mappedPaths(generation)) answerBaseResolve();
+  if (mappedPaths(generation)) answerResolve(true);
   return active.run(generation, run);
 }
 

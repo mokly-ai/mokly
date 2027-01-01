@@ -104,7 +104,7 @@ export function selectPackage(
   }
 }
 
-function withoutQuery(result: ResolveFnOutput): ResolveFnOutput {
+export function withoutQuery(result: ResolveFnOutput): ResolveFnOutput {
   const file = nodeFile(result.url);
   return file ? { ...result, url: pathToFileURL(file).href } : result;
 }

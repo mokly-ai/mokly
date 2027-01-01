@@ -1,52 +1,13 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import type { TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
 
 import type { Definitions } from "../packages/mokly/src/generated/sidecar/Definitions.js";
 
-import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
+import { baseFixture } from "./fixtures/vite_base_packages.js";
+import { reviewPage } from "./fixtures/vite_review.js";
 import { link, nativeRoot, write } from "./helpers/native_resolution.js";
-
-/** A base whose installation and `color` workspace package are in the working tree. */
-async function baseFixture(context: TestContext, env = process.env) {
-  const fixture = await reviewFixture(context, "base", "vite", env);
-  const [head] = fixture.params.repositoryRoots;
-  assert.ok(head);
-  fixture.params.moduleResolution.packageRoots.unshift(head);
-  const modules = path.join(head, "node_modules");
-  await fs.unlink(modules);
-  for (const name of ["vite", "react", "react-dom"])
-    await link(path.resolve("node_modules", name), path.join(modules, name));
-  await link(path.join(head, "packages/color"), path.join(modules, "color"));
-  for (const [root, color] of [
-    [head, "blue"],
-    [fixture.root, "red"],
-  ] as const) {
-    const folder = path.join(root, "packages/color");
-    await write(path.join(folder, "package.json"), '{ "name": "color" }');
-    await write(path.join(folder, "index.js"), plugin("--color", color));
-  }
-  await write(path.join(modules, "size/index.js"), plugin("--size", "2"));
-  await fixture.write("src/review.css", "body { --color: x; --size: x; }");
-  await fixture.write(
-    "src/review.mockup.ts",
-    reviewPage("css", 'import css from "./review.css?inline";'),
-  );
-  return { ...fixture, head, modules };
-}
-
-function plugin(property: string, value: string): string {
-  return `module.exports = () => ({
-  postcssPlugin: ${JSON.stringify(property)},
-  Declaration(node) {
-    if (node.prop === ${JSON.stringify(property)}) node.value = ${JSON.stringify(value)};
-  },
-});
-module.exports.postcss = true;`;
-}
 
 test("a Vite base loads the PostCSS plugins that a config names as text", async (context) => {
   const fixture = await baseFixture(context);
