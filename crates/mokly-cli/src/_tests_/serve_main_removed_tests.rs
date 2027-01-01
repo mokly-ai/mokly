@@ -1,4 +1,4 @@
-//! The record of a path that `main.*` removed ends after ten rebuilds that left the path alone.
+//! When the record of a path that `main.*` removed ends.
 
 use std::collections::BTreeSet;
 use std::path::Path;

@@ -25,7 +25,7 @@ pub(super) struct Records {
 impl Records {
     /// A preparation begins, which is the first one of its rebuild when `first` is true. An edit
     /// that no watch reported ends the record of its path too. Each rebuild looks at each record, so
-    /// the record of a path that is gone ends after the limit, like a path that Serve names.
+    /// `Record::ended` selects the records of removed paths that end.
     pub(super) fn begin(&mut self, first: bool, files: &dyn Observers) {
         let edited = |path: &&PathBuf| !self.holds(path, files);
         let edited: Vec<_> = self.paths.keys().filter(edited).cloned().collect();
