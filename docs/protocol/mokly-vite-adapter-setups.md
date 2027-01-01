@@ -145,7 +145,7 @@ see that read. So each repository file that the call finds while the setup loads
 an input of the setup, and also each name that the call tried before it. An edit of
 the file, or a new file at such a name, loads the setup again.
 
-Before Node 24.15, a setup can also write such a file:
+A setup can also write such a file:
 
 - A file that is gone when the setup has loaded is no input.
 - A write after the call fails no request, and neither does a new file at a name that
@@ -157,8 +157,8 @@ Before Node 24.15, a setup can also write such a file:
 - A file that changes while the setup loads moves no render input key, because a
   setup can write another text in each load.
 
-From Node 24.15 on, each of these files must keep its state after the call finds
-it. Otherwise, the setup fails as changed during the compile.
+A file that a config also loads with `require` or `import` must keep its state after
+that load. Otherwise, the setup fails as changed during the compile.
 
 A package that only a package root has is found too, such as a PostCSS plugin that
 a config names as text. Before Node 24.15, a resolver that the project installs

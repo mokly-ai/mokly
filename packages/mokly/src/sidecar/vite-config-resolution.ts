@@ -8,6 +8,7 @@ import type {
 import { fileURLToPath } from "node:url";
 
 import { answerResolve, registerSideHooks } from "./base-resolve-hooks.js";
+import { requireResolves } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
@@ -21,6 +22,7 @@ import {
   moduleUrl,
   nameQuery,
   nativeRequire,
+  required,
   resolveNodeFile,
   sideModule,
 } from "./vite-node-files.js";
@@ -44,7 +46,7 @@ interface Scope {
   postcss?: SetupLoad;
   /** The files that `tsx` loads for a config itself. */
   compiled?: SetupLoad;
-  /** What `require.resolve` finds, where Node runs no hook for it. */
+  /** What `require.resolve` finds. */
   resolved?: SetupLoad;
 }
 
@@ -131,9 +133,13 @@ function registerSetupHooks(): void {
     resolve(specifier, context, nextResolve, resolving = false) {
       const scope = active.getStore();
       const setup = scope?.record;
+      // Only a newer release of Node runs this hook for the call itself.
+      const finds =
+        resolving ||
+        (!!setup && required(context.conditions) && requireResolves());
       const load =
         setup &&
-        (resolving
+        (finds
           ? scope.resolved
           : [scope.postcss, scope.compiled].find((load) =>
               load?.imports(specifier, context.parentURL),
@@ -158,7 +164,7 @@ function registerSetupHooks(): void {
             result.url,
             scope.storybook,
           );
-        if (setup && !resolving) load?.add(result.url, setup);
+        if (setup && !finds) load?.add(result.url, setup);
         return result;
       } finally {
         if (!resolving) recordSelection(specifier, context, selected);

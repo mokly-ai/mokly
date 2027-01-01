@@ -12,10 +12,6 @@ import { baseFixture } from "./fixtures/vite_base_packages.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { write } from "./helpers/native_resolution.js";
 
-const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
-/** Whether Node itself runs the hooks for `require.resolve`. Then each found file is strict. */
-const nodeRunsHooks = major > 24 || (major === 24 && minor >= 15);
-
 const sha256 = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
@@ -91,7 +87,7 @@ Module._resolveFilename = native;`,
   await site.end();
 });
 
-test("a Vite setup can write, or remove again, a file that it finds, where Node runs no hook", async (context) => {
+test("a Vite setup can write, or remove again, a file that it finds", async (context) => {
   const site = await setup(
     context,
     `const value = "kept";
@@ -106,10 +102,6 @@ resolve("./stamped.json");
 fs.writeFileSync(file("stamped.json"), String(process.hrtime.bigint()));`,
   );
   await site.write("stamped.json", "0");
-  if (nodeRunsHooks) {
-    await assert.rejects(site.bundle(), /changed during|fresh worker/);
-    return;
-  }
   const digests: (string | undefined)[] = [];
   const load = async (changed: string[], files: string[] = []) => {
     const result = await site.bundle({ files });
@@ -145,7 +137,19 @@ fs.writeFileSync(file("stamped.json"), String(process.hrtime.bigint()));`,
   await site.end();
 });
 
-test("a plugin can write a file that its Vite setup found, where Node runs no hook", async (context) => {
+test("a Vite setup cannot write a file that it loaded, also one that it found first", async (context) => {
+  const site = await setup(
+    context,
+    `const require = createRequire(import.meta.url);
+const value = require(resolve("./made.json"));
+fs.writeFileSync(file("made.json"), '"written"');`,
+  );
+  await site.write("made.json", '"before"');
+  await assert.rejects(site.bundle(), /changed during .*made\.json/);
+  await site.end();
+});
+
+test("a plugin can write a file that its Vite setup found", async (context) => {
   const made = "made.json";
   const site = await setup(
     context,
@@ -156,10 +160,6 @@ let count = 0;`,
     } }`,
   );
   await site.write(made, "0");
-  if (nodeRunsHooks) {
-    await assert.rejects(site.bundle(), /changed during .*made\.json/);
-    return;
-  }
   const edit = (text: string) =>
     site.write("src/review.mockup.ts", reviewPage(JSON.stringify(text)));
   const writes = { files: [made] };

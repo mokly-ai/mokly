@@ -5,10 +5,9 @@ import type { SetupInput } from "./vite-setup-input.js";
 type Digest = string | null;
 
 /**
- * The files that a setup found with `require.resolve`, and the candidates before them, in a
- * release where Node runs no hook for that call. The setup can read such a file unseen, so an
- * edit loads the setup again. It can also write the file itself, so a change never fails a
- * request.
+ * The files that a setup found with `require.resolve`, and the candidates before them. The
+ * setup can read such a file unseen, so an edit loads the setup again. It can also write the
+ * file itself, so a change never fails a request.
  */
 export class ResolvedFiles {
   /** The state of each file that kept it while the setup loaded. */
