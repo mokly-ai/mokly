@@ -5,6 +5,7 @@ import type { PluginBuild, ResolveOptions } from "esbuild";
 
 import { ConfigInputs } from "./config-inputs.js";
 import { pathState } from "./file-states.js";
+import type { FolderTarget } from "./folder-candidates.js";
 import { resolveImport } from "./importer-resolution.js";
 import { mappedCandidates } from "./mapped-paths.js";
 import { mappedFiles, resolutionExtensions } from "./mapped-selection.js";
@@ -33,6 +34,20 @@ export interface PathLookup {
   /** The start of another name that the lookup tries, such as `_` in Sass. */
   readonly prefix?: string;
 }
+
+/** The place in a package copy where a lookup starts. */
+export interface LookupTarget extends FolderTarget {
+  /** Whether the target is the folder of the package itself. */
+  readonly root: boolean;
+  /** Whether the import ends in a slash. */
+  readonly folder: boolean;
+}
+
+/** Each path that a compiler tries for a target, in its order. `manifest` reads the one in it. */
+export type LookupOrder = (
+  target: LookupTarget,
+  manifest: () => PackageJson | undefined,
+) => Iterable<string>;
 
 const requests = new WeakMap<ModulePaths, MissingImports>();
 
@@ -100,9 +115,7 @@ export class MissingImports {
    */
   copyPlaces(pkg: string, name: string, lookup: PathLookup): string[] {
     const subpath = "." + name.slice(packageName(name).length);
-    const exported = (this.manifest(pkg)?.values("exports") ?? []).filter(
-      (value) => value !== null,
-    );
+    const exported = this.exported(pkg);
     if (!exported.length)
       return spellings(path.join(pkg, subpath), lookup).flatMap((written) => [
         ...this.module(written, lookup),
@@ -112,6 +125,56 @@ export class MissingImports {
         .filter(({ target }) => target.startsWith("./"))
         .map(({ target }) => packageTarget(pkg, target)),
     );
+  }
+
+  /**
+   * The files that a lookup with `order` tries for the import `name` in the
+   * package copy at `pkg`. Each target that `exports` can give has its own list,
+   * because the conditions of the lookup decide between them.
+   */
+  *copyOrders(
+    pkg: string,
+    name: string,
+    order: LookupOrder,
+  ): Generator<Iterable<string>> {
+    const written = name.replace(/[?#].*$/, "");
+    const subpath = "." + written.slice(packageName(written).length);
+    const exported = this.exported(pkg);
+    if (!exported.length) {
+      const base = path.resolve(pkg, subpath);
+      const folder = subpath.endsWith("/");
+      const target = { base, exact: false, root: base === pkg, folder };
+      yield order(target, () => this.manifest(base));
+    }
+    for (const value of exported)
+      for (const { target, folder } of packageMapTargets(
+        value,
+        subpath,
+        undefined,
+        0,
+        true,
+      )) {
+        if (!target.startsWith("./")) continue;
+        const base = packageTarget(pkg, target);
+        const place = { base, exact: !folder, root: false, folder: false };
+        yield order(place, () => this.manifest(base));
+      }
+  }
+
+  /**
+   * The folder of the package around `directory`, when its `exports` supply an
+   * import of `name` from there. A package can import itself only through them.
+   */
+  ownPackage(name: string, directory: string): string | undefined {
+    const own = nearestPackage(this.inputs, directory, false, false, true);
+    if (own?.manifest.first("name") !== name) return;
+    return this.exported(own.directory).length ? own.directory : undefined;
+  }
+
+  /** The values of `exports`. A `null` value counts as no field. */
+  private exported(pkg: string): unknown[] {
+    const values = this.manifest(pkg)?.values("exports") ?? [];
+    return values.filter((value) => value !== null);
   }
 
   /** Whether the record has a place for an import that it does not hold yet. */

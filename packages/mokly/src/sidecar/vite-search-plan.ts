@@ -1,14 +1,18 @@
 import { existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 
+import { captureRuntime } from "./capture-runtime.js";
 import { lookupPlace, recordLookupDirectory } from "./lookup-places.js";
 import type { ModulePaths } from "./module-paths.js";
 import { recordNearerPackages } from "./nearer-packages.js";
 import { importerDirectory } from "./package-directory.js";
 import { ancestorNodeModules } from "./package-lookup.js";
+import { recordSupplyingCopy } from "./package-supplier.js";
 import { inside } from "./path-scope.js";
 import { bareSpecifier, packageName } from "./specifier.js";
+import { viteFileOrder } from "./vite-file-order.js";
 import { viteLookupImporter, withinRoots } from "./vite-lookup-paths.js";
+import type { VitePathOptions } from "./vite-missing-paths.js";
 import { besideOwnPackage } from "./vite-own-packages.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
@@ -44,6 +48,8 @@ export interface ViteSearchPlan {
   readonly yields: (real: string, reached?: string) => boolean;
   /** The folders from which the search goes up through `node_modules`, in order. */
   readonly folders: readonly string[];
+  /** A time before the lookup. */
+  readonly since: bigint;
 }
 
 const anywhere = () => true;
@@ -70,6 +76,7 @@ export function viteSearchPlan(
   importer?: string,
   { node = false, probe = true, rooted = fromRoot(importer) } = {},
 ): ViteSearchPlan {
+  const since = captureRuntime.now();
   const from = viteLookupImporter(directory, importer);
   const folder = path.dirname(from);
   if (!bareSpecifier(source) || source.includes("\0")) {
@@ -99,7 +106,7 @@ export function viteSearchPlan(
   const installed = importerDirectory(paths, source, own);
   if (installed === own) {
     const entries = deduped ? [entry] : candidates;
-    return { from, candidates, entries, yields: never, folders };
+    return { from, candidates, entries, yields: never, folders, since };
   }
   let replaces = false;
   const mapped = {
@@ -132,6 +139,7 @@ export function viteSearchPlan(
     entries: deduped ? [entry, mapped] : candidates,
     yields,
     folders,
+    since,
   };
 }
 
@@ -168,7 +176,14 @@ function plain(
   candidates: readonly ViteCandidate[],
 ): ViteSearchPlan {
   const folders = [path.dirname(from)];
-  return { from, candidates, entries: candidates, yields: never, folders };
+  return {
+    from,
+    candidates,
+    entries: candidates,
+    yields: never,
+    folders,
+    since: captureRuntime.now(),
+  };
 }
 
 /**
@@ -233,4 +248,36 @@ export function recordVitePackage(
   unplaced?: boolean,
 ): void {
   recordNearerPackages(paths, target, folders, selected, unplaced);
+}
+
+/** The extensions that Vite tries for the file that Node loads. */
+const nodeExtensions = [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"];
+
+/**
+ * Record where a new file can win the next lookup of a file that Node loads.
+ * Vite first looks with the `options` of the setup, and it gives Node only a
+ * JavaScript file.
+ */
+export function recordNodeEntry(
+  paths: ModulePaths,
+  plan: ViteSearchPlan,
+  target: string,
+  selected: string,
+  options: VitePathOptions,
+): void {
+  recordVitePackage(paths, plan, target, selected);
+  for (const tried of [options, { extensions: nodeExtensions }])
+    recordViteSupplier(paths, plan, target, selected, tried);
+}
+
+/** Record where a new file of the copy that supplied `selected` can win the next lookup. */
+export function recordViteSupplier(
+  paths: ModulePaths,
+  { folders, since }: ViteSearchPlan,
+  target: string,
+  selected: string,
+  options: VitePathOptions,
+): void {
+  const order = viteFileOrder(options);
+  recordSupplyingCopy(paths, { target, folders, selected, order, since });
 }
