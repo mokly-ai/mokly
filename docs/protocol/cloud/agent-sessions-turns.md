@@ -81,6 +81,12 @@ session runs at most one turn at a time.
 - After such a Stop, a refusal of the message on its way stands at the composer
   as before, but Send keeps its own name. Reason: a press sends the field's
   text, and no message is left to send again.
+- A Stop from another window or another member ends the Try again in the same
+  way, once this window has read its `stop` event. Only a `stop` event after the
+  first message of the Try again counts, because an earlier one ended other work.
+  The app misses a Stop whose event has not reached the window: it reads the log
+  only while a visible tab shows the session's log. The next message then still
+  goes.
 
 ## Model And Effort
 

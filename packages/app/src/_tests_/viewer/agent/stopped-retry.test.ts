@@ -11,13 +11,13 @@ import { api } from "../../../api/client";
 import type { ApiReason } from "../../../api/reasons";
 import { registerViewerModules } from "../viewer-modules";
 
-import { failedTurn } from "./failed-turn-fixture";
+import { failedTurn, reader } from "./failed-turn-fixture";
 import { refused } from "./own-session";
 import { branchesTab, ownSession } from "./two-branches-fixture";
 
 /*
  * Stop while a Try again of a failed turn sends its messages, in the viewer
- * that started it and in a later one.
+ * that started it, in a later one and in another window.
  */
 registerViewerModules();
 
@@ -52,6 +52,15 @@ async function drawn(
   });
   return {
     page,
+    /** A Stop in another window, which the next read of the log finds. */
+    stopElsewhere: ({ events } = hero) => {
+      events.push({
+        kind: "stop",
+        sequence: events.length + 1,
+        createdAt: "2026-12-09T12:01:00Z",
+        actor: reader,
+      });
+    },
     stop: () =>
       act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Stop" }));
@@ -131,3 +140,87 @@ test("the messages that a refusal kept still wait for Try again after a Stop", a
   await page.send();
   assert.deepEqual(state().sent, [first, second, second]);
 });
+
+for (const [where, around] of [
+  ["in the viewer that started it", []],
+  ["after the reader left the thread and came back", ["two", "one"]],
+] as const)
+  test(`a Stop in another window ends a running Try again once the log shows it ${where}, and the log's Try again then sends all messages`, async (t) => {
+    const { page, stopElsewhere, state } = await drawn(t);
+    stopElsewhere();
+    await page.read();
+    await page.retryTurn();
+    page.does();
+    stopElsewhere();
+    await page.openThreads(...around);
+    await page.read();
+    await page.take();
+    assert.deepEqual(state(), { send: "Send", sent: [first], stops: 0 });
+    await page.retryTurn();
+    await page.take();
+    await page.take();
+    assert.deepEqual(page.sent, [first, first, second]);
+  });
+
+test("no message waits for Try again when Mokly refuses it after a Stop in another window", async (t) => {
+  const { page, stopElsewhere, state } = await drawn(t);
+  await page.retryTurn();
+  await page.take();
+  stopElsewhere();
+  await page.read();
+  await page.refuse("unavailable");
+  assert.deepEqual(state(), { send: "Send", sent: [first, second], stops: 0 });
+});
+
+test("a Stop in another window before the first message of a Try again does not end it, also when the log shows it later", async (t) => {
+  const { page, stopElsewhere, state } = await drawn(t);
+  stopElsewhere();
+  await page.retryTurn();
+  await page.read();
+  await page.refuse("unavailable");
+  assert.deepEqual(state(), { send: "Try again", sent: [first], stops: 0 });
+  await page.send();
+  await page.take();
+  assert.deepEqual(page.sent, [first, first, second]);
+});
+
+test("a Stop in another window ends a Try again also when Mokly took its second message after the Stop", async (t) => {
+  const again = ["m1", "m2", "m1"];
+  const other = ownSession("Other", failedTurn("agent_failed", again));
+  const { page, stopElsewhere } = await drawn(t, undefined, other);
+  await page.choose("Other");
+  await page.retryTurn();
+  await page.take();
+  stopElsewhere(other);
+  page.does();
+  await page.read();
+  await page.take();
+  assert.deepEqual(page.sent, [first, second]);
+});
+
+for (const [what, leave] of [
+  ["whose viewer is gone", (page) => page.openThreads("two")],
+  [
+    "whose log a later viewer has not read",
+    (page) => {
+      page.failLog(true);
+      return page.openThreads("two", "one");
+    },
+  ],
+] as const satisfies readonly [
+  string,
+  (page: Awaited<ReturnType<typeof branchesTab>>) => Promise<void>,
+][])
+  test(`a Try again ${what} goes on after a Stop in another window until a read of the log shows it`, async (t) => {
+    const { page, stopElsewhere, state } = await drawn(t);
+    await page.retryTurn();
+    await leave(page);
+    page.does();
+    stopElsewhere();
+    await page.take();
+    assert.deepEqual(page.sent, [first, second]);
+    page.failLog(false);
+    await page.openThreads("one");
+    await page.refuse("unavailable");
+    assert.equal(state().send, "Send");
+  });

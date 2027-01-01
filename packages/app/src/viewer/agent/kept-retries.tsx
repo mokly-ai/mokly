@@ -29,9 +29,12 @@ interface KeptRetry {
    * message of `rest` after it went from elsewhere, or its answer was lost.
    */
   after: number;
-  /** The sequences of the messages that Mokly took from it. */
+  /** The sequences of the messages that Mokly took from it, oldest first. */
   taken: readonly number[];
-  /** Whether a Stop ended it, so that it only waits for the message on its way. */
+  /**
+   * Whether a Stop of this window ended it, so that it only waits for the
+   * message on its way.
+   */
   stopped: boolean;
 }
 
@@ -51,6 +54,8 @@ interface KeptRetries {
   /** Every retry, as a new map after each change. */
   all: () => ReadonlyMap<string, KeptRetry>;
   set: (key: string, retry: KeptRetry | undefined) => void;
+  /** The sequence of the newest stop event that this window read of each session. */
+  stops: Map<string, number>;
   subscribe: (changed: () => void) => () => void;
 }
 
@@ -66,6 +71,7 @@ function keptRetries(): KeptRetries {
       held = next;
       for (const changed of listeners) changed();
     },
+    stops: new Map(),
     subscribe(changed) {
       listeners.add(changed);
       return () => listeners.delete(changed);
@@ -169,7 +175,8 @@ export interface BranchRetries {
   /**
    * End the session's running retry, also one of an earlier viewer, after the
    * message that is on its way, and forget those after it. A rest that waits for
-   * the reader's Try again stays.
+   * the reader's Try again stays. A stop event of the log after the retry's first
+   * message does the same, because another window can press Stop.
    */
   stop: (sessionId: string) => void;
 }
@@ -199,6 +206,12 @@ export function useBranchRetries(
     [log],
   );
 
+  useEffect(() => {
+    if (log?.state.status !== "ready") return;
+    const stop = log.state.value.findLast(({ kind }) => kind === "stop");
+    if (stop) kept.stops.set(key(log.sessionId), stop.sequence);
+  }, [kept, key, log]);
+
   const run = useCallback<BranchRetries["run"]>(
     async (sessionId, messages, send) => {
       const place = key(sessionId);
@@ -209,12 +222,15 @@ export function useBranchRetries(
         taken: [],
         stopped: false,
       };
-      const stopped = () => kept.all().get(place)?.stopped === true;
+      const stopped = () =>
+        kept.all().get(place)?.stopped === true ||
+        // An earlier stop event ended something else, not this retry.
+        (kept.stops.get(place) ?? 0) > (retry.taken[0] ?? Infinity);
       kept.set(place, retry);
       try {
         await send((rest, sequence) => {
-          const goes = !stopped();
           retry = { ...retry, rest, taken: [...retry.taken, sequence] };
+          const goes = !stopped();
           kept.set(place, goes && rest.length > 0 ? retry : undefined);
           return goes;
         });
