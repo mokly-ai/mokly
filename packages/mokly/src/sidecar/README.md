@@ -1209,7 +1209,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   private `WeakMap` where Vite keeps it. During that load,
   [`vite-setup-load.ts`](./vite-setup-load.ts) gives the imports of the config
   a record of their own. Then it joins that record to the record of the setup,
-  without the files that changed during the load. The files that `tsx` loads for a
+  without the files that changed during the load. That record also holds a repository
+  file that an installed tool, such as Vite, imports by its path. The files that `tsx` loads for a
   setup outside that load get such a record too, until the end of the setup. So do
   the files that the hooks record for a `require.resolve` before Node 24.15. They
   join [`ResolvedFiles`](./vite-resolved-files.ts), which holds them apart from the
@@ -1386,7 +1387,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package import of a mapped file at its folder in the installation. `loaderQuery`
   gives the query that `tsx` adds to the name of a file, and each mapped name
   keeps it. A module without a file, which only a hook of the project knows,
-  stays as it is. `moduleUrl` gives the URL of each answer of `require.resolve`,
+  stays as it is. So does a file that the base lacks and that is newer than the
+  load of its importer, because an installed package can make a module and load it. `moduleUrl` gives the URL of each answer of `require.resolve`,
   because a resolver of the project can answer with the name of a builtin module,
   or with another name without a file. The hook of
   [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through it

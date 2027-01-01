@@ -29,7 +29,8 @@ export class SetupLoad {
 
   /**
    * Whether the load imports `specifier`: it is a config or a module of the load, or a module
-   * of the load names it.
+   * of the load names it. A tool that Node loaded before, such as Vite, is no module of the load,
+   * so a repository file that an installed module names by its path also counts.
    */
   imports(specifier: string, parent: string | undefined): boolean {
     const holds = (url: string | undefined) => {
@@ -42,9 +43,15 @@ export class SetupLoad {
     const name = path.isAbsolute(specifier)
       ? pathToFileURL(specifier).href
       : specifier;
+    const caller = this.configs && nodeFile(parent);
+    const named = nodeFile(name);
     return (
       holds(parent) ||
       holds(name) ||
+      (!!caller &&
+        !!this.paths.dependencyDirectory(caller) &&
+        named !== undefined &&
+        this.paths.repositoryOwned(named)) ||
       (!this.configs && loaderImport(specifier, parent))
     );
   }
