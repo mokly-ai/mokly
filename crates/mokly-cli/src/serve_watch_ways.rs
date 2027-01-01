@@ -233,7 +233,13 @@ pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
                 continue;
             };
             let place = place(&written, &way.directory, &adopted);
-            if !state.moves.counted(Way::Template, &place) {
+            // The event of an input starts a rebuild before anything counts its way.
+            let uncounted = if way.limited && adopted.requires(&written) {
+                state.moves.first(Way::Template, &place)
+            } else {
+                !state.moves.counted(Way::Template, &place)
+            };
+            if uncounted {
                 let now = std::mem::replace(way, before);
                 for (place, target) in now.places {
                     way.places.entry(place).or_insert(target);

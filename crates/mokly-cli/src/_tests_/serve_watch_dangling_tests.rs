@@ -243,3 +243,32 @@ fn the_count_of_late_changes_starts_again_after_a_pause_without_the_rebuilds() {
     });
     assert_eq!(slow.count(), 10);
 }
+
+#[test]
+fn a_failing_build_that_makes_and_removes_the_target_of_an_input_stops() {
+    let project = project("nowhere");
+    save(&project, "real/other.ts");
+    link(&project, "kit/one.ts", "../real/theme.ts");
+    let written = project.at("kit/one.ts");
+    let way = BTreeMap::from([(written.clone(), written)]);
+    let ways = limited(&way, |_| false, &project.files);
+    let input = ["kit/one.ts".to_owned()].into();
+    let none = (BTreeMap::new(), BTreeMap::new());
+    let mut state = project.state.lock().unwrap();
+    state.plan.resolution(&input, &none.0, &none.1, None, None);
+    state.plan.follow_templates(&ways);
+    drop(state);
+    let target = project.at("real/theme.ts");
+    let run = |_: &u32| {
+        serve_watch_state::begin(&project.state, &project.files);
+        if target.exists() {
+            fs::remove_file(&target).unwrap();
+        } else {
+            fs::write(&target, "").unwrap();
+        }
+        serve_watch_state::failed(&project.state, None, &[], &project.files);
+        project.drained().is_some()
+    };
+    // The way with its target and the way without it each count once.
+    assert_eq!((0..8).filter(run).count(), 2);
+}
