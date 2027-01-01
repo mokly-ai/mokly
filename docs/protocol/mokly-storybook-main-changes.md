@@ -1,5 +1,7 @@
 # Changes By Storybook Main Files
 
+Status: When a load removes the folder that holds a file at the limit, Serve forgets the count of the file, so the file can start up to ten more rebuilds when it comes back, until the removed folder item (`plans/follow-ups/serve-loses-the-limit-of-a-file-below-a-removed-folder.md`) keeps the count.
+
 This page continues the [main file contract](./mokly-storybook-main.md). Its
 rules for [files that a load changes](./mokly-storybook-main.md#files-that-a-load-changes)
 tell a write of a load from an edit. This page says which changes a load of
