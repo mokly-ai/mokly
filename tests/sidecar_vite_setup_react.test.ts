@@ -36,6 +36,26 @@ async function setupFixture(
     "module/package.json":
       '{"name":"fixture-module","type":"module","exports":"./index.js"}',
     "module/index.js": 'import React from "react"; export { React };',
+    "esm/package.json": '{"name":"fixture-esm","type":"module"}',
+    "esm/found.js":
+      'export const file = import.meta.resolve("fixture-module"); export { default as React } from "react";',
+    "esm/anchor.js": `import { createRequire } from "node:module";
+      export const React = createRequire(new URL("./package.json", import.meta.url))("react");`,
+    "esm/gate.js":
+      "export const gate = {}; gate.started = new Promise((run) => (gate.start = run)); gate.open = new Promise((run) => (gate.release = run));",
+    "esm/slow.js": `import { gate } from "./gate.js"; gate.start(); await gate.open;
+      export const { default: React } = await import("react");`,
+    "esm/wait.js": `import { gate } from "./gate.js"; const slow = import("./slow.js");
+      gate.release(); export const { React } = await slow;`,
+    "failed/package.json": '{"name":"fixture-failed"}',
+    "failed/setup.js": 'try { require("react"); } catch {}',
+    "failed/index.js": 'exports.React = require("react");',
+    "failed/node_modules/react/package.json": '{"name":"react"}',
+    "failed/node_modules/react/index.js": 'throw new Error("not here");',
+    "passes/package.json": '{"name":"fixture-passes"}',
+    "passes/index.js": 'exports.React = require("react");',
+    "passes/node_modules/react/package.json": '{"name":"react"}',
+    "passes/node_modules/react/index.js": `module.exports = require(${JSON.stringify(path.join(selected, "react"))});`,
     "over/package.json": '{"name":"fixture-over"}',
     "over/index.js": 'exports.React = require("fixture-common").React;',
     "dom/package.json": '{"name":"fixture-dom"}',
@@ -121,6 +141,18 @@ for (const [name, loads, imports, expression] of [
     "late.load() === React",
   ],
   [
+    "a package that names another file in createRequire",
+    'import "fixture-esm/anchor.js";',
+    'import * as anchor from "fixture-esm/anchor.js";',
+    "anchor.React === React",
+  ],
+  [
+    "a package that the setup still loads",
+    'import { gate } from "fixture-esm/gate.js"; void import("fixture-esm/slow.js"); await gate.started;',
+    'import * as wait from "fixture-esm/wait.js";',
+    "wait.React === React",
+  ],
+  [
     "React DOM",
     'import "fixture-dom";',
     'import dom from "fixture-dom";',
@@ -182,17 +214,39 @@ test("only a page that loads a React package of the setup needs a fresh worker",
   await fixture.sidecar.call("shutdown");
 });
 
-test("a page that only finds a React package of the setup needs no fresh worker", async (context) => {
-  const fixture = await setupFixture(context, 'import "fixture-module";');
-  await use(
-    fixture,
-    "found.React === React",
-    'import found from "fixture-common/found.js";',
-  );
-  const bundle = await fixture.compile();
-  assert.match((await fixture.render(bundle)).html, /<body>true<\/body>/);
-  await fixture.sidecar.call("shutdown");
-});
+for (const [name, loads, file] of [
+  [
+    "only finds a React package of the setup with require.resolve",
+    "fixture-module",
+    "fixture-common/found.js",
+  ],
+  [
+    "only finds a React package of the setup with import.meta.resolve",
+    "fixture-module",
+    "fixture-esm/found.js",
+  ],
+  [
+    "loads the React that failed in the setup",
+    "fixture-failed/setup.js",
+    "fixture-failed",
+  ],
+  [
+    "loads a package of the setup whose React passes on the selected one",
+    "fixture-passes",
+    "fixture-passes",
+  ],
+] as const)
+  test(`a page needs no fresh worker when it ${name}`, async (context) => {
+    const fixture = await setupFixture(context, `import "${loads}";`);
+    await use(
+      fixture,
+      "used.React === React",
+      `import * as used from "${file}";`,
+    );
+    const bundle = await fixture.compile();
+    assert.match((await fixture.render(bundle)).html, /<body>true<\/body>/);
+    await fixture.sidecar.call("shutdown");
+  });
 
 test("a React package of the setup needs no fresh worker without another React", async (context) => {
   const fixture = await setupFixture(context, "");
