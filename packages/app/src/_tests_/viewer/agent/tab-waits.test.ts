@@ -69,6 +69,7 @@ function tabState(): AgentTabState {
     files: () => noFiles,
     sendFrom: nothing,
     sendAgain: nothing,
+    stopRetry: nothing,
     rest: nothing,
     context: noContext,
     refusals: {},
