@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { pathToFileURL } from "node:url";
 
-import { answerResolve, registerBaseHooks } from "./base-resolve-hooks.js";
+import { answerResolve, registerSideHooks } from "./base-resolve-hooks.js";
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
@@ -90,7 +90,7 @@ export function withViteNodePeers<T>(
 ): T {
   if (!generation?.compiled.vite) return active.run(undefined, run);
   if (!installed) {
-    registerBaseHooks(basePaths, {
+    registerSideHooks(side, {
       resolve(specifier, context, nextResolve) {
         const generation = active.getStore();
         const react = /^(react|react-dom)(?:\/|$)/.test(specifier);
@@ -142,13 +142,13 @@ export function withViteNodePeers<T>(
     });
     installed = true;
   }
-  if (mappedPaths(generation)) answerResolve(true);
+  answerResolve();
   return active.run(generation, run);
 }
 
-function basePaths(): ModulePaths | undefined {
+function side(): { base: ModulePaths | undefined } | undefined {
   const generation = active.getStore();
-  return generation && mappedPaths(generation);
+  return generation && { base: mappedPaths(generation) };
 }
 
 function dependencyParent(generation: Generation, file: string): boolean {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -145,3 +146,37 @@ function source(name: string): string {
 function sha256(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
+
+test("a render can find a FIFO, and a file that it then removes, with `require.resolve`", async (context) => {
+  const fixture = await reviewFixture(context);
+  if (process.platform !== "win32")
+    execFileSync("mkfifo", [path.join(fixture.root, "pipe")]);
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage(
+      "text()",
+      `import fs from "node:fs";
+import { createRequire } from "node:module";
+const { resolve } = createRequire(import.meta.url);
+const text = () => {
+  if (process.platform !== "win32") resolve("../pipe");
+  const file = new URL("../removed.json", import.meta.url);
+  fs.writeFileSync(file, "{}");
+  resolve("../removed.json");
+  fs.rmSync(file);
+  return fs.readFileSync(resolve("../data.json"), "utf8");
+};`,
+    ),
+  );
+  await fixture.write("data.json", "1");
+  const { html, repositoryLoads } = await fixture.render(
+    await fixture.compile(),
+  );
+  assert.match(html, /<body>1<\/body>/);
+  // The manifest decides the format of a file that Node loads.
+  assert.deepEqual(Object.keys(repositoryLoads ?? {}).sort(), [
+    "data.json",
+    "package.json",
+  ]);
+  await fixture.sidecar.call("shutdown");
+});

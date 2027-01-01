@@ -289,7 +289,7 @@ export class ViteCompiler {
       install.paths,
       install.files,
     );
-    const changedLayouts = await this.contexts.settleFailure(writes);
+    const changedLayouts = await this.contexts.settleFailure(writes, started);
     await this.dispose();
     return { lookups, changedLayouts };
   }

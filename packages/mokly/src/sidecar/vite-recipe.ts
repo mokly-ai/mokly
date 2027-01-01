@@ -101,9 +101,14 @@ export function viteRecipe(
           moduleGraph: compile.modules,
           setupDigest: compile.setupDigest,
           metadataInputs: compile.metadata.metadataInputs,
-          changedLayouts: changedLayouts
-            .filter(({ requests }) => requests.has(compile.metadata))
-            .map(({ name }) => name),
+          changedLayouts: [
+            ...changedLayouts
+              .filter(({ requests }) => requests.has(compile.metadata))
+              .map(({ name }) => name),
+            ...compile.setup.resolved.inputs
+              .map(({ name }) => name)
+              .filter((name) => Object.hasOwn(changedFiles, name)),
+          ],
         }))
       : undefined;
   const compiled: CompiledGeneration = {

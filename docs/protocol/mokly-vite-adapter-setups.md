@@ -135,6 +135,39 @@ setup, because an edit would then load the setup again for every stylesheet.
 Rejected: a protected source like a file that a plugin reports, because a document
 can then no longer link to a file that only a plugin loads.
 
+## Files That A Setup Finds With `require.resolve`
+
+A setup can find a file with `require.resolve` and read it itself. Mokly does not
+see that read. So each repository file that the call finds while the setup loads is
+an input of the setup, and also each name that the call tried before it. An edit of
+the file, or a new file at such a name, loads the setup again.
+
+Before Node 24.15, a setup can also write such a file:
+
+- A file that is gone when the setup has loaded is no input.
+- A write after the call fails no request, and neither does a new file at a name that
+  the call tried. In Serve it follows the [rule for a change during a
+  request](./mokly-watch-runtime.md#changes-during-a-vite-request), because Mokly
+  cannot tell it from a save of the author. In `build` it changes nothing.
+- After a request that changed a file, a new file at a tried name starts no rebuild,
+  because a setup can create another name in each load.
+- A file that changes while the setup loads moves no render input key, because a
+  setup can write another text in each load.
+
+From Node 24.15 on, each of these files must keep its state after the call finds
+it. Otherwise, the setup fails as changed during the compile.
+
+A package that only a package root has is found too, such as a PostCSS plugin that
+a config names as text. Before Node 24.15, a resolver that the project installs
+after the start of the setup gets the error of Node first.
+
+Decision: the found file is an input, because a setup normally reads it. This also
+applies to a module of a page, such as the target of an alias, so an edit of it
+renders each page again. A setup that needs only the path can use `path.resolve`.
+Rejected: only the files that the setup loads as modules, because Serve and Changes
+then miss an edit of a data file. Rejected: no input when a page imports the file,
+because the setup can read its text too, and the page is then out of date.
+
 ## Folders That A Setup Searches
 
 A config, a module that it loads, and a plugin can call `require.resolve` with

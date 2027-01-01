@@ -11,6 +11,7 @@ import { inside, logical } from "./path-scope.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import type { EnvSelection } from "./vite-base-env.js";
 import type { BundleSources } from "./vite-config-errors.js";
+import { ResolvedFiles } from "./vite-resolved-files.js";
 
 // Storybook's setup replaces these functions of `fs` to record its own reads.
 const { readFileSync, statSync } = fs;
@@ -48,6 +49,8 @@ export class SetupRecord {
   readonly bundles = new Map<string, BundleSources>();
   /** The modules of the loads that have a record of their own, for an error that names one. */
   readonly loaded = new Set<string>();
+  /** The files that `require.resolve` found, where Node runs no hook for it. */
+  readonly resolved: ResolvedFiles;
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
   /** The first path whose reads gave different results. */
@@ -59,7 +62,9 @@ export class SetupRecord {
   /** The gaps of this record that an author must know. */
   readonly notes = new Set<string>();
 
-  constructor(private readonly paths: ModulePaths) {}
+  constructor(private readonly paths: ModulePaths) {
+    this.resolved = new ResolvedFiles(paths);
+  }
 
   /** Keep a file that the setup can read as an input, also when nothing reads it. */
   candidate(file: string): void {
@@ -202,6 +207,7 @@ export class SetupRecord {
 
   /** Each file that a failed setup read or looked for, with its digest or absence. */
   *failedReads(): Generator<[string, string | null | undefined]> {
+    yield* this.resolved.failed;
     for (const [file, probe] of this.probes)
       if (!probe) yield [file, null];
       else if (probe.kind === "file") yield [file, undefined];

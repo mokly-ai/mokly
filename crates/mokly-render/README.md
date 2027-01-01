@@ -844,7 +844,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/repository_loads.rs`](./src/repository_loads.rs) adds the repository files
   that Node loaded behind an installed module of a Vite base to the value imports
   of that module, in the whole graph and in each folder graph. So they enter the
-  keys of the base documents and link no stylesheet.
+  keys of the base documents and link no stylesheet. Its `authored` leaves out a
+  file that the base commit does not have, because a module wrote it.
 - [`src/bundle_repairs.rs`](./src/bundle_repairs.rs) holds the `describe` that
   callers use. After a failure in a Serve head, it maps the files of the failed
   bundle request, or those of the bundle that a later step rejected, into the

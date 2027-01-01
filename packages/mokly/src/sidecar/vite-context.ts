@@ -161,6 +161,7 @@ export class ViteContext {
       removedPublicFile(previous) ||
       (await nestedInputsChanged(previous, events)) ||
       previous.compilerOptions.changed.length > 0 ||
+      previous.state.resolved.changed.length > 0 ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -266,9 +267,10 @@ export class ViteContext {
   /** The files whose earlier state Vite or a plugin can keep. */
   async outdated(): Promise<string[]> {
     if (!this.setup) return [];
-    const { compilerOptions } = this.setup;
+    const { compilerOptions, state } = this.setup;
     return [
       ...compilerOptions.changed,
+      ...state.resolved.changed,
       ...(await outdatedNestedInputs(this.setup)),
     ];
   }
@@ -280,6 +282,7 @@ export class ViteContext {
   ): Promise<void> {
     if (!this.setup) return;
     this.setup.compilerOptions.settle(expects);
+    this.setup.state.resolved.settle(expects);
     if (nested) await settleNestedInputs(this.setup, expects);
   }
 
