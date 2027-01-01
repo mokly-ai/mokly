@@ -1,7 +1,10 @@
+import { existsSync } from "node:fs";
+
 import type { DevEnvironment, Plugin, Rollup } from "vite";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
+import { FreshViteWorker } from "./vite-errors.js";
 import type { ViteCandidate } from "./vite-search-plan.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -190,15 +193,22 @@ export function viteContainerResolver(
 
 /**
  * Ask Vite for the file that Node loads. With `root`, Vite takes a deduped
- * package from that root instead of the root of its setup.
+ * package from that root instead of the root of its setup. Vite keeps each file
+ * that it found in a package, so a setup that is `kept` from an earlier request
+ * can give a file that is gone. Only a fresh worker then finds the next file.
  */
-export function viteRootedFetch(environment: DevEnvironment) {
-  return (source: string, importer: string, root?: string) => {
+export function viteRootedFetch(environment: DevEnvironment, kept: boolean) {
+  return async (source: string, importer: string, root?: string) => {
     const rooted: DevEnvironment = root
       ? Object.create(environment, {
           config: { value: { ...environment.config, root } },
         })
       : environment;
-    return rooted.fetchModule(source, importer, { cached: false });
+    const result = await rooted.fetchModule(source, importer, {
+      cached: false,
+    });
+    const file = "externalize" in result && viteFile(result.externalize);
+    if (kept && file && !existsSync(file)) throw new FreshViteWorker();
+    return result;
   };
 }

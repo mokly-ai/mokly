@@ -200,7 +200,8 @@ export class ViteContext {
     input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
     input.lookup.paths = paths;
-    input.lookup.bind(vite, setup.server.environments.ssr!);
+    const { environments } = setup.server;
+    input.lookup.bind(vite, environments.ssr!, setup === previous);
     if (entry !== undefined) {
       input.external = viteExternalResolver(vite, setup.server, input.lookup);
       input.peers = options.peers ?? (await captureReactPeers(input.lookup));

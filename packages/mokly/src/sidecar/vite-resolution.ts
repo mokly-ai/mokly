@@ -33,6 +33,8 @@ import type { ViteResolution, ViteResolve } from "./vite-resolve-dispatch.js";
 import { recordNodeEntry, viteSearchPlan } from "./vite-search-plan.js";
 import { viteFile, viteId } from "./vite-urls.js";
 
+type ViteApi = Awaited<ReturnType<typeof loadVite>>["api"];
+
 /** The setup, modules, peers, and native packages share one lookup policy. */
 export class ViteLookup {
   private alias: (
@@ -58,10 +60,8 @@ export class ViteLookup {
     readonly directory: string,
   ) {}
 
-  bind(
-    vite: Awaited<ReturnType<typeof loadVite>>["api"],
-    environment: DevEnvironment,
-  ): void {
+  /** `kept` says that an earlier request used the setup of `environment`. */
+  bind(vite: ViteApi, environment: DevEnvironment, kept = false): void {
     const config = {
       ...environment.getTopLevelConfig(),
       ...environment.config,
@@ -82,7 +82,7 @@ export class ViteLookup {
       const id = await inline(environment, source, candidate);
       return id ? { id, external: false } : null;
     };
-    this.fetch = viteRootedFetch(environment);
+    this.fetch = viteRootedFetch(environment, kept);
   }
 
   resolve(

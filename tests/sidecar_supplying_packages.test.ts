@@ -172,3 +172,50 @@ testViteVersions(
     await fixture.sidecar.call("shutdown");
   },
 );
+
+testViteVersions(
+  "a Vite request that Node loads a removed package file for needs a fresh worker",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    const modules = path.join(fixture.root, "src/node_modules");
+    await install(modules);
+    const names = Object.keys(packages) as (keyof typeof packages)[];
+    await fixture.write(
+      "src/review.mockup.ts",
+      reviewPage(
+        `[${names.join()}].join()`,
+        names
+          .map((name) => `import ${name} from "${packages[name][1]}";`)
+          .join("\n"),
+      ),
+    );
+    const html = async () =>
+      (await fixture.render(await fixture.compile())).html;
+    for (const name of names)
+      await write(
+        path.join(modules, name, packages[name][3]),
+        "module.exports = 2;",
+      );
+    assert.match(await html(), /2,2,2/u);
+    for (const [index, name] of names.entries()) {
+      await fs.rm(path.join(modules, name, packages[name][3]));
+      await assert.rejects(
+        fixture.compile(),
+        { code: "fresh-worker-required" },
+        name,
+      );
+      await fixture.replaceWorker();
+      const values = names.map((_, other) => (other > index ? 2 : 1));
+      assert.match(await html(), new RegExp(values.join(), "u"), name);
+    }
+    await fs.rm(path.join(modules, "folder/dir/index.js"));
+    await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+    await fixture.replaceWorker();
+    await assert.rejects(
+      fixture.compile(),
+      ({ code, message }: NodeJS.ErrnoException) =>
+        code !== "fresh-worker-required" && message.includes("folder/dir"),
+    );
+    await fixture.sidecar.call("shutdown");
+  },
+);
