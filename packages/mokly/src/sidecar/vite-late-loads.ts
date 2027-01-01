@@ -257,10 +257,14 @@ export function lastChange(file: string): number {
   return changeTime(file) || (lastUsed.get(file) ?? 0);
 }
 
-/** The change time also covers a file whose modification time a program set. */
+/**
+ * The change time also covers a file whose modification time a program set. It has whole
+ * milliseconds, as `Date.now` has, because a use can follow a write in the same one.
+ */
 export function changeTime(file: string): number {
   try {
-    return Math.max(fs.lstatSync(file).ctimeMs, fs.statSync(file).ctimeMs);
+    const states = [fs.lstatSync(file), fs.statSync(file)];
+    return Math.floor(Math.max(...states.map(({ ctimeMs }) => ctimeMs)));
   } catch {
     return 0;
   }

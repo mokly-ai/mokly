@@ -42,6 +42,8 @@ interface SideRequest {
 const kept = new Map<string, Digest>();
 /** The files that changed in a transform of this request before the transform used them. */
 const written = new Set<string>();
+/** The late files that were an output at their use. A module that made one names it from then on. */
+const outputs = new Set<string>();
 /** The last request of each side, by its source root. */
 const requests = new Map<string, SideRequest>();
 /** What the bundles of each side loaded, by its source root. */
@@ -90,6 +92,8 @@ function keepUses(
       )
         continue;
       for (const { file, digest, read } of targetFiles(paths, target)) {
+        // A later use reaches a module that a plugin removed through the tool that made it.
+        if (outputs.has(file) && changeTime(file) === 0) continue;
         // A plugin can write a file after it found none.
         if (
           digest !== null &&
@@ -97,6 +101,7 @@ function keepUses(
           !isInput(request, file, start, time)
         ) {
           written.add(file);
+          outputs.add(file);
           continue;
         }
         if (
