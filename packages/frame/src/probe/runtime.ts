@@ -100,9 +100,8 @@ export const probeRuntime = (
         hover = point(pointer, held ? keys : undefined);
       else if (active) reader.__cached();
     } catch (error) {
-      pointer = false;
+      // The page still changed, so its other events follow the error.
       fail(error);
-      return;
     }
     pointer = false;
     if (dirty) {
