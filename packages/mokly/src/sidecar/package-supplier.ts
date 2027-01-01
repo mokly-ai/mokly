@@ -15,10 +15,17 @@ const PLACES_LIMIT = 4 * 1024 * 1024;
 interface Suppliers {
   /** The manifests have a read limit, which the passed copies do not share. */
   readonly imports: MissingImports;
-  /** Whether a copy supplied an import, for the lookups that share its record. */
-  readonly copies: Map<string, boolean>;
+  /** The state of each copy for an import, which the lookups share. */
+  readonly copies: Map<string, SearchedCopy>;
   /** The size of the recorded places. */
   bytes: number;
+}
+
+interface SearchedCopy {
+  /** The start of the lookup for which the copy was read. */
+  readonly since: bigint;
+  /** The absent files before the selected one, or nothing when it came from elsewhere. */
+  readonly better: readonly string[] | undefined;
 }
 
 const requests = new WeakMap<ModulePaths, Suppliers>();
@@ -58,7 +65,7 @@ export function recordSupplyingCopy(
   supplied: SuppliedImport,
 ): void {
   const request = suppliers(paths);
-  const { target, folders, selected, orderKey } = supplied;
+  const { target, folders, selected, orderKey, since } = supplied;
   const name = namedPackage(target);
   if (!name) return;
   try {
@@ -70,19 +77,21 @@ export function recordSupplyingCopy(
     ];
     for (const copy of copies) {
       const key = JSON.stringify([copy, target, selected, orderKey]);
-      let supplies = request.copies.get(key);
-      if (supplies === undefined) {
+      let searched = request.copies.get(key);
+      // A file that came between two starts is absent only for the earlier one.
+      if (!searched || since < searched.since) {
         const better = betterPlaces(paths, request.imports, copy, supplied);
-        supplies = better !== undefined;
-        request.copies.set(key, supplies);
-        for (const file of better ?? []) {
-          if (!paths.lookups.vacancies.has(file))
-            request.bytes += Buffer.byteLength(file);
-          if (request.bytes > PLACES_LIMIT) return;
-          paths.lookups.vacancy(file);
-        }
+        request.copies.set(key, (searched = { since, better }));
       }
-      if (supplies) return;
+      if (!searched.better) continue;
+      // Each module of Vite keeps the places of its own lookups.
+      for (const file of searched.better) {
+        if (!paths.lookups.vacancies.has(file))
+          request.bytes += Buffer.byteLength(file);
+        if (request.bytes > PLACES_LIMIT) return;
+        paths.lookups.vacancy(file);
+      }
+      return;
     }
   } catch {
     // The lookup itself gives the error of a copy that cannot be read.

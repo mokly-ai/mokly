@@ -81,7 +81,7 @@ export function viteSearchPlan(
   const folder = path.dirname(from);
   if (!bareSpecifier(source) || source.includes("\0")) {
     const candidates = [{ importer: from, keeps: anywhere }];
-    return plain(from, candidates);
+    return plain(from, candidates, since);
   }
   if (probe) recordPackageRoots(paths, source);
   const name = packageName(source);
@@ -98,7 +98,8 @@ export function viteSearchPlan(
     ...[...later].map((importer) => ({ importer, keeps: anywhere })),
   ];
   const deduped = dedupe.includes(name);
-  if (node || !root || !(deduped || rooted)) return plain(from, candidates);
+  if (node || !root || !(deduped || rooted))
+    return plain(from, candidates, since);
   const own = path.resolve(root);
   // The record of a lookup without dedupe keeps its folders, and so its keys.
   const folders = deduped ? [own, folder] : [folder];
@@ -174,6 +175,7 @@ function borrowsInstallation({
 function plain(
   from: string,
   candidates: readonly ViteCandidate[],
+  since: bigint,
 ): ViteSearchPlan {
   const folders = [path.dirname(from)];
   return {
@@ -182,7 +184,7 @@ function plain(
     entries: candidates,
     yields: never,
     folders,
-    since: captureRuntime.now(),
+    since,
   };
 }
 

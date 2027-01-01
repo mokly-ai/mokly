@@ -19,15 +19,19 @@ import {
 } from "./helpers/native_resolution.js";
 import { startSidecar } from "./helpers/sidecar.js";
 
-/** Packages of one copy: the manifest, the import, its file, and a better absent file. */
+/**
+ * Packages of one copy: the manifest, the import, its file, a better absent file, and
+ * an absent file that comes after its file.
+ */
 const packages = {
-  folder: [{}, "folder/dir", "dir/index.js", "dir.js"],
-  main: [{ main: "lib" }, "main", "lib/index.js", "lib.js"],
+  folder: [{}, "folder/dir", "dir/index.js", "dir.js", "dir/index.json"],
+  main: [{ main: "lib" }, "main", "lib/index.js", "lib.js", "lib/index.json"],
   mapped: [
     { exports: { "./sub/": "./src/" } },
     "mapped/sub/dir",
     "src/dir/index.js",
     "src/dir.js",
+    "src/dir/index.json",
   ],
 } as const;
 
@@ -47,11 +51,11 @@ function assertBetterFiles(
   { compiled }: Pick<BundleResult, "compiled">,
   modules: string,
 ) {
-  for (const [name, [, , file, better]] of Object.entries(packages)) {
+  for (const [name, [, , , better, later]] of Object.entries(packages)) {
     const input = (at: string) =>
       compiled.metadataInputs[`${modules}/${name}/${at}`];
     assert.equal(input(better), null, name);
-    assert.equal(input(`${file}.js`), undefined, name);
+    assert.equal(input(later), undefined, name);
   }
 }
 
@@ -142,6 +146,29 @@ testViteVersions(
     );
     const { text } = await fixture.transform("src/skin.css");
     assert.match(text, /color: navy/u);
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
+  "a later Vite bundle reports the better files of a module that Vite keeps",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    await install(path.join(fixture.root, "src/node_modules"));
+    for (const name of ["dropped", "kept"])
+      await fixture.write(`src/${name}.ts`, `${imports} export default 1;`);
+    const page = (...names: string[]) =>
+      fixture.write(
+        "src/review.mockup.ts",
+        reviewPage(
+          '"page"',
+          names.map((name) => `import "./${name}";`).join(""),
+        ),
+      );
+    await page("dropped", "kept");
+    await fixture.compile();
+    await page("kept");
+    assertBetterFiles(await fixture.compile(), "src/node_modules");
     await fixture.sidecar.call("shutdown");
   },
 );
