@@ -204,8 +204,9 @@ Agent tab of the viewer's right panel, and the live stage.
 - [Try again](./agent-sessions-turns.md#ends-of-a-turn) of a failed turn goes on
   after the reader left for another thread, branch or project. When the reader
   comes back, the composer of that session offers Try again for the messages
-  that did not go, until they went or met a refusal that the same message meets
-  again. Reason: nothing else then says that a message did not go.
+  that did not go, until they went, met a refusal that the same message meets
+  again, or a [Stop](./agent-sessions-turns.md#stop) ended that Try again.
+  Reason: nothing else then says that a message did not go.
 - While such a Try again still runs for a viewer that the reader left, a press
   on Try again in the log of its session sends nothing, and the composer sends
   the reader's own text.

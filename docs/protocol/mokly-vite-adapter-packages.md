@@ -45,16 +45,21 @@ two orders differ.
 ## Nearer Copies Of A Package
 
 A package can have a copy in more than one folder of the search. When a nearer
-copy does not have the imported file, Vite takes the file of a farther copy. So
-these files are inputs of each package import, present or absent:
+copy does not have the imported file, Vite takes the file of a farther copy. In
+one copy, more than one file can also supply the import. For example, `ui/dir`
+takes `dir.js` before `dir/index.js`. So these files are inputs of each package
+import, present or absent:
 
 - the `package.json` of the package in each nearer `node_modules` folder of the
   search;
 - in each copy that is nearer than the selected one, each absent file that can
-  supply the import.
+  supply the import;
+- in the selected copy, each absent file that Vite tries before the selected
+  file. When a package imports itself through its `exports`, the selected copy is
+  the package itself.
 
 So when a build of a workspace package deletes and writes a file, Serve comes
-back to that package.
+back to that package. Serve also follows a new file that wins in the same copy.
 
 ## State Files Of The Installation
 
@@ -117,9 +122,8 @@ input. Vite cannot load a package from there.
 
 A plugin or a config of the project can write a state file in each request.
 Serve treats such a write like a [write of a load of
-`main.*`](./mokly-storybook-main.md#files-that-a-load-changes): it starts the
-next rebuild, and it starts none after ten rebuilds in a row that each changed
-the file. An install changes a state file only a few times, so it does not reach
+`main.*`](./mokly-storybook-main.md#files-that-a-load-changes), with the same
+limit. An install changes a state file only a few times, so it does not reach
 this limit.
 
 ## Related Docs

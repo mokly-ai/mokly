@@ -59,22 +59,22 @@ listeners of the plugins of each setup, once. A `bundle` request never uses a
 transform of older bytes than the bytes that the graph reports.
 
 In Serve, a change to an input that reloads a setup, such as `main.*`, a preset
-module, a Vite config file, or an env file, replaces the sidecar process before
-the setup loads again. So does a change to a file that a plugin transforms with
-`transformRequest`, or to a compiler option, or a field that selects one, in a
-file that decides the layout of an imported workspace package. For these two
-kinds of file, the [rule for a change during a
+module, a Vite config file, or an env file, replaces the sidecar process before the
+setup loads again. So does a change to a file that a plugin transforms with
+`transformRequest`, to a [module that a stylesheet plugin
+loads](./mokly-vite-adapter-setups.md#modules-that-a-stylesheet-plugin-loads), or to
+a compiler option, or a field that selects one, in a file that decides the layout of
+an imported workspace package. There, the [rule for a change during a
 request](./mokly-watch-runtime.md#changes-during-a-vite-request) also applies. A
 change to another file that only a stylesheet transform reads keeps the process.
-Decision: a new process. Rejected: a reload in one process, because Storybook,
-Node, and Vite then keep what they loaded.
+Decision: a new process. Rejected: a reload in one process, because Storybook, Node,
+and Vite then keep what they loaded.
 
-The `bundle` and `transformViteCss` requests of a side use the same setups
-while these inputs stay unchanged. A change to the entry files or to the
-stories files does not reload a setup. When a file moves to a root of another
-part, the file compiles with the setup that the
-[setup rules](./mokly-vite-adapter-setups.md#the-setup-of-each-part) give its
-new part.
+The `bundle` and `transformViteCss` requests of a side use the same setups while
+these inputs stay unchanged. A change to the entry files or to the stories files
+does not reload a setup. When a file moves to a root of another part, the file
+compiles with the setup that the [setup
+rules](./mokly-vite-adapter-setups.md#the-setup-of-each-part) give its new part.
 
 A setup stores whether the last `bundle` request that used it has stories files.
 A `bundle` request that changes this value, such as with the first stories file
@@ -133,8 +133,8 @@ Rejected: a failed compile, because a file that lands at the start then ends Ser
 These files are also lookup inputs, present or absent, because each can win the next lookup.
 A file that appears later counts as absent until the next check:
 
-- for a JavaScript or stylesheet import of a package, the files of a
-  [nearer copy](./mokly-vite-adapter-packages.md#nearer-copies-of-a-package);
+- for a JavaScript or stylesheet import of a package, the files that can win in
+  [its copies](./mokly-vite-adapter-packages.md#nearer-copies-of-a-package);
 - for a CSS `@import` of a path from the root, such as `/theme.css`, that a
   source file supplies, the file at exactly that path in the public directory of
   the setup. The file is an input of the request, not of its setup. When a
@@ -195,8 +195,8 @@ input under the
 [stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms).
 
 A file that a plugin of the setup writes is a watched change like any other
-edit. Decision: Mokly makes no exception for these writes. The plugins of the
-setup keep the consumer build's trust, as PostCSS plugins do.
+edit. Decision: no exception for these writes, apart from a module that a
+stylesheet plugin writes and then loads. Plugins keep the consumer build's trust.
 
 ## The Base Side
 

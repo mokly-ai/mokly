@@ -1,6 +1,6 @@
 //! Deliver Vite's inline CSS without a second import walk or CSS Modules pass.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::fixed;
 use mokly_model::material::digest;
@@ -31,6 +31,9 @@ pub struct Stylesheet {
     pub import_links: Vec<String>,
     /// Vite setup files and resolution candidates, separate from the closure.
     pub metadata: BTreeMap<String, Option<String>>,
+    /// Files that a plugin loaded through the runtime, and that no lookup of Mokly read. A
+    /// plugin can report such a file too, and then `dependencies` also holds it.
+    pub loaded: BTreeSet<String>,
 }
 
 /// One side's native inline transforms.
@@ -131,10 +134,14 @@ pub fn bundle(
         for (path, digest) in source.dependencies.iter().chain(&source.metadata) {
             prepared.result.resolution_files.insert(path.clone());
             if let Some(digest) = digest {
-                prepared
-                    .result
-                    .read_evidence
-                    .insert(path.clone(), ReadBaseline::Late(digest.clone()));
+                prepared.result.read_evidence.insert(
+                    path.clone(),
+                    if source.loaded.contains(path) {
+                        ReadBaseline::Loaded(digest.clone())
+                    } else {
+                        ReadBaseline::Late(digest.clone())
+                    },
+                );
             }
         }
         let mut edits = Vec::new();

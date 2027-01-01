@@ -873,6 +873,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   time of the bundle. A file that came later counts as absent, and the next check
   finds it. It also stops the record at 8 MiB of paths, so that a bundle still
   fits the frame limit.
+- [`src/sidecar/package-supplier.ts`](./package-supplier.ts) holds
+  `recordSupplyingCopy`, which records the better absent files of the copy that
+  supplied an import: those that the compiler tries before the selected file. It
+  also finds the package that imports itself through its `exports`. The order
+  comes from the caller, as a `LookupOrder`, and `MissingImports.copyOrders`
+  gives it each place where the import can start in the copy.
+  `recordBundlePackages` uses the esbuild order of `folder-candidate-order.ts`.
+  The Vite lookups use `viteFileOrder` of
+  [`src/sidecar/vite-file-order.ts`](./vite-file-order.ts). A selected file that
+  the order does not hold, such as the choice of a plugin, records nothing. One
+  request records at most 4 MiB of these paths.
 
 ### Package Folder and PnP Evidence
 
@@ -1459,6 +1470,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   expected write changed. `reported` keeps these states, and `nestedInputsChanged`
   compares them before the next request. After a failure, `keepLoadedInputs` keeps the
   states of the files that the request loaded first.
+- [`vite-late-loads.ts`](./vite-late-loads.ts) records the repository
+  [modules that a stylesheet plugin loads](../../../../docs/protocol/mokly-vite-adapter-setups.md#modules-that-a-stylesheet-plugin-loads).
+  Node runs no resolve hook for a `require` that it answered before. So `startRequire`
+  runs in the `require` of `compilePackages`, and `recordSelection` in the resolve
+  hook, and they keep what each request selected for the life of the process.
+  `recordLateLoads` runs the load and transform hooks of a stylesheet and puts these
+  files in its lookups. The callbacks of the lightningcss transformer carry no async
+  context, so `shareLateLoads` names the one transform that runs. `lateInputs` gives
+  the files to the metadata, and `lateInputs` of a stylesheet result names them. The
+  core keeps them in the keys and leaves them out of the last input check of a build.
 - [`vite-request-writes.ts`](./vite-request-writes.ts) holds `RequestWrites`, which
   applies the
   [rule for a change during a request](../../../../docs/protocol/mokly-watch-runtime.md#changes-during-a-vite-request)
@@ -1764,7 +1785,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
   For a package import, both use `recordVitePackage`, which calls
-  `recordNearerPackages`, and `recordPassedCopies`. The copies come from
+  `recordNearerPackages`. Both then call `recordPassedCopies` and
+  `recordViteSupplier`, which calls `recordSupplyingCopy`. For a file that Node
+  loads, `recordNodeEntry` records the order of the setup and the fixed order
+  of Vite. The copies come from
   `vitePackageCopies` in [`vite-package-copies.ts`](./vite-package-copies.ts),
   which gives `packageCopies` the folders of the plan. `viteProbe` leaves out a place that a link puts
   outside the allowed roots or that cannot be read, so such a place fails no

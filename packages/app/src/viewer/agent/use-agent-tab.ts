@@ -56,6 +56,11 @@ export interface AgentTabState {
    */
   sendAgain: (session: AgentSession, messages: readonly SentMessage[]) => void;
   /**
+   * End the session's running retry after the message that is on its way, as a
+   * Stop does, and forget the messages after it.
+   */
+  stopRetry: (sessionId: string) => void;
+  /**
    * The messages of a failed turn that a retry of the session has still to
    * send, the first of them refused when a refusal stopped it, or nothing.
    * They stay until they went or met a refusal that no retry can pass, also
@@ -104,13 +109,13 @@ export function useAgentTab(input: {
   // the answer to the one before it, so the first starts a turn or waits,
   // and each later one steers that turn or waits with it. `sent` hears the
   // messages left after each one that Mokly took, and the sequence of its
-  // event. Each message and each start carries the composer's model and effort,
-  // and its context.
+  // event, and answers whether they go too. Each message and each start carries
+  // the composer's model and effort, and its context.
   const toSession = useCallback(
     async (
       sessionId: string,
       bodies: readonly SentMessage[],
-      sent?: (rest: readonly SentMessage[], sequence: number) => void,
+      sent?: (rest: readonly SentMessage[], sequence: number) => boolean,
     ) => {
       for (const [index, message] of bodies.entries()) {
         const { body, context: given, attachments = [] } = message;
@@ -122,7 +127,7 @@ export function useAgentTab(input: {
           effort: model.effort,
         });
         apply({ kind: "message", sessionId, event });
-        sent?.(bodies.slice(index + 1), event.sequence);
+        if (sent?.(bodies.slice(index + 1), event.sequence) === false) return;
       }
     },
     [projectId, model, apply],
@@ -227,7 +232,7 @@ export function useAgentTab(input: {
           retries.run(session.id, messages, (sent) =>
             toSession(session.id, messages, (rest, sequence) => {
               taken();
-              sent(rest, sequence);
+              return sent(rest, sequence);
             }),
           ),
         refusals,
@@ -253,6 +258,7 @@ export function useAgentTab(input: {
     send,
     sendFrom,
     sendAgain,
+    stopRetry: retries.stop,
     rest: (session) => retries.rest(session.id),
     context,
     refusals,

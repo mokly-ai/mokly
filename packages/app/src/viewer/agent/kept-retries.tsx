@@ -9,7 +9,8 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { asApiError } from "../../api/errors";
+import { asApiError, unexpectedError } from "../../api/errors";
+import type { ApiError } from "../../api/errors";
 import { canRetry } from "../../api/form-error";
 import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { AgentSessionEvent } from "../../data/agent-sessions";
@@ -30,6 +31,19 @@ interface KeptRetry {
   after: number;
   /** The sequences of the messages that Mokly took from it. */
   taken: readonly number[];
+  /** Whether a Stop ended it, so that it only waits for the message on its way. */
+  stopped: boolean;
+}
+
+/** The refusals of retries that a Stop ended. */
+const endedByStop = new WeakSet<ApiError>();
+
+/**
+ * Whether a refusal came to the last message of a retry that a Stop ended. No
+ * message is then left that the composer could send again.
+ */
+export function endedRetry(error: ApiError): boolean {
+  return endedByStop.has(error);
 }
 
 /** The retries of one reader, by their branch and session. */
@@ -140,17 +154,24 @@ export interface BranchRetries {
   rest: (sessionId: string) => readonly SentMessage[] | undefined;
   /**
    * Run a retry of `messages`. `send` calls `taken` after each message that
-   * Mokly took, with those after it and the sequence of its event. A refusal
-   * that the same messages would meet again forgets the rest, and every other
-   * one keeps it. Each refusal still fails the work.
+   * Mokly took, with those after it and the sequence of its event, and goes on
+   * only while it answers true. A refusal that the same messages would meet
+   * again forgets the rest, as a Stop does, and every other one keeps it. Each
+   * refusal still fails the work.
    */
   run: (
     sessionId: string,
     messages: readonly SentMessage[],
     send: (
-      taken: (rest: readonly SentMessage[], sequence: number) => void,
+      taken: (rest: readonly SentMessage[], sequence: number) => boolean,
     ) => Promise<void>,
   ) => Promise<void>;
+  /**
+   * End the session's running retry, also one of an earlier viewer, after the
+   * message that is on its way, and forget those after it. A rest that waits for
+   * the reader's Try again stays.
+   */
+  stop: (sessionId: string) => void;
 }
 
 /**
@@ -186,21 +207,34 @@ export function useBranchRetries(
         runs: true,
         after: eventsOf(sessionId)?.at(-1)?.sequence ?? 0,
         taken: [],
+        stopped: false,
       };
+      const stopped = () => kept.all().get(place)?.stopped === true;
       kept.set(place, retry);
       try {
         await send((rest, sequence) => {
+          const goes = !stopped();
           retry = { ...retry, rest, taken: [...retry.taken, sequence] };
-          kept.set(place, rest.length > 0 ? retry : undefined);
+          kept.set(place, goes && rest.length > 0 ? retry : undefined);
+          return goes;
         });
       } catch (caught) {
-        const refused = asApiError(caught);
-        const settled = refused !== undefined && !canRetry(refused);
-        kept.set(place, settled ? undefined : { ...retry, runs: false });
-        throw caught;
+        const refused = asApiError(caught) ?? unexpectedError();
+        const ended = stopped();
+        if (ended) endedByStop.add(refused);
+        const over = ended || !canRetry(refused);
+        kept.set(place, over ? undefined : { ...retry, runs: false });
+        throw refused;
       }
     },
     [kept, key, eventsOf],
+  );
+  const stop = useCallback<BranchRetries["stop"]>(
+    (sessionId) => {
+      const retry = kept.all().get(key(sessionId));
+      if (retry?.runs) kept.set(key(sessionId), { ...retry, stopped: true });
+    },
+    [kept, key],
   );
 
   return useMemo(
@@ -215,7 +249,8 @@ export function useBranchRetries(
         return rest.length > 0 ? rest : undefined;
       },
       run,
+      stop,
     }),
-    [kept, all, key, readId, eventsOf, run],
+    [kept, all, key, readId, eventsOf, run, stop],
   );
 }

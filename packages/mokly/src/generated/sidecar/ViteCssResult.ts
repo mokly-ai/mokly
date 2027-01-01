@@ -38,6 +38,12 @@ importLinks?: Array<string>,
  */
 metadataInputs: { [key in string]: string | null },
 /**
+ * The inputs that a plugin loaded through Node during this transform and that no lookup of
+ * Mokly read, also when the plugin reports them. A plugin can write such a file again after
+ * its use.
+ */
+lateInputs?: Array<string>,
+/**
  * The state at the end of the request of each file that changed while it ran and that Vite
  * or a plugin can keep in memory, such as a workspace layout file.
  */

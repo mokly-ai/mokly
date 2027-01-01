@@ -125,12 +125,12 @@ path that can give its missing import a target to its state, or to `null` for no
 file. The reuse evidence proves these states without a read of the content. A good
 build does not watch these paths, but the [repair watch](./mokly-watch-runtime.md#rebuilds) does.
 
-For each import of a package that a bundle resolves, these files of each nearer
-copy are bundle metadata inputs: its `package.json`, present or absent, and each
-absent file that can supply the import. Nearer copies are those that the lookup
-tries before the one that supplies the file. So Serve rebuilds when a nearer copy
-or its file appears. A place that a link puts outside the allowed roots, or that
-cannot be read, is not an input and fails no request.
+For each import of a package that a bundle resolves, these files are metadata
+inputs: the `package.json` of each nearer copy, present or absent, each absent
+file there that can supply the import, and each absent file of the supplying copy
+that the lookup tries before the selected one. So Serve rebuilds when a better
+file appears. A place that a link puts outside the allowed roots, or that cannot
+be read, is not an input and fails no request.
 
 Source-side tsconfig paths take precedence over package lookup. A mapped bare
 package resolves inside its selected package scope, with the same conditions,

@@ -16,6 +16,7 @@ import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { bareSpecifier, withoutSuffix } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
+import { recordSelection } from "./vite-late-loads.js";
 import {
   mappedSide,
   nameQuery,
@@ -131,6 +132,7 @@ function registerSetupHooks(): void {
           load?.imports(specifier, context.parentURL),
         );
       if (load) scope.record = load.record;
+      let selected: string | undefined;
       try {
         const paths = viteConfigLookup()?.paths;
         const result = selectPackage(specifier, context.parentURL, (query) => {
@@ -145,11 +147,13 @@ function registerSetupHooks(): void {
               })
             : sideModule(paths, specifier, context, next(specifier, context));
         });
+        selected = result.url;
         if (scope) recordNodeImport(context, result.url);
         recordLocalModule(result.url);
         if (setup) load?.add(result.url, setup);
         return result;
       } finally {
+        recordSelection(specifier, context, selected);
         if (scope && setup) scope.record = setup;
       }
     },

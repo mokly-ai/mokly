@@ -135,7 +135,7 @@ export function recordPassedCopies(
  * folder of the copy that moved there. The manifest of the copy has its own
  * record, also when the whole copy came.
  */
-function cameSince(file: string, copy: string, since: bigint): boolean {
+export function cameSince(file: string, copy: string, since: bigint): boolean {
   if (path.basename(file) === "package.json") return false;
   try {
     if (!statSync(file).isFile()) return false;
@@ -147,7 +147,7 @@ function cameSince(file: string, copy: string, since: bigint): boolean {
   return false;
 }
 
-function realPath(file: string): string | undefined {
+export function realPath(file: string): string | undefined {
   try {
     return realpathSync(file);
   } catch {

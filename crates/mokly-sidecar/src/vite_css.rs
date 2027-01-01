@@ -57,6 +57,12 @@ pub struct ViteCss {
     pub import_links: Vec<String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
+    /// The inputs that a plugin loaded through Node during this transform and that no lookup of
+    /// Mokly read, also when the plugin reports them. A plugin can write such a file again after
+    /// its use.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub late_inputs: Vec<String>,
     /// The state at the end of the request of each file that changed while it ran and that Vite
     /// or a plugin can keep in memory, such as a workspace layout file.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

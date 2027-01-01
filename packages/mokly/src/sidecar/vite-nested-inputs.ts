@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { outdatedLateInputs, settleLateInputs } from "./vite-late-loads.js";
 import { currentViteReportDigest } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { RequestWrites } from "./vite-request-writes.js";
@@ -101,6 +102,7 @@ export async function settleNestedInputs(
   expects?: (file: string) => boolean,
 ): Promise<void> {
   const { nested } = setup.pluginReports;
+  settleLateInputs(expects);
   const outdated = await outdatedNestedInputs(setup);
   const settled = outdated.filter((file) => !expects || expects(file));
   for (const file of settled)
@@ -113,6 +115,7 @@ export async function nestedInputsChanged(
   { pluginReports: { nested }, stylesheetValues }: ViteSetup,
   events: ReadonlyMap<string, unknown>,
 ): Promise<boolean> {
+  if (outdatedLateInputs().length) return true;
   for (const file of nested.files(stylesheetValues))
     if (events.has(file)) return true;
   for (const [file, digest] of nested.reported)

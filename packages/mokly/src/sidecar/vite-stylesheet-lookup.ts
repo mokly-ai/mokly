@@ -10,7 +10,11 @@ import { vitePackageCopies } from "./vite-package-copies.js";
 import { customAlias, viteRenamed } from "./vite-plugin-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { SearchFailures } from "./vite-resolve-dispatch.js";
-import { recordPackageRoots, recordVitePackage } from "./vite-search-plan.js";
+import {
+  recordPackageRoots,
+  recordVitePackage,
+  recordViteSupplier,
+} from "./vite-search-plan.js";
 import type { ViteCandidate } from "./vite-search-plan.js";
 import { recordStylesheetLinks } from "./vite-stylesheet-links.js";
 import type { StylesheetWay } from "./vite-stylesheet-links.js";
@@ -83,6 +87,7 @@ export async function resolveViteStylesheet(
     if (failures.refuses(!keeps(() => selected.file, reached))) return;
     record(first || rooted ? file : undefined);
     recordPassedCopies(paths, copies, selected.file);
+    recordViteSupplier(paths, plan, target, selected.file, options);
     const confined = await lookup
       .resolveFile(file, target, selected)
       .catch(missingTarget(lookup, file, from, options));

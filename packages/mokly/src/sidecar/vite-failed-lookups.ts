@@ -8,6 +8,7 @@ import type { FailedLookups } from "./failed-lookups.js";
 import { pathState } from "./file-states.js";
 import type { ModulePaths } from "./module-paths.js";
 import { storybookLinks } from "./storybook-links.js";
+import { lateInputs } from "./vite-late-loads.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { partStorybookFolders } from "./vite-setups.js";
 
@@ -35,6 +36,7 @@ export async function viteLookups(
   for (const { paths, files, pluginInputs, setupReads } of inputs) {
     const digests = new Map<string, string | null | undefined>([
       ...(setupReads?.() ?? []),
+      ...lateInputs(paths),
       ...pluginInputs,
     ]);
     for (const [file, bytes] of files)

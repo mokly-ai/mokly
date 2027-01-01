@@ -3,6 +3,7 @@ import type { ResolveFnOutput } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import { bareSpecifier } from "./specifier.js";
+import { startRequire } from "./vite-late-loads.js";
 import { loaderQuery, nameQuery, nodeFile } from "./vite-node-files.js";
 
 /** The requests of packages that Node cannot load without `tsx`. */
@@ -23,8 +24,15 @@ const requestKey = (importer: string, specifier: string) =>
 export function compilePackages(active: () => boolean): void {
   const native = nodeModule.prototype.require;
   nodeModule.prototype.require = function (this: NodeJS.Module, id: string) {
-    const load = () => Reflect.apply(native, this, [id]) as unknown;
     const { filename } = this;
+    const load = () => {
+      const end = startRequire(filename, id, !this.loaded);
+      try {
+        return Reflect.apply(native, this, [id]) as unknown;
+      } finally {
+        end();
+      }
+    };
     if (!active() || !nameQuery(filename ?? "") || !bareSpecifier(id))
       return load();
     const key = requestKey(filename, id);

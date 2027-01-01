@@ -157,6 +157,14 @@ pub struct Bundle {
     pub directories: Vec<DirectoryDependency>,
 }
 
+impl Bundle {
+    /// The resolution files that a build reads again at its end.
+    pub fn rechecked_files(&self) -> impl Iterator<Item = &String> {
+        let read = |path: &&String| !self.read_evidence.only_loaded(path);
+        self.resolution_files.iter().filter(read)
+    }
+}
+
 /// Sidecar processing result. Dependency scanning belongs to its adapter.
 #[derive(Clone, Debug)]
 pub struct ProcessedCss {

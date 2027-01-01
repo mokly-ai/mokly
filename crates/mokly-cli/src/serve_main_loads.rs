@@ -150,7 +150,7 @@ impl MainLoads {
     }
 
     /// The origin of `event`, or none for a write of a load that starts no rebuild: the load found
-    /// the same content, or the path changed in too many rebuilds in a row.
+    /// the same content, or the path changed in too many rebuilds of the chain.
     pub(super) fn origin(
         &self,
         event: &Event,
@@ -246,6 +246,9 @@ mod serve_main_folders_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_main_loads_tests.rs"]
 mod serve_main_loads_tests;
+#[cfg(test)]
+#[path = "_tests_/serve_main_removed_tests.rs"]
+mod serve_main_removed_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_main_unnamed_tests.rs"]
 mod serve_main_unnamed_tests;

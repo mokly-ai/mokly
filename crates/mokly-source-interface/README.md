@@ -131,7 +131,7 @@ counts without using the disk.
   opened source into private storage and checks its captured digest.
 - [`src/read_evidence.rs`](./src/read_evidence.rs) defines `ReadEvidence` and
   `ReadBaseline`, which keep each observed whole-file, byte-range, and late
-  version of an input. `absent` keeps the module candidates that a lookup
+  version of an input, and the version of a module that a plugin loaded. `absent` keeps the module candidates that a lookup
   tried and that gave no file.
 - [`src/read_states.rs`](./src/read_states.rs) defines `FileState`, the
   identity, length, and modification time of a file, and `FileStates`, the

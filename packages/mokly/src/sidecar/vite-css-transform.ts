@@ -9,6 +9,7 @@ import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
+import { shareLateLoads } from "./vite-late-loads.js";
 import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
@@ -70,6 +71,7 @@ export class ViteCssTransform {
   readonly values = new ViteStylesheetValues();
   /** The stylesheet whose native transform runs now, for its lookups. */
   current: InlineStylesheet | undefined;
+  nativeCallbacks = false;
   /** A lookup found a public file that is newer than the list of the setup. */
   stalePublicFiles = false;
   private turn: Promise<unknown> = Promise.resolve();
@@ -82,10 +84,11 @@ export class ViteCssTransform {
     stylesheet: InlineStylesheet | undefined,
     transform: () => Promise<T>,
   ): Promise<T> {
+    const run = this.nativeCallbacks ? shareLateLoads(transform) : transform;
     const turn = this.turn.then(async () => {
       this.current = stylesheet;
       try {
-        return await transform();
+        return await run();
       } finally {
         this.current = undefined;
       }
@@ -239,7 +242,8 @@ export class ViteCssTransform {
       if (!sourceDigest || active.text === undefined)
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
-        if (input.paths.lookups.vacancies.has(name)) continue;
+        const { vacancies, loads } = input.paths.lookups;
+        if (vacancies.has(name) || loads.has(name)) continue;
         // An install that ends now starts a rebuild. It is no reason to fail.
         if (input.install.files.has(name)) continue;
         if (nested.replaced.has(name) || nested.rewritten.has(name)) continue;
@@ -270,6 +274,7 @@ export class ViteCssTransform {
           importedBy,
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
+          ...(metadata.lateNames.length && { lateInputs: metadata.lateNames }),
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),

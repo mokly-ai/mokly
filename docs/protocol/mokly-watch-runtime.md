@@ -1,6 +1,6 @@
 # Watch Runtime And Recovery
 
-Status: A new file at the target of a link that leads nowhere starts no fresh attempt during a failed build, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) fixes it.
+Status: A new file at the target of a link that leads nowhere starts no fresh attempt during a failed build, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) fixes it. Under the Vite adapter, a new file at the `exports` target of the Storybook framework package starts none either, until the framework target item (`plans/follow-ups/vite-framework-export-target-not-watched.md`) adds its watch. On Linux and macOS, a child process that started its own session can survive the clean exit of its sidecar, until the detached child item (`plans/follow-ups/detached-child-survives-clean-sidecar-exit.md`) decides how Mokly ends it.
 
 Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
@@ -129,12 +129,12 @@ move of a person.
 
 ## Changes During A Vite Request
 
-Vite and its plugins keep two kinds of file in memory: a file that a plugin transforms
-with `transformRequest`, and a file whose compiler options an imported workspace
-package uses. Such a file can change while a `bundle` or `transformViteCss` request
-runs. A person can save it, or a project plugin can write it in each request. Mokly
-cannot see which of the two made the change, so Serve compares it with the earlier
-requests.
+Vite and its plugins keep three kinds of file in memory: a file that a plugin transforms
+with `transformRequest`, a file whose compiler options an imported workspace package uses,
+and a [module that a stylesheet plugin
+loads](./mokly-vite-adapter-setups.md#modules-that-a-stylesheet-plugin-loads). Such a file
+can change while a `bundle` or `transformViteCss` request runs. A person can save it, or a
+plugin can write it each time. Mokly cannot see who did, so the earlier requests decide.
 
 - The first change counts as an edit. The request reports the state that it read, so
   Serve builds again. A sidecar process that keeps the earlier state does not answer
