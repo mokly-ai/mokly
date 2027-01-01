@@ -19,8 +19,8 @@ export type ResolveHook = (
   ...args: [...Parameters<ResolveHookSync>, resolving?: boolean]
 ) => ResolveFnOutput;
 
-/** More frames than Mokly and the resolvers of a project have above the call of Node. */
-const callSites = 20;
+/** More frames than Mokly has above the call of Node. */
+const callSites = 6;
 let selecting = false;
 
 export interface ActiveHook {
@@ -72,14 +72,14 @@ export function recordFile(
 /**
  * The file that a hook selects for a `require.resolve`, or the one that `find` gives for this
  * side when no hook selects one. `find` runs first, so each error stays that does not say that
- * there is no file. A resolver of the project can make requests of its own meanwhile, and they
- * get no selected file.
+ * there is no file. Its hooks do nothing then, because the caller does not get its file. A
+ * resolver of the project can make requests of its own meanwhile, and they get no selected file.
  */
-export function selectedFile(
-  active: readonly ActiveHook[],
+export function selectedFile<T extends ActiveHook>(
+  active: readonly T[],
   conditions: string[],
   call: Request,
-  find: () => unknown,
+  find: (active: readonly T[]) => unknown,
 ): unknown {
   const { request, importer } = call;
   if (
@@ -87,10 +87,10 @@ export function selectedFile(
     !active.some(({ selects }) => selects?.(request, importer)) ||
     !requireResolves()
   )
-    return find();
+    return find(active);
   selecting = true;
   try {
-    find();
+    find(active.map((hook) => ({ ...hook, resolve: unchanged })));
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
   } finally {
@@ -98,6 +98,9 @@ export function selectedFile(
   }
   return runHooks(active, conditions, call);
 }
+
+const unchanged: ResolveHook = (specifier, context, next) =>
+  next(specifier, context);
 
 /** Whether `require.resolve` of Node made the request. A tool can give the same arguments. */
 function requireResolves(): boolean {

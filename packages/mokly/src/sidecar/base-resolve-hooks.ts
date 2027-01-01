@@ -97,15 +97,17 @@ export function answerResolve(): void {
           Reflect.apply(native, nodeModule, [request, from, isMain, options]),
         ),
     };
-    return selectedFile(active, conditions, call, () => {
-      const bases = activeBases();
+    // A resolver that the project installed later gets each error of Node first, and it can
+    // change the name of a request, so that this name is not the one that the file asks for.
+    const last = Reflect.get(nodeModule, "_resolveFilename") === answer;
+    const find = (active: readonly SideHook[]) => {
+      const bases = activeBases(active);
       if (bases.length) return baseFile(bases, conditions, call);
-      // A resolver that the project installed later gets each error of Node first.
-      const last = Reflect.get(nodeModule, "_resolveFilename") === answer;
       return workingFile(active, conditions, call, last, () =>
         Reflect.apply(native, nodeModule, args),
       );
-    });
+    };
+    return last ? selectedFile(active, conditions, call, find) : find(active);
   };
   Reflect.set(nodeModule, "_resolveFilename", answer);
 }
@@ -148,8 +150,8 @@ function resolveConditions(): string[] | undefined {
   }
 }
 
-function activeBases(): ActiveBase[] {
-  return hooks.flatMap(({ resolve, side }) => {
+function activeBases(from: readonly SideHook[] = hooks): ActiveBase[] {
+  return from.flatMap(({ resolve, side }) => {
     const paths = side()?.base;
     return paths ? [{ resolve, paths }] : [];
   });

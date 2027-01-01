@@ -1400,7 +1400,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node still answers first. When an installed file asks for a React module that the
   generation selects, `selectedFile` of [`hook-requests.ts`](./hook-requests.ts) gives
   the selected file, as a later release does. An error that does not say that Node found
-  no file stays. For another request in the working tree, the answer of Node stays, and
+  no file stays. A resolver that the project installed after Mokly can change the name of a
+  request, so there, and for another request in the working tree, the answer of Node stays, and
   `recordFile` runs the hooks only to record the file. Without an answer, the hooks look
   for the package in the package roots.
   When they also find none, or when the project replaced the function later, they
