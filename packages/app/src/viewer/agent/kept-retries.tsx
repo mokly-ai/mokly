@@ -146,8 +146,8 @@ export interface BranchRetries {
    * Mokly took, with those after it and the sequence of its event, and goes on
    * only while it answers true. A refusal that the same messages would meet
    * again forgets the rest, and every other one keeps it. Each refusal still
-   * fails the work. After a Stop, only one that the tab answers in its own way
-   * does, because no message is left that the reader could send again.
+   * fails the work. After a Stop, only one that stops every message does, such
+   * as a pause, because no message is left that the composer could send again.
    */
   run: (
     sessionId: string,
@@ -216,7 +216,8 @@ export function useBranchRetries(
           place,
           ended || settled ? undefined : { ...retry, runs: false },
         );
-        if (!ended || (refused && sendRefusal(refused))) throw caught;
+        const kind = refused && sendRefusal(refused)?.kind;
+        if (!ended || (kind && kind !== "limit")) throw caught;
       }
     },
     [kept, key, eventsOf],

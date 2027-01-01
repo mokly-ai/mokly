@@ -25,14 +25,20 @@ const [first, second] = ["Change the hero button", "Also update the footer"];
 
 /**
  * The failed turn of the session Hero, in which a later turn runs, and a press
- * of Stop, which Mokly refuses for `stopFails`.
+ * of Stop, which Mokly refuses for `stopFails` or never answers. Another branch
+ * holds the session Other.
  */
-async function drawn(t: TestContext, stopFails?: ApiReason) {
+async function drawn(
+  t: TestContext,
+  stopFails?: ApiReason | "no answer",
+  other = ownSession("Other"),
+) {
   let stops = 0;
   const stopRoute = {
     onRequest({ schemaPath }: { schemaPath: string }) {
       if (!schemaPath.endsWith("/stop")) return undefined;
       stops += 1;
+      if (stopFails === "no answer") return new Promise<Response>(() => {});
       return stopFails ? refused(stopFails) : Response.json({});
     },
   };
@@ -42,7 +48,7 @@ async function drawn(t: TestContext, stopFails?: ApiReason) {
   hero.session = { ...hero.session, activity: "running" };
   const page = await branchesTab(t, {
     one: [hero],
-    two: [ownSession("Other")],
+    two: [other],
   });
   return {
     page,
@@ -77,13 +83,33 @@ for (const [where, around, stopFails] of [
     assert.deepEqual(page.sent, [first, first, second]);
   });
 
-test("a refusal of the message on its way after a Stop leaves the composer at rest with nothing to send again", async (t) => {
-  const { page, stop, state } = await drawn(t);
+test("a Stop ends its session's Try again before Mokly answers it, and leaves the Try again of another session running", async (t) => {
+  const [third, fourth] = ["Move the logo", "Change its colour"];
+  const turn = failedTurn("agent_failed").map((event) =>
+    event.kind === "message"
+      ? { ...event, body: event.messageId === "m1" ? third : fourth }
+      : event,
+  );
+  const other = ownSession("Other", turn);
+  const { page, stop } = await drawn(t, "no answer", other);
   await page.retryTurn();
+  await page.openThreads("two");
+  await page.retryTurn();
+  await page.openThreads("one");
   await stop();
-  await page.refuse("unavailable");
-  assert.deepEqual(state(), { send: "Send", sent: [first], stops: 1 });
+  await page.take();
+  await page.take();
+  assert.deepEqual(page.sent, [first, third, fourth]);
 });
+
+for (const reason of ["unavailable", "agent-sandbox-limit"] as const)
+  test(`a refusal of the message on its way for ${reason} after a Stop leaves the composer at rest with nothing to send again`, async (t) => {
+    const { page, stop, state } = await drawn(t);
+    await page.retryTurn();
+    await stop();
+    await page.refuse(reason);
+    assert.deepEqual(state(), { send: "Send", sent: [first], stops: 1 });
+  });
 
 test("a message that no login can run still shows the no-login notice after a Stop", async (t) => {
   const { page, stop, state } = await drawn(t);
