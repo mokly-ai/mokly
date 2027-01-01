@@ -1,5 +1,7 @@
 # Sidecar Cancellation And Timeouts
 
+Status: On Linux and macOS, a child process that started its own session can survive the clean exit of its sidecar, until the detached child item (`plans/follow-ups/detached-child-survives-clean-sidecar-exit.md`) decides how Mokly ends it.
+
 The [sidecar protocol](./mokly-sidecar.md) owns process and transport lifetimes.
 
 ## Cancellation And Timeouts

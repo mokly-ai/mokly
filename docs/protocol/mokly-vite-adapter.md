@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
+Status: CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range. When a setup selects React with an alias and also loads an installed package that uses React, a page can still get that package with the default React, until the setup package item (`plans/follow-ups/vite-setup-package-keeps-another-react.md`) gives it the selected one.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
