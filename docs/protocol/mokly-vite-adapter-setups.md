@@ -108,9 +108,11 @@ effects.
 ## Files That A Plugin Loads Through Node
 
 A plugin of the setup can load a repository module with `require` or `import()` while it handles a
-stylesheet, a JavaScript module, or a generated module. These files are then inputs:
+stylesheet, a JavaScript module, or a generated module. It can also load one through a module without
+a file, such as one of a `data:` address. These files are then inputs:
 
-- the module, and each repository module that it loads while it starts;
+- the module that Node loads, and each repository module that it loads while it starts. A file that
+  a resolve hook of the project only looks up is no input. Each query of an ES module has its own imports;
 - for a workspace package that a name selects, also the `package.json` that selects the module;
 - for a path that gives no file, each candidate of the lookup, as an absent file.
 
@@ -164,12 +166,11 @@ A package that only a package root has is found too, such as a PostCSS plugin th
 a config names as text. Before Node 24.15, a resolver that the project installs
 after the start of the setup gets the error of Node first.
 
-Decision: the found file is an input, because a setup normally reads it. This also
-applies to a module of a page, such as the target of an alias, so an edit of it
-renders each page again. A setup that needs only the path can use `path.resolve`.
-Rejected: only the files that the setup loads as modules, because Serve and Changes
-then miss an edit of a data file. Rejected: no input when a page imports the file,
-because the setup can read its text too, and the page is then out of date.
+Decision: the found file is an input, because a setup normally reads it. This also applies to a
+module of a page, such as the target of an alias, so an edit of it renders each page again. A setup
+that needs only the path can use `path.resolve`. Rejected: only the files that the setup loads as
+modules, because Serve and Changes then miss an edit of a data file. Rejected: no input when a page
+imports the file, because the setup can read its text too, and the page is then out of date.
 
 ## Folders That A Setup Searches
 
@@ -179,10 +180,9 @@ A config, a module that it loads, and a plugin can call `require.resolve` with
 the folder of the caller has the package. Each supported Node release gives the
 same answer. A call without `paths` starts at the folder of the caller.
 
-A project can replace the resolver of Node, for example for an alias. Its resolver
-can answer `require` and `require.resolve` with the name of a builtin module, such
-as `fs`, or with another name that is no file. The setup then gets that module or
-that name, as in `vite build`.
+A project can replace the resolver of Node, for example for an alias. Its resolver can answer
+`require` and `require.resolve` with the name of a builtin module, such as `fs`, or with another
+name that is no file. The setup then gets that module or that name, as in `vite build`.
 
 ## File URLs
 

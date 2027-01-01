@@ -1534,11 +1534,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`vite-late-loads.ts`](./vite-late-loads.ts) records the repository
   [files that a plugin loads through Node](../../../../docs/protocol/mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node).
   Node runs no resolve hook for a `require` that it answered before. So `startRequire`
-  runs in the `require` of `compilePackages`, and `recordSelection` in the resolve
-  hook, and they keep what each request selected for the life of the process.
+  runs in the `require` of `compilePackages`, and it keeps what each request selected for
+  the life of the process. `observeSelections` keeps a resolve hook before the hooks of
+  the project, which run from the newest to the oldest. So the record has the module that
+  Node loads, and not one that a hook of the project only looks up. `recordSelection`
+  adds the lookups that Mokly made for it. When a hook gives the answer itself,
+  `resolvesAddress` leaves out a native `import.meta.resolve`, which loads nothing.
+  The record names a module by its full address.
+  A `require` names only the file of its caller, so it counts for each query of the file.
   `recordUses` gives a hook of Vite the targets that its plugins use. The callbacks of
   the lightningcss transformer carry no async context, so `shareLateLoads` names the
   one transform that runs.
+- [`vite-late-files.ts`](./vite-late-files.ts) gives the repository files of such a target
+  with their first states, or the places where a lookup found no file.
 - [`vite-late-inputs.ts`](./vite-late-inputs.ts) decides which of these files are
   inputs of the request that runs. `startLateLoads` starts a request, and
   `recordLateLoads` runs each load and transform hook and puts the files in the lookups

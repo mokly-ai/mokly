@@ -8,11 +8,11 @@ import {
   changeTime,
   firstChange,
   lastChange,
-  reachedTargets,
-  recordUses,
   targetFiles,
-} from "./vite-late-loads.js";
-import type { Digest, Uses } from "./vite-late-loads.js";
+} from "./vite-late-files.js";
+import type { Digest } from "./vite-late-files.js";
+import { reachedTargets, recordUses } from "./vite-late-loads.js";
+import type { Uses } from "./vite-late-loads.js";
 import { firstReads, sharedModule } from "./vite-node-loads.js";
 import type { RequestWrites } from "./vite-request-writes.js";
 import { viteFile } from "./vite-urls.js";
@@ -86,8 +86,8 @@ function keepUses(
       if (target !== used && uses.has(target)) continue;
       if (
         source &&
-        target.queried &&
         target.file === source &&
+        /[?#]/.test(target.url ?? "") &&
         loadsAgain(source)
       )
         continue;

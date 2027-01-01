@@ -1,4 +1,5 @@
 import type { ResolveHookContext } from "node:module";
+import { getCallSites } from "node:util";
 
 const namespace = "vite-module-runner:import-meta-resolve/v1/";
 
@@ -41,4 +42,18 @@ export function authoredImport(
       };
   }
   return { specifier, context };
+}
+
+/**
+ * Whether a native `import.meta.resolve` started the lookup of Node that runs now. It asks for the
+ * address alone, and only the calls inside Node tell it from an import.
+ */
+export function resolvesAddress(): boolean {
+  const scripts = getCallSites(20).map(({ scriptName }) => scriptName);
+  const internal = (name: string) => name.startsWith("node:");
+  const inner = scripts.slice(scripts.findIndex(internal));
+  const end = inner.findIndex((name) => !internal(name));
+  return inner
+    .slice(0, end < 0 ? undefined : end)
+    .some((name) => name.endsWith("/initialize_import_meta"));
 }

@@ -88,6 +88,16 @@ for (const [name, sources, inputs] of [
     ["tools/color.mjs", "tools/inner.cjs"],
   ],
   [
+    "imports through a generated module",
+    {
+      "postcss.config.cjs": postcss(
+        '(await import("data:text/javascript," + encodeURIComponent("export * from " + JSON.stringify(require("node:url").pathToFileURL(__dirname + "/tools/color.mjs").href)))).color',
+      ),
+      ...module,
+    },
+    ["tools/color.mjs", "tools/inner.cjs"],
+  ],
+  [
     "requires again after it cleared the cache",
     {
       "postcss.config.cjs": postcss(
@@ -128,6 +138,42 @@ for (const [name, sources, inputs] of [
       await shutdown();
     });
 
+test("a stylesheet gets only the files of the query that its plugin imports", async (context) => {
+  const { transform, shutdown } = await lateStylesheets(context, {
+    "postcss.config.cjs": postcss(
+      '(await import("./tools/theme.mjs?" + (root.source.input.file.includes("site") ? "dark" : "light"))).color',
+    ),
+    "tools/theme.mjs": `const name = import.meta.url.split("?")[1];
+      export const { color } = await import("./" + name + ".mjs");`,
+    "tools/dark.mjs": 'export const color = "navy";',
+    "tools/light.mjs": 'export const color = "teal";',
+  });
+  for (const [file, theme] of [
+    [site, "tools/dark.mjs"],
+    [other, "tools/light.mjs"],
+    [site, "tools/dark.mjs"],
+  ] as const) {
+    const { lateInputs } = await transform(file);
+    assert.deepEqual(lateInputs?.sort(), [theme, "tools/theme.mjs"]);
+  }
+  await shutdown();
+});
+
+test("a stylesheet gets what a CommonJS module that exports an ES module loaded for another one", async (context) => {
+  const { transform, shutdown } = await lateStylesheets(context, {
+    "postcss.config.cjs": postcss(
+      '(await (root.source.input.file.includes("site") ? require("./tools/wrapper.cjs") : import("./tools/wrapper.cjs?late")), "navy")',
+    ),
+    "tools/wrapper.cjs": `import("./inner.cjs"); module.exports = require("./plain.mjs");`,
+    "tools/plain.mjs": "export {};",
+  });
+  const files = ["inner.cjs", "plain.mjs", "wrapper.cjs"];
+  const inputs = files.map((file) => `tools/${file}`);
+  for (const file of [site, other])
+    assert.deepEqual((await transform(file)).lateInputs?.sort(), inputs);
+  await shutdown();
+});
+
 test("the failed lookups hold a module that a stylesheet plugin loaded before it failed", async (context) => {
   const { root, transform, shutdown } = await lateStylesheets(context, {
     "postcss.config.cjs": postcss(`${late}.missing.name`),
@@ -135,6 +181,22 @@ test("the failed lookups hold a module that a stylesheet plugin loaded before it
   const { lookups } = await failure(transform());
   for (const file of lateFiles)
     assert.equal(lookups[file], pathState(path.join(root, file)), file);
+  await shutdown();
+});
+
+test("a stylesheet whose plugin gets a builtin module in place of a late file has no late file", async (context) => {
+  const { transform, shutdown } = await lateStylesheets(context, {
+    "postcss.config.cjs": `const { registerHooks } = require("node:module");
+      const late = require("node:path").join(__dirname, "tools/color.cjs");
+      let builtin;
+      registerHooks({ resolve: (specifier, context, next) =>
+        next(specifier !== "virtual-color" ? specifier : builtin ? "node:path" : late, context) });
+      ${postcss('(builtin = root.source.input.file.includes("other.css"), delete require.cache[late], require("virtual-color").color ?? "olive")')}`,
+  });
+  assert.deepEqual((await transform(site)).lateInputs?.sort(), lateFiles);
+  const { text, lateInputs } = await transform(other);
+  assert.match(text, /olive/u);
+  assert.equal(lateInputs, undefined);
   await shutdown();
 });
 
@@ -188,16 +250,21 @@ test("an edit of a late file needs a fresh worker", async (context) => {
 const writer = `(fs.writeFileSync(__dirname + "/${made}",
   'exports.color = "navy"; // ' + process.hrtime.bigint()), require("./${made}").color)`;
 
-for (const expectedWrites of [undefined, unexpected])
-  test(`a late file that the plugin writes first is no input ${expectedWrites ? "in Serve" : "in a build"}`, async (context) => {
-    const { transform, shutdown } = await lateStylesheets(context, {
-      "postcss.config.cjs": postcss(writer),
+for (const [name, source] of [
+  ["writes", writer],
+  ["resolves and writes", `(require.resolve("./${made}"), ${writer})`],
+])
+  for (const expectedWrites of [undefined, unexpected])
+    test(`a late file that the plugin ${name} first is no input ${expectedWrites ? "in Serve" : "in a build"}`, async (context) => {
+      const { transform, shutdown } = await lateStylesheets(context, {
+        "postcss.config.cjs": postcss(source!),
+        ...(source !== writer && { [made]: 'exports.color = "teal";' }),
+      });
+      const { text, metadataInputs } = await transform(site, expectedWrites);
+      assert.match(text, /navy/u);
+      assert.ok(!(made in metadataInputs));
+      await shutdown();
     });
-    const { text, metadataInputs } = await transform(site, expectedWrites);
-    assert.match(text, /navy/u);
-    assert.ok(!(made in metadataInputs));
-    await shutdown();
-  });
 
 test("a build keeps the first state of a late file that a plugin writes after its use", async (context) => {
   const { digest, transform, shutdown } = await lateStylesheets(context, {

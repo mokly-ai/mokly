@@ -27,7 +27,7 @@ export function compilePackages(active: () => boolean): void {
   nodeModule.prototype.require = function (this: NodeJS.Module, id: string) {
     const { filename } = this;
     const load = () => {
-      const end = startRequire(filename, id, !this.loaded);
+      const end = startRequire(this, id);
       try {
         return requireWithReact(
           this,
