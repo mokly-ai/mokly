@@ -4,8 +4,8 @@ import test from "node:test";
 
 import { withSetupWatch } from "./fixtures/vite_setup_watch.js";
 import { component, stylesheetConfig } from "./fixtures/vite_stylesheets.js";
-import { link } from "./helpers/native_resolution.js";
 import { consumer } from "./helpers/mokly_serve.js";
+import { link } from "./helpers/native_resolution.js";
 
 const page = "card/index.mobile.html";
 const near = "src/parts/node_modules/script";
