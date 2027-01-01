@@ -36,6 +36,24 @@ function canvasFrame(page: Page, label: string): FrameLocator {
   return page.getByRole("figure", { name: label }).locator(PAGE).contentFrame();
 }
 
+/**
+ * Wait until the live runtime of a frame renders its page. The runtime then
+ * replaces the static body, so a press, a focus, or a value that comes
+ * before can be lost.
+ */
+async function untilLive(frame: FrameLocator): Promise<void> {
+  await expect
+    .poll(() =>
+      frame
+        .locator("body")
+        .evaluate((body) =>
+          Object.keys(body).some((key) => key.startsWith("_reactListening")),
+        )
+        .catch(() => false),
+    )
+    .toBe(true);
+}
+
 test("browse a settings pane on the canvas in both schemes", async ({
   page,
 }) => {
@@ -64,6 +82,7 @@ test("browse a settings pane on the canvas in both schemes", async ({
     );
   }
   const desktop = canvasFrame(page, "Desktop · Light");
+  await untilLive(desktop);
   await expect(desktop.locator(".fo-stage-canvas")).toBeVisible();
   await expect(desktop.locator('[role="dialog"]')).toBeVisible();
   await desktop
@@ -92,6 +111,7 @@ test("every settings pane is reachable from the dialog rail", async ({
     ["Account", "account"],
   ] as const) {
     const frame = canvasFrame(page, "Desktop · Light");
+    await untilLive(frame);
     await frame
       .getByRole("navigation", { name: "Settings sections" })
       .getByRole("link", { name: label, exact: true })
@@ -118,6 +138,7 @@ test("account entry keeps keyboard focus and reaches sign in", async ({
     "data-viewport",
     "desktop",
   );
+  await untilLive(frame);
   await frame.getByLabel("Email", { exact: true }).fill("reviewer@example.com");
   await frame.getByLabel("Email", { exact: true }).press("Tab");
   await expect(

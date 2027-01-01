@@ -4,7 +4,7 @@ import { ISOLATED_CATALOGUE_SETUP_TIMEOUT_MS } from "../helpers/fixture_timing.j
 
 import { test } from "./browser_test.js";
 import { documentFavicon } from "./document_error_allowance.js";
-import { LIVE_SANDBOX } from "./frame_address.js";
+import { LIVE_SANDBOX, untilLive } from "./frame_address.js";
 import { startLinkControlFixture } from "./link_controls_fixture.js";
 import { openPanelTab } from "./panel_actions.js";
 import { useCaseStepFrame } from "./use_case_steps.js";
@@ -88,6 +88,8 @@ test("child links provide keyboard focus and activation despite component outlin
   page,
 }) => {
   await page.goto(`${controls.url}/view/home/`);
+  // The live runtime replaces the body, and the focus in it, at its start.
+  await untilLive(page.locator(canvasFrame("mobile")));
   const frame = page.frameLocator(canvasFrame("mobile"));
   const link = frame.locator("#outline-reset");
   await frame.getByTestId("continue").focus();
