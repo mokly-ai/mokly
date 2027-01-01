@@ -96,6 +96,12 @@ export function withViteNodePeers<T>(
     return active.run(undefined, () => withSelectedReact(undefined, run));
   if (!installed) {
     registerSideHooks(side, {
+      selects(specifier, importer) {
+        const generation = active.getStore();
+        if (!generation || !reactImport.test(specifier)) return false;
+        const { href } = pathToFileURL(importer);
+        return selections.get(generation)?.(specifier, href) !== undefined;
+      },
       resolve(specifier, context, nextResolve) {
         const generation = active.getStore();
         const react = reactImport.test(specifier);

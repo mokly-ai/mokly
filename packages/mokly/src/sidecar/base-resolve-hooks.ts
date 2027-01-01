@@ -13,8 +13,9 @@ import {
   requestContext,
   runHooks,
   searched,
+  selectedFile,
 } from "./hook-requests.js";
-import type { ActiveHook, Request, ResolveHook } from "./hook-requests.js";
+import type { ActiveHook, Request } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import {
@@ -30,8 +31,7 @@ import { nodeFile } from "./vite-node-files.js";
 /** The side that a hook serves now, with the paths of a base, or nothing outside its work. */
 type HookSide = () => { base?: ModulePaths | undefined } | undefined;
 
-interface SideHook {
-  resolve: ResolveHook;
+interface SideHook extends ActiveHook {
   side: HookSide;
 }
 
@@ -56,10 +56,10 @@ let running = false;
 /** Register module hooks, which `answerResolve` also uses. */
 export function registerSideHooks(
   side: HookSide,
-  { resolve, load }: { resolve: ResolveHook; load: LoadHookSync },
+  { load, ...hook }: ActiveHook & { load: LoadHookSync },
 ): void {
-  registerHooks({ resolve: chainedHook(resolve), load });
-  hooks.unshift({ resolve, side });
+  registerHooks({ resolve: chainedHook(hook.resolve), load });
+  hooks.unshift({ ...hook, side });
 }
 
 /**
@@ -97,6 +97,8 @@ export function answerResolve(): void {
           Reflect.apply(native, nodeModule, [request, from, isMain, options]),
         ),
     };
+    const selected = selectedFile(active, conditions, call);
+    if (selected !== undefined) return selected;
     const bases = activeBases();
     if (bases.length) return baseFile(bases, conditions, call);
     // A resolver that the project installed later gets each error of Node first.

@@ -1386,9 +1386,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`base-resolve-hooks.ts`](./base-resolve-hooks.ts). Node before 24.15 runs no
   hook for `require.resolve`. There, `answerResolve` replaces the internal
   `Module._resolveFilename` on both sides. A probe finds such a release.
-  Node still answers first. In the working tree its answer stays, and `recordFile`
-  of [`hook-requests.ts`](./hook-requests.ts) runs the hooks only to record the
-  file. Without an answer, the hooks look for the package in the package roots.
+  Node still answers first. When an installed file asks for a React module that the
+  generation selects, `selectedFile` of [`hook-requests.ts`](./hook-requests.ts) gives
+  the selected file, as a later release does. An error that does not say that Node found
+  no file stays. For another request in the working tree, the answer of Node stays, and
+  `recordFile` runs the hooks only to record the file. Without an answer, the hooks look
+  for the package in the package roots.
   When they also find none, or when the project replaced the function later, they
   only record the names that Node tried, and the caller gets the error of Node. On a base, an answer inside the base stays. The
   resolve hooks map a repository file that the base has, and they find a package of

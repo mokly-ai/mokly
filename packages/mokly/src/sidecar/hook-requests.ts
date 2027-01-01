@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { pathImport } from "./vite-import-probes.js";
+import { viteMissingImport } from "./vite-lookup-paths.js";
 
 /**
  * A resolve hook of Mokly. `resolving` tells that Mokly runs it for a `require.resolve`, in a
@@ -19,6 +20,8 @@ export type ResolveHook = (
 
 export interface ActiveHook {
   resolve: ResolveHook;
+  /** Whether the hook selects the module for the file `importer`, whatever Node finds. */
+  selects?: (specifier: string, importer: string) => boolean;
 }
 
 /** A `require.resolve` that runs no module hook of Node. */
@@ -59,6 +62,26 @@ export function recordFile(
   } catch {
     // A file that no hook can take is no input.
   }
+}
+
+/**
+ * The file that a hook selects in place of the answer of Node, or nothing when no hook does.
+ * Node answers first, so each error stays that does not say that it finds no file.
+ */
+export function selectedFile(
+  active: readonly ActiveHook[],
+  conditions: string[],
+  call: Request,
+): string | undefined {
+  const { request, importer, options, find } = call;
+  if (!active.some(({ selects }) => selects?.(request, importer)))
+    return undefined;
+  try {
+    find(request, options);
+  } catch (error) {
+    if (!viteMissingImport(error)) throw error;
+  }
+  return runHooks(active, conditions, call);
 }
 
 export function requestContext(
