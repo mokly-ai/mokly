@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { bareSpecifier } from "./specifier.js";
 import { startRequire } from "./vite-late-loads.js";
 import { loaderQuery, nameQuery, nodeFile } from "./vite-node-files.js";
+import { requireWithReact } from "./vite-setup-react.js";
 
 /** The requests of packages that Node cannot load without `tsx`. */
 const compiled = new Set<string>();
@@ -28,7 +29,11 @@ export function compilePackages(active: () => boolean): void {
     const load = () => {
       const end = startRequire(filename, id, !this.loaded);
       try {
-        return Reflect.apply(native, this, [id]) as unknown;
+        return requireWithReact(
+          filename,
+          id,
+          () => Reflect.apply(native, this, [id]) as unknown,
+        );
       } finally {
         end();
       }

@@ -4,7 +4,7 @@ Status: A setup that loads TypeScript with the `tsImport` function of `tsx` can 
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines which repository files an installed package gets on each
-[comparison side](./mokly-comparison.md#sides).
+[comparison side](./mokly-comparison.md#sides), and which React it gets.
 
 ## Repository Files Of The Base
 
@@ -37,6 +37,19 @@ text, which Vite looks up with `require.resolve`.
 - Before Node 24.15, a `require.resolve` of an installed package still gives the
   path of the working tree when the base has no file at that path. Later releases
   fail the lookup.
+
+## React In A Package Of The Setup
+
+An installed package gets the [selected
+React](./mokly-vite-adapter.md#evaluation-and-one-react-runtime), also when the
+setup loads the package too. Node keeps each module for the life of its process,
+and a setup loads its own packages before its alias is known. So when a page
+reaches a package that the setup loaded with another React, also through a
+package between them, the sidecar asks for a fresh process. That process
+evaluates the compiled pages and loads no setup. A page that reaches no such
+package needs no fresh process. Decision: only a page that needs the process
+pays for it. Rejected: a second process for each build, and a fresh process for
+each such setup, because Serve would then start one after each edit.
 
 ## Key Inputs
 

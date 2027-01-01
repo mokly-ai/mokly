@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range. When a setup selects React with an alias and also loads an installed package that uses React, a page can still get that package with the default React, until the setup package item (`plans/follow-ups/vite-setup-package-keeps-another-react.md`) gives it the selected one.
+Status: CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
@@ -161,7 +161,7 @@ the same lookup as any other import, so a setup alias of `react` or
 `react-dom` selects the side's one React runtime. With several setups, one
 setup selects it for every graph, under the
 [folder graph rules](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
-Every module that Vite runs, every dependency that Node loads for it, the JSX
+Every module that Vite runs, [every dependency](./mokly-vite-adapter-installed-packages.md#react-in-a-package-of-the-setup) that Node loads for it, the JSX
 development shim, and the render use that runtime. Decision: a setup alias
 selects React. Forcing the default React and ignoring the alias was rejected,
 because the esbuild path also lets the side's aliases select React.
