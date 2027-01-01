@@ -21,6 +21,7 @@ import {
   withRenderSession,
 } from "./render-session.js";
 import type { RenderScope } from "./render-session.js";
+import { countLateLoaders } from "./story-loaders.js";
 import { readStoryParameters } from "./story-parameters.js";
 import type { StoredStory } from "./story-reader.js";
 import { storyReason } from "./story-reason.js";
@@ -148,11 +149,16 @@ async function prepareStory(
   cleanups: CleanupCallback[],
 ): Promise<() => ReactNode> {
   const props = structuredClone(params.props);
+  const loaders: Promise<unknown>[] = [];
   try {
     let prepared: PreparedContext | undefined;
-    const story = stored.compose(cleanups, (context) => {
-      prepared = context;
-    });
+    const story = stored.compose(
+      cleanups,
+      (context) => {
+        prepared = context;
+      },
+      loaders,
+    );
     for (const key of stored.dataKeys) {
       if (!Object.hasOwn(props, key)) delete story.args[key];
     }
@@ -181,6 +187,7 @@ async function prepareStory(
         ? unboundStoryFn(context)
         : story();
   } catch (error) {
+    countLateLoaders(loaders);
     throw new StoryWorkError(error);
   }
 }

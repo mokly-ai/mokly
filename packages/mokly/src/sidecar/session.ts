@@ -21,6 +21,7 @@ import { PostcssWorkers } from "./postcss.js";
 import { checkRecipeSize } from "./recipe-size.js";
 import { render } from "./render.js";
 import { withStorybookIds } from "./stories.js";
+import { refuseLateLoaders } from "./story-loaders.js";
 import { renderStory } from "./story-render.js";
 import { withStorybookIo } from "./storybook-load.js";
 import { readStorybook } from "./storybook-main.js";
@@ -193,6 +194,7 @@ export class Session {
         return null;
       }
       case "describe": {
+        refuseLateLoaders();
         const { generation: id, storybookEntries } = request.params;
         const generation = this.generation(id);
         await evaluateVite(generation);
@@ -229,6 +231,7 @@ export class Session {
       case "renderComponent":
       case "renderStory":
       case "renderPage": {
+        refuseLateLoaders();
         const generation = this.generation(request.params.generation);
         await evaluateVite(generation);
         return withRepositoryLoads(
