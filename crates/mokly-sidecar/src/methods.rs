@@ -141,6 +141,11 @@ pub struct ExpectedWrites {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub states: BTreeMap<String, Option<String>>,
+    /// The lookup directories that the last equal request changed, as its reply gave them. A
+    /// plugin can write into them again, so they take their names at the end of this request.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, bool>>")]
+    pub directories: BTreeMap<String, bool>,
 }
 
 /// Consumer PostCSS transformation inputs.

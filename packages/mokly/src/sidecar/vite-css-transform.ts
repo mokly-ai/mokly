@@ -72,8 +72,6 @@ export class ViteCssTransform {
   current: InlineStylesheet | undefined;
   /** A lookup found a public file that is newer than the list of the setup. */
   stalePublicFiles = false;
-  /** The lookup directories that changed during the last request of a stylesheet. */
-  private readonly changedDirectories = new Map<string, ReadonlySet<string>>();
   private turn: Promise<unknown> = Promise.resolve();
 
   /**
@@ -250,11 +248,7 @@ export class ViteCssTransform {
             `${input.paths.metadataName(name)} changed during Vite compilation`,
           );
       }
-      const { entries, changed } = await settleDirectories(
-        [metadata],
-        this.changedDirectories.get(stylesheet),
-      );
-      this.changedDirectories.set(stylesheet, changed);
+      const { entries, changed } = await settleDirectories([metadata], writes);
       const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {
@@ -275,6 +269,7 @@ export class ViteCssTransform {
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),
+          ...(Object.keys(changed).length && { changedDirectories: changed }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),

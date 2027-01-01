@@ -130,6 +130,27 @@ for (const sidecars of [1, 3])
     );
   });
 
+test("Serve publishes a file that wins a lookup during the second compile of a plugin that always writes", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig([]),
+    "vite.config.ts": `import fs from "node:fs";
+      const directory = new URL("./src/shared/", import.meta.url);
+      let compiles = 0;
+      export default { plugins: [{ name: "writer", enforce: "post", transform(_code, id) {
+        if (!id.endsWith("/src/shared/value.js")) return;
+        compiles += 1;
+        fs.writeFileSync(new URL(\`log-\${compiles}.txt\`, directory), "log");
+        if (compiles === 2)
+          fs.writeFileSync(new URL("value.mjs", directory), 'export default "new";');
+      } }] };`,
+    [card]: imported("src/shared"),
+    "src/shared/value.js": 'export default "old";',
+  });
+  await withSetupWatch(context, root, ({ reach }) =>
+    reach(page, /<p>new<\/p>/u),
+  );
+});
+
 for (const sidecars of [1, 3])
   test(`Serve does not loop when stylesheets write into a lookup directory that they share, with ${sidecars} sidecars`, async (context) => {
     const sheets = ["first", "second", "third", "fourth"];

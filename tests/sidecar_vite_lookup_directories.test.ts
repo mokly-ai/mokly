@@ -12,7 +12,7 @@ import {
 } from "./fixtures/storybook_folder_graphs.js";
 import { storySource } from "./fixtures/storybook_vite.js";
 import { testViteVersions } from "./fixtures/vite/support.js";
-import { lookupFixture } from "./fixtures/vite_lookups.js";
+import { lookupFixture, repeatedRequest } from "./fixtures/vite_lookups.js";
 import { reviewPage } from "./fixtures/vite_review.js";
 
 const page = "src/review.mockup.ts";
@@ -95,20 +95,52 @@ testViteVersions(
       reviewPage("value", 'import value from "./shared/value";'),
     );
     await fixture.write(site, '@import "./shared/theme";');
+    const transform = repeatedRequest((expected) =>
+      fixture.transform(site, expected),
+    );
     const requests = {
       bundle: async () =>
-        (await fixture.compile()).compiled.metadataDirectories[directory],
+        (await fixture.repeatedBundle()).compiled.metadataDirectories[
+          directory
+        ],
       stylesheet: async () =>
-        (await fixture.transform(site)).metadataDirectories?.[directory],
+        (await transform()).metadataDirectories?.[directory],
     };
     for (const [name, request] of Object.entries(requests)) {
       assert.notDeepEqual(await request(), await listed(), name);
+      await fixture.replaceWorker();
       assert.deepEqual(await request(), await listed(), name);
       assert.deepEqual(await request(), await listed(), name);
     }
     await fixture.sidecar.call("shutdown");
   },
 );
+
+test("a file that can win a lookup stays out of the later list until one appears twice", async (context) => {
+  const fixture = await lookupFixture(context, "vite");
+  await fixture.write(
+    "vite.config.ts",
+    writer(`fs.writeFileSync(new URL(\`log-\${count}.txt\`, directory), "");
+      if (count > 1) fs.writeFileSync(new URL(\`value.\${count}.txt\`, directory), "");
+      if (count === 2) fs.writeFileSync(new URL("value.mjs", directory), 'export default "new";');`),
+  );
+  await fixture.write(`${directory}/value.js`, 'export default "old";');
+  await fixture.write(
+    page,
+    reviewPage("value", 'import value from "./shared/value";'),
+  );
+  const logs = ["log-1.txt", "log-2.txt", "log-3.txt"];
+  for (const [text, names] of [
+    [/old/u, ["value.js"]],
+    [/old/u, [...logs.slice(0, 2), "value.js"]],
+    [/new/u, [...logs, "value.2.txt", "value.3.txt", "value.js", "value.mjs"]],
+  ] as const) {
+    const bundle = await fixture.repeatedBundle();
+    assert.match((await fixture.render(bundle)).html, text);
+    assert.deepEqual(bundle.compiled.metadataDirectories[directory], names);
+  }
+  await fixture.sidecar.call("shutdown");
+});
 
 for (const [moment, plugin, winner = "value.mjs"] of [
   [
@@ -204,7 +236,7 @@ test("a public file that no request read can go away without a fresh worker", as
     reviewPage("value", 'import value from "./shared/value";'),
   );
   const names = async () =>
-    (await fixture.compile()).compiled.metadataDirectories[directory];
+    (await fixture.repeatedBundle()).compiled.metadataDirectories[directory];
   assert.deepEqual(await names(), ["value.js"]);
   assert.deepEqual(await names(), ["out-2.txt", "value.js"]);
   await fs.rm(path.join(fixture.root, directory, "out-2.txt"));
@@ -242,8 +274,11 @@ for (const reader of ["both graphs", "the first graph"])
       export default defineScreen({ title: "Loose", description: "",
         render: () => <output>{value}</output> });`,
     });
+    const bundle = repeatedRequest((expected) =>
+      fixture.compile({ ...fixture.params, ...expected }),
+    );
     const compile = async () => {
-      const { compiled } = await fixture.compile();
+      const { compiled } = await bundle();
       assert.equal(compiled.vite?.folderGraphs?.length, 2);
       const file = path.join(await fs.realpath(fixture.root), directory);
       const names = compiled.metadataDirectories[directory];

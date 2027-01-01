@@ -1,10 +1,31 @@
 import path from "node:path";
 import type { TestContext } from "node:test";
 
+import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { ExpectedWrites } from "../../packages/mokly/src/generated/sidecar/ExpectedWrites.js";
 import type { ViteCssResult } from "../../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 
 import type { ViteTestPackage } from "./vite/support.js";
 import { reviewFixture } from "./vite_review.js";
+
+/**
+ * Send a request as the core repeats it: each one names the lookup directories that the
+ * last one changed, because another worker can answer it.
+ */
+export function repeatedRequest<T extends BundleResult | ViteCssResult>(
+  request: (expected: { expectedWrites: ExpectedWrites }) => Promise<T>,
+) {
+  let directories: ExpectedWrites["directories"];
+  return async () => {
+    const result = await request({
+      expectedWrites: { files: [], ...(directories && { directories }) },
+    });
+    const reply: BundleResult | ViteCssResult = result;
+    directories = ("compiled" in reply ? reply.compiled.vite : reply)
+      ?.changedDirectories;
+    return result;
+  };
+}
 
 /** A review project that adds packages at chosen folders and transforms one stylesheet. */
 export async function lookupFixture(
@@ -37,11 +58,18 @@ export async function lookupFixture(
   };
   return Object.assign(fixture, {
     installed,
-    transform: (stylesheet: string) =>
+    repeatedBundle: repeatedRequest((expected) =>
+      fixture.sidecar.call<BundleResult>("bundle", {
+        ...fixture.params,
+        ...expected,
+      }),
+    ),
+    transform: (stylesheet: string, expected: object = {}) =>
       fixture.sidecar.call<ViteCssResult>("transformViteCss", {
         setup: fixture.params,
         stylesheet,
         file: path.join(fixture.root, stylesheet),
+        ...expected,
       }),
   });
 }

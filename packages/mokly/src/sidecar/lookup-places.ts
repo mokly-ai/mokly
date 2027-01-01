@@ -60,6 +60,33 @@ export function recordLookupDirectory(
 ): void {
   paths.lookups.directory(directory);
   listLookupDirectory(paths, directory);
+  recordWinningPlace(paths, directory);
+}
+
+/** Record a path at which a file wins the next lookup, in the real folder that lists it. */
+export function recordWinningPlace(paths: ModulePaths, file: string): void {
+  const folder = lookupPlace(paths, path.dirname(file))?.file;
+  if (folder === undefined) return;
+  // A name with a JavaScript extension also selects a TypeScript file.
+  for (const name of new Set([file, file.replace(/\.[cm]?jsx?$/, "")]))
+    paths.lookups.place(path.join(folder, path.basename(name)).toLowerCase());
+}
+
+/**
+ * Whether the file `name` can win a lookup of the request in `directory`. A folder at
+ * the path of an import selects its `package.json` or an index file.
+ */
+export function winsLookup(
+  paths: ModulePaths,
+  directory: string,
+  name: string,
+): boolean {
+  const parts = name.toLowerCase().replace(/^_/, "").split(".");
+  if (parts[0] === "index" || parts[0] === "package") return true;
+  const folder = directory.toLowerCase() + path.sep;
+  return parts.some((_, end) =>
+    paths.lookups.places.has(folder + parts.slice(0, end + 1).join(".")),
+  );
 }
 
 /** Keep the entries of a directory before the first lookup in it. */

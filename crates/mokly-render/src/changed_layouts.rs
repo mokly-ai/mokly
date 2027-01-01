@@ -10,19 +10,14 @@
 //! stored result of a stylesheet that writes the file itself takes that state in the same way.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_sidecar::methods::ExpectedWrites;
 use mokly_sidecar::results;
 use mokly_sidecar::vite_css::ViteCssOwner;
-use mokly_source_interface::read_states::ReadStates;
-use mokly_source_interface::tree::SourceTree;
 
-use crate::error::RenderError;
+use crate::changed_directories::ChangedDirectories;
 use crate::runtime::Runtime;
-use crate::side::SideInputs;
-use crate::source_paths::INSTALLED_INPUT_PREFIX;
 
 /// The digest of each file, or none for a file that is absent.
 pub(crate) type Digests = BTreeMap<String, Option<String>>;
@@ -61,6 +56,7 @@ pub(crate) struct Writes {
 #[derive(Default)]
 pub(crate) struct ChangedLayouts {
     memory: Mutex<Memory>,
+    directories: ChangedDirectories,
 }
 
 impl Runtime {
@@ -82,6 +78,7 @@ impl ChangedLayouts {
         ExpectedWrites {
             states: writes.map(|(k, v)| (k.clone(), v.end.clone())).collect(),
             files: files.into_iter().collect(),
+            directories: self.directories.last(request),
         }
     }
 
@@ -93,7 +90,12 @@ impl ChangedLayouts {
     /// The files of `changed` that `request` was expected to change. `read` gives the states that
     /// the request read. A stylesheet that stops writing a file ends the series, because its
     /// earlier results do not follow the later writes.
-    fn repeated(&self, request: LayoutRequest, changed: &Digests, read: &Digests) -> Digests {
+    pub(crate) fn repeated(
+        &self,
+        request: LayoutRequest,
+        changed: &Digests,
+        read: &Digests,
+    ) -> Digests {
         let mut guard = self.memory();
         let memory = &mut *guard;
         let before = expected(&memory.last, &request);
@@ -148,47 +150,6 @@ fn expected(last: &Last, request: &LayoutRequest) -> BTreeSet<String> {
         .collect()
 }
 
-/// Remember the files that a failed request changed. The watch ignores the write of each one that
-/// the request was expected to change, because it would start the same failure again.
-pub(crate) fn settle_failure(
-    runtime: &Runtime,
-    request: LayoutRequest,
-    error: &RenderError,
-    side: &SideInputs,
-    root: &Path,
-) {
-    let (Some(layouts), Some(changed)) = (&runtime.changed_layouts, error.sidecar_changes()) else {
-        return;
-    };
-    let repeated = layouts.repeated(request, changed, &Digests::new());
-    let Some(states) = &runtime.read_states else {
-        return;
-    };
-    let sources = runtime.inventory_tree.as_ref();
-    for (path, digest) in &repeated {
-        let name = path.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(path);
-        for place in side
-            .watch_candidates(name, sources, root)
-            .unwrap_or_default()
-        {
-            expect(states, sources, &place.path, digest.as_deref());
-        }
-    }
-}
-
-/// The watch can report the written path or the real path of a file.
-fn expect(states: &ReadStates, sources: &dyn SourceTree, file: &Path, digest: Option<&str>) {
-    let node = sources.project(file).ok().flatten();
-    let written = || match &node {
-        Some(node) => sources.digest_unretained(&node.identity).ok().as_deref() == digest,
-        None => digest.is_none(),
-    };
-    states.expect(file, written);
-    if let Some(node) = &node {
-        states.expect(&node.identity, written);
-    }
-}
-
 /// The files of `changed` that take their state at the end of the request: each one without
 /// `layouts`, because no rebuild follows.
 fn settled(
@@ -210,6 +171,11 @@ pub(crate) fn settle_stylesheet(
     request: LayoutRequest,
     result: &mut results::ViteCss,
 ) -> (Digests, Vec<String>) {
+    if let Some(layouts) = layouts {
+        layouts
+            .directories
+            .record(&request, &result.changed_directories);
+    }
     let settled = settled(
         layouts,
         request,
@@ -239,6 +205,11 @@ pub(crate) fn settle_stylesheet(
 /// digest, and a later state of the file then starts a rebuild. A reused result has no new
 /// lookup, and its inputs are current.
 pub(crate) fn settle_bundle(layouts: Option<&ChangedLayouts>, result: &mut results::Bundle) {
+    if let (Some(layouts), false, Some(vite)) = (layouts, result.reused, &result.compiled.vite) {
+        layouts
+            .directories
+            .record(&LayoutRequest::Bundle, &vite.changed_directories);
+    }
     let changed = match &result.compiled.vite {
         Some(vite) => vite.changed_layouts.clone(),
         None => Digests::new(),
@@ -290,7 +261,3 @@ fn replace(inputs: &mut Digests, settled: &Digests) {
 #[cfg(test)]
 #[path = "_tests_/changed_layouts_tests.rs"]
 mod changed_layouts_tests;
-
-#[cfg(test)]
-#[path = "_tests_/changed_layouts_failure_tests.rs"]
-mod changed_layouts_failure_tests;

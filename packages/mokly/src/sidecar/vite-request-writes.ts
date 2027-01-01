@@ -49,6 +49,14 @@ export class RequestWrites {
     return this.expected.has(this.paths.metadataName(file));
   }
 
+  /**
+   * Whether a file that can win a lookup appeared in this lookup directory during the last
+   * equal request. Nothing when that request did not change the directory.
+   */
+  directoryChange(name: string): boolean | undefined {
+    return this.writes.directories?.[name];
+  }
+
   /** Whether the request changed an expected file, also one that no setup keeps yet. */
   rewrote(file: string): boolean {
     const name = this.paths.metadataName(file);

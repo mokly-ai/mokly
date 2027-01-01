@@ -68,6 +68,7 @@ impl Folder {
             import_links: Vec::new(),
             metadata_inputs: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
+            changed_directories: BTreeMap::new(),
             storybook_setups: BTreeMap::from([(".storybook".into(), target)]),
             storybook_links: BTreeMap::from([(
                 ".storybook".into(),

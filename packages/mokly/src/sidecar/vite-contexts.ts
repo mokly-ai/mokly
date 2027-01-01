@@ -29,6 +29,8 @@ interface GraphRequest {
 /** The inputs of a bundle that are known after its last graph compiled. */
 export interface SettledLookups {
   directories: ReadonlyMap<string, DirectoryEntries>;
+  /** The lookup directories that changed during the request, as `settleDirectories` gives them. */
+  changedDirectories: Record<string, boolean>;
   changedLayouts: readonly ChangedLayout[];
   /** The other files that changed during the request, with their states at its end. */
   changedFiles: Record<string, string | null>;
@@ -39,7 +41,6 @@ export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 /** Keep server lifetimes and watched events together for one side. */
 export class ViteContexts {
   private readonly contexts = new Map<string, ViteContext>();
-  private changedDirectories: ReadonlySet<string> | undefined;
 
   constructor(private readonly diagnostic: (line: string) => void) {}
 
@@ -127,9 +128,8 @@ export class ViteContexts {
   ): Promise<SettledLookups> {
     const { entries, changed } = await settleDirectories(
       graphs.map(({ compile }) => compile.metadata),
-      this.changedDirectories,
+      writes,
     );
-    this.changedDirectories = changed;
     const changedLayouts = settleLayouts(
       graphs.map(({ compile }) => compile.metadata),
     );
@@ -146,6 +146,7 @@ export class ViteContexts {
     }
     return {
       directories: entries,
+      changedDirectories: changed,
       changedLayouts,
       changedFiles: await this.settleWrites(writes, false),
     };

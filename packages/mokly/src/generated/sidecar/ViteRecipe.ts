@@ -29,6 +29,11 @@ storybookSetups?: { [key in string]: string | null },
  */
 changedLayouts?: { [key in string]: string | null },
 /**
+ * The lookup directories that changed while the request ran, by their logical names, and
+ * whether a file that can win a lookup appeared there.
+ */
+changedDirectories?: { [key in string]: boolean },
+/**
  * The links that each setup candidate passes, with their written targets. A broken one also
  * gives, with none, the first path that must become a directory. A candidate without links
  * has no entry.

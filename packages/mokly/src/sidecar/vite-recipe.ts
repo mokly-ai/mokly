@@ -30,7 +30,12 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
-  { directories, changedLayouts, changedFiles }: SettledLookups,
+  {
+    directories,
+    changedDirectories,
+    changedLayouts,
+    changedFiles,
+  }: SettledLookups,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
@@ -118,6 +123,7 @@ export function viteRecipe(
       ...((changedLayouts.length || Object.keys(changedFiles).length) && {
         changedLayouts: { ...endStates(changedLayouts), ...changedFiles },
       }),
+      ...(Object.keys(changedDirectories).length && { changedDirectories }),
       storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),
       ...(places.size && {

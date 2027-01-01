@@ -23,6 +23,8 @@ export class LookupRecord {
    * request in it. A name that appears later can win the next lookup.
    */
   readonly listings = new Map<string, DirectoryEntries>();
+  /** The paths at which a new file can win, also with an extension or a prefix. */
+  readonly places = new Set<string>();
   /** The file candidates that did not exist at the lookup. */
   readonly absences = new Set<string>();
   /**
@@ -46,6 +48,10 @@ export class LookupRecord {
 
   directory(directory: string): void {
     for (const { directories } of this.targets()) directories.add(directory);
+  }
+
+  place(file: string): void {
+    for (const { places } of this.targets()) places.add(file);
   }
 
   absence(file: string): void {
@@ -81,6 +87,7 @@ export class LookupRecord {
   merge(other: LookupRecord): string | undefined {
     for (const file of other.files) this.files.add(file);
     for (const directory of other.directories) this.directories.add(directory);
+    for (const file of other.places) this.places.add(file);
     for (const file of other.absences) this.absences.add(file);
     for (const file of other.vacancies) this.vacancies.add(file);
     for (const file of other.loops) this.loops.add(file);

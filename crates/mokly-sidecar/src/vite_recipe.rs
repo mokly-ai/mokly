@@ -47,6 +47,15 @@ pub struct ViteRecipe {
     )]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub changed_layouts: BTreeMap<String, Option<String>>,
+    /// The lookup directories that changed while the request ran, by their logical names, and
+    /// whether a file that can win a lookup appeared there.
+    #[serde(
+        rename = "changedDirectories",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<BTreeMap<String, bool>>")]
+    pub changed_directories: BTreeMap<String, bool>,
     /// The links that each setup candidate passes, with their written targets. A broken one also
     /// gives, with none, the first path that must become a directory. A candidate without links
     /// has no entry.

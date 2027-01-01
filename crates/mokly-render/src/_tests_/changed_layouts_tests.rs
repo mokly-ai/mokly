@@ -1,5 +1,6 @@
 //! A layout file that a Vite request changes rebuilds one time, and then takes its last state.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_sidecar::results;
@@ -190,6 +191,7 @@ fn writes(files: &[&str], states: &Digests) -> ExpectedWrites {
     ExpectedWrites {
         files: files.iter().map(|file| (*file).into()).collect(),
         states: states.clone(),
+        directories: BTreeMap::new(),
     }
 }
 
@@ -224,4 +226,27 @@ fn a_reused_bundle_keeps_the_writes_that_the_last_compile_made() {
     settled_bundle(Some(&layouts), &Digests::new(), true);
     let expected = layouts.expected(&LayoutRequest::Bundle);
     assert_eq!(expected.files, [LAYOUT]);
+}
+
+#[test]
+fn a_bundle_request_names_the_lookup_directories_that_the_last_compile_changed() {
+    let layouts = ChangedLayouts::default();
+    let first = BTreeMap::from([("src/shared".to_owned(), false)]);
+    let second = BTreeMap::from([("src/shared".to_owned(), true)]);
+    let none = BTreeMap::new();
+    for (changed, reused, expected) in [
+        (&first, false, &first),
+        (&none, true, &first),
+        (&second, false, &second),
+        (&none, false, &none),
+    ] {
+        let mut result = bundle(&Digests::new(), reused);
+        let vite = Arc::make_mut(&mut result.compiled).vite.as_mut().unwrap();
+        vite.changed_directories.clone_from(changed);
+        settle_bundle(Some(&layouts), &mut result);
+        let request = layouts.expected(&LayoutRequest::Bundle);
+        assert_eq!(&request.directories, expected, "{changed:?} {reused}");
+        let other = layouts.expected(&stylesheet("one.css"));
+        assert_eq!(other.directories, none);
+    }
 }

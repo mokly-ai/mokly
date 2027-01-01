@@ -6,6 +6,7 @@ import {
   listLookupDirectory,
   recordLookupDirectory,
   recordLookupPlace,
+  recordWinningPlace,
 } from "./lookup-places.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -70,6 +71,7 @@ export async function recordVitePath(
   const parent = path.dirname(local);
   if (selected !== undefined && path.dirname(selected) === parent) {
     recordLookupDirectory(paths, parent);
+    recordWinningPlace(paths, local);
     return;
   }
   for (const directory of [parent, local])
