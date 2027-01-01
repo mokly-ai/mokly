@@ -85,20 +85,26 @@ test("a bundle records each absent file that wins in the package that supplied a
 test("a bundle reports a better file that lands after the lookup as absent", async (context) => {
   const root = await nativeRoot(context);
   await install(path.join(root, "node_modules"));
-  await write(path.join(root, "entry.mjs"), 'import "folder/dir";');
+  await write(path.join(root, "entry.mjs"), imports);
   const params = nativeParams(root);
-  const better = "node_modules/folder/dir.js";
+  // The new file in `src` also changes the folder above the selected file.
+  const landed = ["folder/dir.js", "mapped/src/dir.js"].map(
+    (file) => `node_modules/${file}`,
+  );
   const landing: typeof build = async (options) => {
     const result = await build(options);
-    await write(path.join(root, better), "module.exports = 2;");
+    for (const better of landed)
+      await write(path.join(root, better), "module.exports = 2;");
     return result;
   };
   const mode = { mode: "full" } as const;
   const during = await bundleWith(params, landing, unmeasured, mode);
-  assert.equal(during.result.compiled.metadataInputs[better], null);
   const after = await bundleWith(params, build, unmeasured, mode);
-  assert.equal(after.result.compiled.metadataInputs[better], undefined);
-  assert.ok(after.result.modules.some((module) => module.path === better));
+  for (const better of landed) {
+    assert.equal(during.result.compiled.metadataInputs[better], null, better);
+    assert.equal(after.result.compiled.metadataInputs[better], undefined);
+    assert.ok(after.result.modules.some((module) => module.path === better));
+  }
 });
 
 testViteVersions(
@@ -108,7 +114,11 @@ testViteVersions(
     const modules = "src/node_modules";
     await install(path.join(fixture.root, modules));
     await fixture.write("src/review.mockup.ts", reviewPage('"page"', imports));
-    assertBetterFiles(await fixture.compile(), modules);
+    const result = await fixture.compile();
+    assertBetterFiles(result, modules);
+    // Vite looks for the file that Node loads with an order of its own.
+    const common = `${modules}/folder/dir.cjs`;
+    assert.equal(result.compiled.metadataInputs[common], null);
     for (const [file, text] of [
       ["node_modules/skins/package.json", '{"exports":{"./skin":"./skin"}}'],
       ["node_modules/skins/skin.css", ".skin { color: teal }"],

@@ -97,6 +97,7 @@ export async function recordBundlePackages(
       folders,
       selected: file,
       since,
+      orderKey: kind,
       order: function* (target, manifest) {
         yield* besideCandidates({ ...target, kind }, extensions);
         if (target.exact) return;

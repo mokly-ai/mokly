@@ -15,11 +15,23 @@ const PLACES_LIMIT = 4 * 1024 * 1024;
 interface Suppliers {
   /** The manifests have a read limit, which the passed copies do not share. */
   readonly imports: MissingImports;
+  /** Whether a copy supplied an import, for the lookups that share its record. */
+  readonly copies: Map<string, boolean>;
   /** The size of the recorded places. */
   bytes: number;
 }
 
 const requests = new WeakMap<ModulePaths, Suppliers>();
+
+function suppliers(paths: ModulePaths): Suppliers {
+  let request = requests.get(paths);
+  if (!request) {
+    const imports = new MissingImports(paths);
+    request = { imports, copies: new Map(), bytes: 0 };
+    requests.set(paths, request);
+  }
+  return request;
+}
 
 /** A finished lookup of a package import. */
 export interface SuppliedImport {
@@ -29,6 +41,8 @@ export interface SuppliedImport {
   /** The real path of the file that the lookup gave. */
   readonly selected: string;
   readonly order: LookupOrder;
+  /** Equal for two lookups with the same order. */
+  readonly orderKey: string;
   /** A time before the lookup. */
   readonly since: bigint;
 }
@@ -43,61 +57,70 @@ export function recordSupplyingCopy(
   paths: ModulePaths,
   supplied: SuppliedImport,
 ): void {
-  let request = requests.get(paths);
-  if (!request) {
-    request = { imports: new MissingImports(paths), bytes: 0 };
-    requests.set(paths, request);
-  }
+  const request = suppliers(paths);
+  const { target, folders, selected, orderKey } = supplied;
+  const name = namedPackage(target);
+  if (!name) return;
   try {
-    for (const file of betterPlaces(paths, request.imports, supplied)) {
-      if (!paths.lookups.vacancies.has(file))
-        request.bytes += Buffer.byteLength(file);
-      if (request.bytes > PLACES_LIMIT) return;
-      paths.lookups.vacancy(file);
+    const copies = [
+      ...folders.flatMap(
+        (folder) => request.imports.ownPackage(name, folder) ?? [],
+      ),
+      ...packageDirectories(paths, name, ...folders),
+    ];
+    for (const copy of copies) {
+      const key = JSON.stringify([copy, target, selected, orderKey]);
+      let supplies = request.copies.get(key);
+      if (supplies === undefined) {
+        const better = betterPlaces(paths, request.imports, copy, supplied);
+        supplies = better !== undefined;
+        request.copies.set(key, supplies);
+        for (const file of better ?? []) {
+          if (!paths.lookups.vacancies.has(file))
+            request.bytes += Buffer.byteLength(file);
+          if (request.bytes > PLACES_LIMIT) return;
+          paths.lookups.vacancy(file);
+        }
+      }
+      if (supplies) return;
     }
   } catch {
     // The lookup itself gives the error of a copy that cannot be read.
   }
 }
 
+/** The absent files before the selected one, or nothing when `copy` did not supply it. */
 function betterPlaces(
   paths: ModulePaths,
   imports: MissingImports,
-  { target, folders, selected, order, since }: SuppliedImport,
-): readonly string[] {
-  const name = namedPackage(target);
-  if (!name) return [];
+  copy: string,
+  { target, selected, order, since }: SuppliedImport,
+): readonly string[] | undefined {
+  if (lookupPlace(paths, copy)?.missing !== false) return;
   const { remapped } = paths.workspace;
   const supplies = (file: string) =>
     [file, realPath(file) ?? file].some(
       (built) => built === selected || remapped.get(built) === selected,
     );
-  const copies = [
-    ...folders.flatMap((folder) => imports.ownPackage(name, folder) ?? []),
-    ...packageDirectories(paths, name, ...folders),
-  ];
-  for (const copy of copies) {
-    if (lookupPlace(paths, copy)?.missing !== false) continue;
-    const better: string[] = [];
-    let supplier = false;
-    for (const files of imports.copyOrders(copy, target, order)) {
-      const absent: string[] = [];
-      for (const file of files) {
-        const place = lookupPlace(paths, file);
-        if (!place) continue;
-        // A base can hold a file that the installation lacks.
-        if (
-          place.missing ? !existsSync(place.file) : cameSince(file, copy, since)
-        )
-          absent.push(place.file);
-        else if (!place.missing && supplies(file)) {
-          supplier = true;
-          better.push(...absent);
-          break;
-        }
+  const better: string[] = [];
+  let supplier = false;
+  for (const files of imports.copyOrders(copy, target, order)) {
+    const absent: string[] = [];
+    for (const file of files) {
+      const place = lookupPlace(paths, file);
+      if (!place) continue;
+      // The selected file can also be newer than the start of the lookup.
+      if (!place.missing && supplies(file)) {
+        supplier = true;
+        better.push(...absent);
+        break;
       }
+      // A base can hold a file that the installation lacks.
+      if (
+        place.missing ? !existsSync(place.file) : cameSince(file, copy, since)
+      )
+        absent.push(place.file);
     }
-    if (supplier) return better;
   }
-  return [];
+  return supplier ? better : undefined;
 }

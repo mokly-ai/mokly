@@ -250,8 +250,8 @@ export function recordVitePackage(
   recordNearerPackages(paths, target, folders, selected, unplaced);
 }
 
-/** The extensions that Vite tries for the file that Node loads. */
-const nodeExtensions = [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"];
+/** The extensions that `fetchModule` of Vite tries for the file that Node loads. */
+const nodeExtensions = [".js", ".cjs", ".json"];
 
 /**
  * Record where a new file can win the next lookup of a file that Node loads.
@@ -278,6 +278,12 @@ export function recordViteSupplier(
   selected: string,
   options: VitePathOptions,
 ): void {
-  const order = viteFileOrder(options);
-  recordSupplyingCopy(paths, { target, folders, selected, order, since });
+  recordSupplyingCopy(paths, {
+    target,
+    folders,
+    selected,
+    since,
+    order: viteFileOrder(options),
+    orderKey: JSON.stringify(options),
+  });
 }
