@@ -9,14 +9,14 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { asApiError } from "../../api/errors";
+import { asApiError, unexpectedError } from "../../api/errors";
+import type { ApiError } from "../../api/errors";
 import { canRetry } from "../../api/form-error";
 import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { AgentSessionEvent } from "../../data/agent-sessions";
 import type { SessionState } from "../../session/context";
 
 import type { SentMessage } from "./message-context";
-import { sendRefusal } from "./refusals";
 
 /** A retry of a failed turn that still has messages to send. */
 interface KeptRetry {
@@ -33,6 +33,17 @@ interface KeptRetry {
   taken: readonly number[];
   /** Whether a Stop ended it, so that it only waits for the message on its way. */
   stopped: boolean;
+}
+
+/** The refusals of retries that a Stop ended. */
+const endedByStop = new WeakSet<ApiError>();
+
+/**
+ * Whether a refusal came to the last message of a retry that a Stop ended. No
+ * message is then left that the composer could send again.
+ */
+export function endedRetry(error: ApiError): boolean {
+  return endedByStop.has(error);
 }
 
 /** The retries of one reader, by their branch and session. */
@@ -145,9 +156,8 @@ export interface BranchRetries {
    * Run a retry of `messages`. `send` calls `taken` after each message that
    * Mokly took, with those after it and the sequence of its event, and goes on
    * only while it answers true. A refusal that the same messages would meet
-   * again forgets the rest, and every other one keeps it. Each refusal still
-   * fails the work. After a Stop, only one that stops every message does, such
-   * as a pause, because no message is left that the composer could send again.
+   * again forgets the rest, as a Stop does, and every other one keeps it. Each
+   * refusal still fails the work.
    */
   run: (
     sessionId: string,
@@ -209,15 +219,12 @@ export function useBranchRetries(
           return goes;
         });
       } catch (caught) {
-        const refused = asApiError(caught);
+        const refused = asApiError(caught) ?? unexpectedError();
         const ended = stopped();
-        const settled = refused !== undefined && !canRetry(refused);
-        kept.set(
-          place,
-          ended || settled ? undefined : { ...retry, runs: false },
-        );
-        const kind = refused && sendRefusal(refused)?.kind;
-        if (!ended || (kind && kind !== "limit")) throw caught;
+        if (ended) endedByStop.add(refused);
+        const over = ended || !canRetry(refused);
+        kept.set(place, over ? undefined : { ...retry, runs: false });
+        throw refused;
       }
     },
     [kept, key, eventsOf],

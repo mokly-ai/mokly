@@ -25,13 +25,13 @@ const [first, second] = ["Change the hero button", "Also update the footer"];
 
 /**
  * The failed turn of the session Hero, in which a later turn runs, and a press
- * of Stop, which Mokly refuses for `stopFails` or never answers. Another branch
- * holds the session Other.
+ * of Stop, which Mokly refuses for `stopFails` or never answers. `others` are
+ * older sessions of the same branch.
  */
 async function drawn(
   t: TestContext,
   stopFails?: ApiReason | "no answer",
-  other = ownSession("Other"),
+  ...others: ReturnType<typeof ownSession>[]
 ) {
   let stops = 0;
   const stopRoute = {
@@ -47,8 +47,8 @@ async function drawn(
   const hero = ownSession("Hero", failedTurn("agent_failed"));
   hero.session = { ...hero.session, activity: "running" };
   const page = await branchesTab(t, {
-    one: [hero],
-    two: [other],
+    one: [hero, ...others],
+    two: [ownSession("Away")],
   });
   return {
     page,
@@ -93,9 +93,10 @@ test("a Stop ends its session's Try again before Mokly answers it, and leaves th
   const other = ownSession("Other", turn);
   const { page, stop } = await drawn(t, "no answer", other);
   await page.retryTurn();
-  await page.openThreads("two");
+  await page.openThreads("two", "one");
+  await page.choose("Other");
   await page.retryTurn();
-  await page.openThreads("one");
+  await page.openThreads("two", "one");
   await stop();
   await page.take();
   await page.take();
@@ -103,11 +104,13 @@ test("a Stop ends its session's Try again before Mokly answers it, and leaves th
 });
 
 for (const reason of ["unavailable", "agent-sandbox-limit"] as const)
-  test(`a refusal of the message on its way for ${reason} after a Stop leaves the composer at rest with nothing to send again`, async (t) => {
+  test(`a refusal of the message on its way for ${reason} after a Stop shows at the composer, whose Send keeps its name`, async (t) => {
     const { page, stop, state } = await drawn(t);
     await page.retryTurn();
     await stop();
+    const before = screen.getAllByRole("alert").length;
     await page.refuse(reason);
+    assert.equal(screen.getAllByRole("alert").length, before + 1);
     assert.deepEqual(state(), { send: "Send", sent: [first], stops: 1 });
   });
 

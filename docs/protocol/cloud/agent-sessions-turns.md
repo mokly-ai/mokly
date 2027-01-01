@@ -78,9 +78,9 @@ session runs at most one turn at a time.
   of those after it. The log still offers Try again for all messages of the
   failed turn. Messages that a refusal kept before the Stop wait on, because
   only the reader's press sends them.
-- A refusal of the message on its way shows after the Stop only when it stops
-  every message: no login can run it, the sandbox time is spent, or agent
-  messages are paused. Reason: the composer has nothing left to send again.
+- After such a Stop, a refusal of the message on its way stands at the composer
+  as before, but Send keeps its own name. Reason: a press sends the field's
+  text, and no message is left to send again.
 
 ## Model And Effort
 

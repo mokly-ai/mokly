@@ -20,6 +20,7 @@ import {
 import { Composer } from "./composer";
 import { composerCopy, noticeCopy } from "./copy";
 import { creditLine } from "./credit-line";
+import { endedRetry } from "./kept-retries";
 import {
   CreditLine,
   LimitRows,
@@ -98,7 +99,9 @@ function OwnComposer({
     ? noticeCopy.limit.cause
     : own && formError(own, {}).message;
   const retryable =
-    foot.limit !== undefined || (own !== undefined && canRetry(own));
+    shown !== undefined &&
+    (foot.limit !== undefined || canRetry(shown)) &&
+    !endedRetry(shown);
   // A retry of a failed turn that a refusal stopped goes on here, also once
   // the notice or the pause that stopped it is over: Try again sends the
   // refused message and those after it, not the field's text.
