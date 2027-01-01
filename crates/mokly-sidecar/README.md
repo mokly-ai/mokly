@@ -305,7 +305,8 @@ disposal. A timeout or crash kills the process and retries once under the
 [timeout rules](../../docs/protocol/mokly-sidecar-lifecycle.md). The internal
 `fresh-worker-required` outcome uses the same replacement and retry path.
 Vite sends it before reloading a changed setup or evaluating a generation
-whose native dependency inputs conflict with those of the worker. The pool
+whose native dependency inputs conflict with those of the worker. Each compiler
+sends it before a render beside a loader that a failed story left. The pool
 restores live generations on demand. Debug builds also have
 `Pool::with_test_render_deadline`, which replaces the
 deadline of render calls for process tests of a hanging render. Release builds

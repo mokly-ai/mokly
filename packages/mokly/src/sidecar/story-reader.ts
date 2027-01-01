@@ -8,7 +8,13 @@ import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
+import {
+  followStoryLoaders,
+  wrapBeforeEach,
+  wrapStoryHooks,
+} from "./story-hooks.js";
 import { storybookTitle } from "./story-ids.js";
+import { followLoaders, list } from "./story-loaders.js";
 import { composeMoklyParameter } from "./story-parameter-merge.js";
 import { previewSetupHooks } from "./story-setup.js";
 import { storybookFolder, storybookPeer } from "./storybook-folders.js";
@@ -19,7 +25,6 @@ export type PortableStory = ReturnType<typeof Storybook.composeStory>;
 type ProjectAnnotations = ReturnType<typeof Storybook.setProjectAnnotations>;
 type StoryInput = Parameters<typeof Storybook.composeStory>[0];
 type StoryMeta = Parameters<typeof Storybook.composeStory>[1];
-type BeforeEach = NonNullable<ProjectAnnotations["beforeEach"]>;
 type CaptureContext = (
   context: Csf.StoryContext<Storybook.ReactRenderer>,
 ) => void;
@@ -33,6 +38,7 @@ export interface StoredStory {
   compose: (
     cleanups: Csf.CleanupCallback[],
     captureContext: CaptureContext,
+    loaders: Promise<unknown>[],
   ) => PortableStory;
   beforeAll: readonly Csf.BeforeAll[];
   dataKeys: readonly string[];
@@ -41,6 +47,8 @@ export interface StoredStory {
 interface RenderComposition {
   cleanups: Csf.CleanupCallback[];
   captureContext: CaptureContext;
+  /** The promises of the loaders that the render starts. */
+  loaders: Promise<unknown>[];
 }
 
 interface ReadStory {
@@ -133,10 +141,30 @@ export function readStories(
         // The combined project hooks include core and addon hooks.
         if (beforeEach)
           project.beforeEach = wrapBeforeEach(beforeEach, render.cleanups);
-        project.loaders = [render.captureContext, ...(loaders ?? [])];
+        const followed = followLoaders(loaders ?? [], render.loaders);
+        project.loaders = [
+          (context) => {
+            // Storybook gives this one context to each loader, hook, and decorator.
+            if (story !== authored) {
+              context.moduleExport = authored;
+              if (typeof authored === "function")
+                context.originalStoryFn =
+                  authored as typeof context.originalStoryFn;
+            }
+            return render.captureContext(context);
+          },
+          ...followed,
+        ];
       }
-      const story = wrap(authored) as StoryInput;
+      const story = wrap(
+        render ? followStoryLoaders(authored, render.loaders) : authored,
+      ) as StoryInput;
       const composedMeta = wrap({ ...meta }) as StoryMeta;
+      if (render && composedMeta.loaders)
+        composedMeta.loaders = followLoaders(
+          list(composedMeta.loaders),
+          render.loaders,
+        );
       return composeMoklyParameter(
         preview.combineParameters,
         [project, composedMeta],
@@ -161,10 +189,11 @@ export function readStories(
         csf.storyNameFromExport(exportName),
       tags: customTags(story.tags),
       story,
-      compose: (cleanups, captureContext) =>
+      compose: (cleanups, captureContext, loaders) =>
         compose(exportName, authored, setProject(), {
           cleanups,
           captureContext,
+          loaders,
         }),
     };
   });
@@ -196,57 +225,6 @@ function enumerableStoryMeta(meta: Record<string, unknown>): StoryMeta {
     }
   }
   return view;
-}
-
-interface HookAnnotations {
-  beforeEach?: BeforeEach;
-  story?: Pick<HookAnnotations, "beforeEach">;
-}
-
-function wrapStoryHooks(
-  value: unknown,
-  cleanups: Csf.CleanupCallback[],
-): unknown {
-  if (!isRecord(value)) return value;
-  const { beforeEach, story } = value as HookAnnotations;
-  if (!beforeEach && !story?.beforeEach) return value;
-
-  const overrides = {
-    ...(beforeEach && { beforeEach: wrapBeforeEach(beforeEach, cleanups) }),
-    ...(story?.beforeEach && {
-      story: {
-        ...story,
-        beforeEach: wrapBeforeEach(story.beforeEach, cleanups),
-      },
-    }),
-  };
-  const descriptors = {
-    ...Object.getOwnPropertyDescriptors(value),
-    ...Object.getOwnPropertyDescriptors(overrides),
-  };
-  const prototype = Object.getPrototypeOf(value);
-  if (typeof value !== "function") return Object.create(prototype, descriptors);
-
-  // A CSF 2 story must stay callable and keep its arity for argType inference.
-  const render = value;
-  function copied(this: unknown, ...args: unknown[]): unknown {
-    return Reflect.apply(render, this, args);
-  }
-  return Object.defineProperties(
-    Object.setPrototypeOf(copied, prototype),
-    descriptors,
-  );
-}
-
-function wrapBeforeEach(
-  beforeEach: BeforeEach,
-  cleanups: Csf.CleanupCallback[],
-): BeforeEach {
-  const hooks = Array.isArray(beforeEach) ? beforeEach : [beforeEach];
-  return hooks.map((hook) => async (context) => {
-    const cleanup = await hook(context);
-    if (cleanup) cleanups.push(cleanup);
-  });
 }
 
 const builtInTags = new Set([
