@@ -80,7 +80,7 @@ for (const [name, loads, imports, expression] of [
     "found.React === React",
   ],
   [
-    "a package that requires the folder of React",
+    "a package that requires the relative folder of React",
     'import "fixture-path/folder.js";',
     'import found from "fixture-path/folder.js";',
     "found.React === React",
@@ -220,6 +220,10 @@ for (const [name, loads, file] of [
 for (const [name, loaded] of [
   ["asks for the path of React and reads its version", "fixture-path/asks.js"],
   ["imports the manifest of React with a query", "fixture-esm/asks.js"],
+  [
+    "loads React by a path that only another file of it asked for",
+    "fixture-path/fixed.js",
+  ],
   [
     "loads React by a path that only another package asked for",
     "fixture-helper",

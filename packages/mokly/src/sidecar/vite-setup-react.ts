@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { getCallSites } from "node:util";
 
 import { FreshViteWorker } from "./vite-errors.js";
+import { pathImport } from "./vite-import-probes.js";
 import { nodeFile, required } from "./vite-node-files.js";
 
 /** The URL of the selected React for an import of a module, or nothing where no rule selects it. */
@@ -43,7 +44,7 @@ interface Request {
 /** More frames than one call of Node and its hooks has. */
 const callSites = 60;
 const own = new URL(".", import.meta.url).href;
-/** A request for React or React DOM, or for a file of one of them. */
+/** A request for React, for React DOM, or for an entry of one of them. */
 export const reactImport = /^(react|react-dom)(?:\/|$)/;
 const { cache } = createRequire(import.meta.url);
 const active = new AsyncLocalStorage<Evaluation | undefined>();
@@ -53,7 +54,7 @@ const setupModules = new Set<string>();
 const imports = new Map<string, Map<string, Import>>();
 /** What each `require` selected. Node runs no hook again for a folder and a name that it knows. */
 const requires = new Map<string, string>();
-/** The React paths that the modules of each installed package asked for, by the found file. */
+/** The React paths that each installed module asked for, by the found file. */
 const found = new Map<string, Map<string, Import>>();
 /** The modules of the setups that hold another React than the one of `select`. */
 let others: { select: SelectReact; modules: Set<string> } | undefined;
@@ -199,10 +200,9 @@ export function recordReactPath(
   from: string,
   url: string,
 ): void {
-  const folder = packageFolder(from);
-  if (folder === undefined || !reactImport.test(specifier)) return;
-  let paths = found.get(folder);
-  if (!paths) found.set(folder, (paths = new Map()));
+  if (!packageFolder(from) || !reactImport.test(specifier)) return;
+  let paths = found.get(from);
+  if (!paths) found.set(from, (paths = new Map()));
   paths.set(url, { specifier, from, url });
 }
 
@@ -210,13 +210,13 @@ function packageFolder(url: string): string | undefined {
   return /^file:.*\/node_modules\/(?:@[^/]+\/)?[^/]+/.exec(url)?.[0];
 }
 
-/** The import of a React by its name, for a load by a path that the package of `owner` asked for. */
+/** The import of a React by its name, for a load by a path that `owner` asked for. */
 function namedImport(owner: string, got: Import): Import {
   const { specifier, url } = got;
-  if (!path.isAbsolute(specifier) && !specifier.startsWith("file:")) return got;
+  if (!pathImport(specifier) && !specifier.startsWith("file:")) return got;
   // The manifest of a React is no React.
   if (nodeFile(url)?.endsWith(".json")) return got;
-  const paths = found.get(packageFolder(owner) ?? "");
+  const paths = found.get(owner);
   const exact = paths?.get(url);
   if (exact) return exact;
   for (const { specifier, from, url: file } of paths?.values() ?? []) {

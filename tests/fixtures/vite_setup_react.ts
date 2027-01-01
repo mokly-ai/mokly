@@ -72,9 +72,10 @@ export async function setupFixture(
     "path/package.json": '{"name":"fixture-path"}',
     "path/index.js": 'exports.React = require(require.resolve("react"));',
     "path/folder.js":
-      'exports.React = require(require("node:path").dirname(require.resolve("react/package.json")));',
+      'const { dirname, relative } = require("node:path"); exports.React = require(relative(__dirname, dirname(require.resolve("react/package.json"))));',
     "path/asks.js": `exports.file = require.resolve("react");
       exports.version = require(require.resolve("react/package.json")).version;`,
+    "path/fixed.js": `exports.version = require(${JSON.stringify(createRequire(import.meta.url).resolve("react"))}).version;`,
     "helper/package.json": '{"name":"fixture-helper"}',
     "helper/index.js": `const file = require("node:module")._resolveFilename("react", module);
       exports.version = require(file).version;`,
