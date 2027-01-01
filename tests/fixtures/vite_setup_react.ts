@@ -75,10 +75,14 @@ export async function setupFixture(
       'exports.React = require(require("node:path").dirname(require.resolve("react/package.json")));',
     "path/asks.js": `exports.file = require.resolve("react");
       exports.version = require(require.resolve("react/package.json")).version;`,
-    "path/helper.js": `const file = require("node:module")._resolveFilename("react", module);
+    "helper/package.json": '{"name":"fixture-helper"}',
+    "helper/index.js": `const file = require("node:module")._resolveFilename("react", module);
       exports.version = require(file).version;`,
     "esm/path.js":
       'export const { default: React } = await import(import.meta.resolve("react"));',
+    "esm/asks.js": `const file = import.meta.resolve("react/package.json") + "?data";
+      const found = await import(file, { with: { type: "json" } });
+      export default { version: found.default.version };`,
     "esm/resumes.js": `import { createRequire } from "node:module"; import { gate } from "./gate.js";
       const require = createRequire(import.meta.url); gate.start(); await gate.open;
       export const React = require(require.resolve("react"));`,
@@ -86,6 +90,8 @@ export async function setupFixture(
       gate.release(); export const { React } = await resumes;`,
     "jsx/package.json": '{"name":"fixture-jsx"}',
     "jsx/index.js": 'exports.jsx = require("react/jsx-runtime").jsx;',
+    "jsx/path.js":
+      'exports.jsx = require(require.resolve("react/jsx-runtime")).jsx;',
   };
   for (const [file, text] of Object.entries(files))
     await fixture.write(`installed/node_modules/fixture-${file}`, text);

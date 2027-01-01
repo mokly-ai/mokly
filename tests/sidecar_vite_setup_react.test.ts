@@ -119,24 +119,37 @@ for (const [name, loads, imports, expression] of [
     await fixture.sidecar.call("shutdown");
   });
 
-test("a page gets the selected JSX runtime after the setup loaded the package", async (context) => {
-  const fixture = await setupFixture(context, 'import "fixture-jsx";');
-  const runtime = path.join(
-    fixture.root,
-    "selected/node_modules/react/jsx-runtime.js",
-  );
-  await use(
-    fixture,
-    "jsx.jsx === selected.jsx",
-    `import jsx from "fixture-jsx"; import { createRequire } from "node:module";
+for (const [name, loaded, only] of [
+  ["a package", "fixture-jsx", false],
+  [
+    "a package that requires its path when only this runtime has an alias",
+    "fixture-jsx/path.js",
+    true,
+  ],
+] as const)
+  test(`a page gets the selected JSX runtime after the setup loaded ${name}`, async (context) => {
+    const fixture = await setupFixture(context, `import "${loaded}";`);
+    const runtime = path.join(
+      fixture.root,
+      "selected/node_modules/react/jsx-runtime.js",
+    );
+    if (only)
+      await fixture.write(
+        "vite.config.mjs",
+        `import "${loaded}"; export default { resolve: { alias: ${JSON.stringify({ "react/jsx-runtime": runtime })} } };`,
+      );
+    await use(
+      fixture,
+      "jsx.jsx === selected.jsx",
+      `import jsx from "${loaded}"; import { createRequire } from "node:module";
      const selected = createRequire(import.meta.url)(${JSON.stringify(runtime)});`,
-  );
-  const bundle = await fixture.compile();
-  await assert.rejects(fixture.render(bundle), fresh);
-  await restore(fixture, bundle);
-  assert.match((await fixture.render(bundle)).html, /<body>true<\/body>/);
-  await fixture.sidecar.call("shutdown");
-});
+    );
+    const bundle = await fixture.compile();
+    await assert.rejects(fixture.render(bundle), fresh);
+    await restore(fixture, bundle);
+    assert.match((await fixture.render(bundle)).html, /<body>true<\/body>/);
+    await fixture.sidecar.call("shutdown");
+  });
 
 test("only a page that loads a React package of the setup needs a fresh worker", async (context) => {
   const fixture = await setupFixture(
@@ -204,19 +217,23 @@ for (const [name, loads, file] of [
     await fixture.sidecar.call("shutdown");
   });
 
-for (const [name, file] of [
-  ["asks for the path of React and reads its version", "asks.js"],
-  ["loads React by a path that only Node gave", "helper.js"],
+for (const [name, loaded] of [
+  ["asks for the path of React and reads its version", "fixture-path/asks.js"],
+  ["imports the manifest of React with a query", "fixture-esm/asks.js"],
+  [
+    "loads React by a path that only another package asked for",
+    "fixture-helper",
+  ],
 ] as const)
   test(`a page needs no fresh worker for a package of the setup that ${name}`, async (context) => {
     const fixture = await setupFixture(
       context,
-      `import "fixture-path/${file}";`,
+      `import "fixture-path/asks.js"; import "${loaded}";`,
     );
     await use(
       fixture,
       "used.version === React.version",
-      `import used from "fixture-path/${file}";`,
+      `import used from "${loaded}";`,
     );
     const bundle = await fixture.compile();
     assert.match((await fixture.render(bundle)).html, /<body>true<\/body>/);
