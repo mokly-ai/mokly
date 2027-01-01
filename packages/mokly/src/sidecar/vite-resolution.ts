@@ -30,7 +30,7 @@ import {
   viteRootedFetch,
 } from "./vite-resolve-dispatch.js";
 import type { ViteResolution, ViteResolve } from "./vite-resolve-dispatch.js";
-import { recordVitePackage, viteSearchPlan } from "./vite-search-plan.js";
+import { recordNodeEntry, viteSearchPlan } from "./vite-search-plan.js";
 import { viteFile, viteId } from "./vite-urls.js";
 
 /** The setup, modules, peers, and native packages share one lookup policy. */
@@ -236,7 +236,7 @@ export class ViteLookup {
         const file = viteFile(result.externalize);
         if (!file) continue;
         if (!keeps(() => realpathSync(file))) continue;
-        recordVitePackage(this.paths, plan, target, file);
+        recordNodeEntry(this.paths, plan, target, file, this.pathOptions);
         return {
           resolved: { id: file, external: true },
           importer: anchor,

@@ -3,12 +3,18 @@ import path from "node:path";
 import type { Metafile } from "esbuild";
 
 import { cooperativeYield } from "./cooperative-yield.js";
+import {
+  besideCandidates,
+  extensionOrders,
+  insideCandidates,
+} from "./folder-candidate-order.js";
 import { lookupPlace, recordLookupPlace } from "./lookup-places.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageCopies, recordPassedCopies } from "./package-copies.js";
 import type { BundleCopies } from "./package-copies.js";
 import { packageDirectories } from "./package-lookup.js";
+import { recordSupplyingCopy } from "./package-supplier.js";
 import { inside } from "./path-scope.js";
 import { namedPackage } from "./specifier.js";
 
@@ -49,8 +55,9 @@ export function recordNearerPackages(
 }
 
 /**
- * Record, for each package import of an esbuild bundle, where a nearer copy or a
- * file of a passed copy can win the next lookup. The bundle started at `since`.
+ * Record, for each package import of an esbuild bundle, where a nearer copy, a
+ * file of a passed copy, or a better file of the copy that supplied the import
+ * can win the next lookup. The bundle started at `since`.
  */
 export async function recordBundlePackages(
   metafile: Metafile,
@@ -62,8 +69,10 @@ export async function recordBundlePackages(
   );
   const edges = new MetafileEdges(metafile, paths.sourceRoot);
   const recorded = new Set<string>();
+  const extensions = extensionOrders(paths.settings);
+  const { mainFields } = paths.settings;
   const bundle: BundleCopies = { since, states: new Map(), bytes: 0 };
-  for (const { request, selected } of edges.requests(
+  for (const { request, selected, kind } of edges.requests(
     aliases,
     paths.configurationDirectory,
   )) {
@@ -72,7 +81,7 @@ export async function recordBundlePackages(
     const selection = edges.selection(selected);
     if (selection.kind !== "physical") continue;
     const { name, directory } = request;
-    const lookup = JSON.stringify([name, directory, selection.file]);
+    const lookup = JSON.stringify([name, directory, kind, selection.file]);
     if (recorded.has(lookup)) continue;
     recorded.add(lookup);
     const folders = [directory];
@@ -83,5 +92,18 @@ export async function recordBundlePackages(
       selected: file,
     });
     recordPassedCopies(paths, copies, file, bundle);
+    recordSupplyingCopy(paths, {
+      target: name,
+      folders,
+      selected: file,
+      since,
+      orderKey: kind,
+      order: function* (target, manifest) {
+        yield* besideCandidates({ ...target, kind }, extensions);
+        if (target.exact) return;
+        const folder = { ...target, manifest: manifest(), kind };
+        yield* insideCandidates(folder, mainFields, extensions, "module");
+      },
+    });
   }
 }

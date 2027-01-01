@@ -154,7 +154,9 @@ test("a bundle records each absent file of a nearer copy that it passes", async 
     assert.equal(input(`near/node_modules/${file}`), null, file);
     assert.equal(input(`node_modules/${file}`), undefined, file);
   }
-  assert.equal(input("near/node_modules/complete/part"), undefined);
+  // The copy that supplied the import records only the files before its own.
+  assert.equal(input("near/node_modules/complete/part"), null);
+  assert.equal(input("near/node_modules/complete/part.ts"), undefined);
   await sidecar.call("shutdown");
 });
 

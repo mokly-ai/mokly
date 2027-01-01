@@ -5,7 +5,7 @@ import { bareSpecifier } from "./specifier.js";
 import { listVitePath, recordVitePath } from "./vite-lookup-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
-import { recordVitePackage } from "./vite-search-plan.js";
+import { recordVitePackage, recordViteSupplier } from "./vite-search-plan.js";
 import type { ViteSearchPlan } from "./vite-search-plan.js";
 
 /** The copies of the package `target` in the order of the search, before the lookup. */
@@ -26,6 +26,7 @@ export function vitePackageCopies(
 interface ImportState {
   readonly local: string | undefined;
   readonly copies: readonly PackageCopy[];
+  readonly options: VitePathOptions;
 }
 
 export async function viteImportState(
@@ -35,6 +36,7 @@ export async function viteImportState(
   options: VitePathOptions,
 ): Promise<ImportState> {
   return {
+    options,
     local: await listVitePath(lookup, target, plan.from),
     copies: vitePackageCopies(lookup.paths, plan, target, options),
   };
@@ -46,7 +48,7 @@ export async function recordViteImport(
   plan: ViteSearchPlan,
   target: string,
   selected: string,
-  { local, copies }: ImportState,
+  { local, copies, options }: ImportState,
 ): Promise<void> {
   if (!bareSpecifier(target)) {
     await recordVitePath(lookup, local, selected);
@@ -54,4 +56,5 @@ export async function recordViteImport(
   }
   recordVitePackage(lookup.paths, plan, target, selected);
   recordPassedCopies(lookup.paths, copies, selected);
+  recordViteSupplier(lookup.paths, plan, target, selected, options);
 }
