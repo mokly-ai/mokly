@@ -12,11 +12,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use mokly_sidecar::error::Error;
 use mokly_sidecar::methods::ExpectedWrites;
 use mokly_sidecar::results;
 use mokly_sidecar::vite_css::ViteCssOwner;
 
 use crate::changed_directories::ChangedDirectories;
+use crate::error::RenderError;
 use crate::runtime::Runtime;
 
 /// The digest of each file, or none for a file that is absent.
@@ -56,7 +58,7 @@ pub(crate) struct Writes {
 #[derive(Default)]
 pub(crate) struct ChangedLayouts {
     memory: Mutex<Memory>,
-    directories: ChangedDirectories,
+    pub(crate) directories: ChangedDirectories,
 }
 
 impl Runtime {
@@ -198,6 +200,15 @@ pub(crate) fn settle_stylesheet(
     let replaced = paths.filter(|path| !settled.contains_key(*path));
     let replaced = replaced.cloned().collect();
     (changed, replaced)
+}
+
+/// The error of a failed bundle request. The directories stay when only the evaluation of a good
+/// bundle fails, because its next compile would else start one more rebuild each time.
+pub(crate) fn bundle_failure(layouts: Option<&ChangedLayouts>, source: Error) -> RenderError {
+    if let Some(layouts) = layouts {
+        layouts.directories.forget(&LayoutRequest::Bundle);
+    }
+    RenderError::Sidecar { source }
 }
 
 /// Give a bundle result the settled digests, and keep only the files that start a rebuild in its

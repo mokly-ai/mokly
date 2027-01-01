@@ -45,7 +45,7 @@ export class ViteLookup {
   aliases: readonly Alias[] = [];
   root = "";
   dedupe: readonly string[] = [];
-  private pathOptions: VitePathOptions = {};
+  pathOptions: VitePathOptions = {};
   ownerAliases: ViteOwnerAliases | undefined;
   /** The lookups of the config modules, which Node keeps for later requests. */
   setupLookups = new LookupRecord();

@@ -21,8 +21,9 @@ export function repeatedRequest<T extends BundleResult | ViteCssResult>(
       expectedWrites: { files: [], ...(directories && { directories }) },
     });
     const reply: BundleResult | ViteCssResult = result;
-    directories = ("compiled" in reply ? reply.compiled.vite : reply)
-      ?.changedDirectories;
+    if (!("compiled" in reply)) directories = reply.changedDirectories;
+    else if (!reply.reused)
+      directories = reply.compiled.vite?.changedDirectories;
     return result;
   };
 }

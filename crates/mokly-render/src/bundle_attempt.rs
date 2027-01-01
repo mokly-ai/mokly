@@ -44,7 +44,7 @@ pub(crate) fn request(
         expected_writes: layouts.map(|layouts| layouts.expected(&LayoutRequest::Bundle)),
         main_folders: None,
     }));
-    let result = result.map_err(|source| RenderError::Sidecar { source });
+    let result = result.map_err(|source| changed_layouts::bundle_failure(layouts, source));
     let mut result = result?.into_bundle();
     span.record(
         "cache",

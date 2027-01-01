@@ -151,6 +151,30 @@ test("Serve publishes a file that wins a lookup during the second compile of a p
   );
 });
 
+test("Serve publishes a file that wins an import of one stylesheet while another always writes beside it", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig(["src/first.css", "src/second.css"]),
+    "vite.config.ts": `import fs from "node:fs";
+      const directory = new URL("./src/shared/", import.meta.url);
+      let compiles = 0;
+      export default { css: { postcss: { plugins: [{ postcssPlugin: "writer", OnceExit() {
+        compiles += 1;
+        fs.writeFileSync(new URL(\`log-\${compiles}.txt\`, directory), "log");
+        if (compiles === 3)
+          fs.writeFileSync(new URL("value.css", directory), ".new { color: navy }");
+      } }] } } };`,
+    "src/home.screen.html": htmlScreen,
+    "src/first.css": '@import "./shared/value";',
+    "src/second.css": '@import "./shared/value";',
+    "src/shared/value/package.json": '{"style":"old.css"}',
+    "src/shared/value/old.css": ".old { color: teal }",
+  });
+  await withSetupWatch(context, root, async ({ reach }) => {
+    await reach("styles/src/first.css", /\.new/u);
+    await reach("styles/src/second.css", /\.new/u);
+  });
+});
+
 for (const sidecars of [1, 3])
   test(`Serve does not loop when stylesheets write into a lookup directory that they share, with ${sidecars} sidecars`, async (context) => {
     const sheets = ["first", "second", "third", "fourth"];

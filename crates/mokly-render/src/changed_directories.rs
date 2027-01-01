@@ -26,12 +26,16 @@ impl ChangedDirectories {
 
     /// Replace the directories of the last equal request with those that `request` changed.
     pub(crate) fn record(&self, request: &LayoutRequest, changed: &Changes) {
-        let mut memory = self.memory();
         if changed.is_empty() {
-            memory.remove(request);
+            self.forget(request);
         } else {
-            memory.insert(request.clone(), changed.clone());
+            self.memory().insert(request.clone(), changed.clone());
         }
+    }
+
+    /// A failed `request` gives no directories, so its repair starts again as the first one.
+    pub(crate) fn forget(&self, request: &LayoutRequest) {
+        self.memory().remove(request);
     }
 
     fn memory(&self) -> MutexGuard<'_, BTreeMap<LayoutRequest, Changes>> {

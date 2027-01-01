@@ -767,7 +767,8 @@ view after the edit and counts real process starts and hello calls.
   side takes the digest at the end at once.
 - [`src/changed_directories.rs`](./src/changed_directories.rs) keeps the lookup directories
   that the last bundle and the last request for each stylesheet changed, for the same
-  reason. `expected` gives them to the next equal request, and the sidecar applies the
+  reason. `expected` gives them to the next equal request, a failed request forgets its own,
+  and the sidecar applies the
   [lookup directory rule](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve).
 - [`src/rewritten_layouts.rs`](./src/rewritten_layouts.rs) keeps the record of a
   stylesheet that writes a layout file in each compile, after another request of the

@@ -248,7 +248,11 @@ export class ViteCssTransform {
             `${input.paths.metadataName(name)} changed during Vite compilation`,
           );
       }
-      const { entries, changed } = await settleDirectories([metadata], writes);
+      const settled = await settleDirectories([metadata], writes);
+      const { entries, changed } = settled;
+      // The core can replace the entries of a directory that stylesheets share.
+      for (const winner of settled.winners)
+        metadata.metadataInputs[input.paths.metadataName(winner)] = null;
       const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {

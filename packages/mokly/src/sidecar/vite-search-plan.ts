@@ -220,6 +220,7 @@ export function recordPackageRoots(paths: ModulePaths, source: string): void {
     recordLookupDirectory(paths, root);
     if (!lookupPlace(paths, pkg)) continue;
     recordLookupDirectory(paths, pkg);
+    paths.lookups.opened({ folder: pkg, name: source });
     paths.lookups.file(path.join(pkg, "package.json"));
   }
 }

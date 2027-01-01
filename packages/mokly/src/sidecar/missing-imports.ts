@@ -93,6 +93,13 @@ export class MissingImports {
       this.keep(this.module(written, lookup));
   }
 
+  /** Each file that a lookup of the absolute path `base` tries, without a record. */
+  pathPlaces(base: string, lookup: PathLookup): string[] {
+    return spellings(base, lookup).flatMap((written) => [
+      ...this.module(written, lookup),
+    ]);
+  }
+
   /**
    * Each file of the package copy at `pkg` that can supply the import `name`,
    * without a record. An `exports` field allows only its own targets. A `null`

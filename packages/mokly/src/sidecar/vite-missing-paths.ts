@@ -2,7 +2,7 @@ import type { ResolvedConfig } from "vite";
 
 import { missingImports } from "./missing-imports.js";
 import { bareSpecifier } from "./specifier.js";
-import { lookupPath } from "./vite-lookup-paths.js";
+import { lookupPath, pathLookup } from "./vite-lookup-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 
 type ResolverOptions = NonNullable<
@@ -24,17 +24,13 @@ export function recordMissingVitePath(
   lookup: ViteLookup,
   target: string,
   from: string,
-  { extensions = [], mainFields = [], tryPrefix }: VitePathOptions,
+  options: VitePathOptions,
   bare = false,
 ): void {
   if (!bare && bareSpecifier(target)) return;
   const local = lookupPath(lookup, target, from);
   if (local === undefined) return;
-  missingImports(lookup.paths).recordPath(local, {
-    mainFields,
-    resolveExtensions: extensions,
-    ...(tryPrefix && { prefix: tryPrefix }),
-  });
+  missingImports(lookup.paths).recordPath(local, pathLookup(options));
 }
 
 /**

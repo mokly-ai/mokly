@@ -59,6 +59,7 @@ async function recordPackageLookup(
   const candidate = await canonicalCandidate(directory);
   if (!viteLookupInput(input.paths, candidate.file)) return;
   recordLookupDirectory(input.paths, candidate.file);
+  input.paths.lookups.opened({ directory: candidate.file, stem });
   if (candidate.missing) {
     input.pluginInputs.set(candidate.file, null);
     return;

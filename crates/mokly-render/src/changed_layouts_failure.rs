@@ -20,7 +20,14 @@ pub(crate) fn settle_failure(
     side: &SideInputs,
     root: &Path,
 ) {
-    let (Some(layouts), Some(changed)) = (&runtime.changed_layouts, error.sidecar_changes()) else {
+    let Some(layouts) = &runtime.changed_layouts else {
+        return;
+    };
+    // `bundle_failure` does this for a bundle, whose evaluation can also fail.
+    if request != LayoutRequest::Bundle {
+        layouts.directories.forget(&request);
+    }
+    let Some(changed) = error.sidecar_changes() else {
         return;
     };
     let repeated = layouts.repeated(request, changed, &Digests::new());

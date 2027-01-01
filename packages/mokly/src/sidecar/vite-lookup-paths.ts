@@ -6,13 +6,14 @@ import {
   listLookupDirectory,
   recordLookupDirectory,
   recordLookupPlace,
-  recordWinningPlace,
 } from "./lookup-places.js";
+import type { PathLookup } from "./missing-imports.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import { bareSpecifier } from "./specifier.js";
+import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -56,6 +57,19 @@ export async function viteProbe(
   }
 }
 
+/** What a lookup with the `options` of a Vite resolver tries. */
+export function pathLookup({
+  extensions = [],
+  mainFields = [],
+  tryPrefix,
+}: VitePathOptions): PathLookup {
+  return {
+    mainFields,
+    resolveExtensions: extensions,
+    ...(tryPrefix && { prefix: tryPrefix }),
+  };
+}
+
 /**
  * Record where a new file can win the next lookup of `target`, a path that the
  * importer at `from` names. A path that names a file exactly has no such place.
@@ -63,15 +77,16 @@ export async function viteProbe(
  * folder at the path: a `package.json` or an index file.
  */
 export async function recordVitePath(
-  { paths }: ViteLookup,
+  { paths, pathOptions }: ViteLookup,
   local: string | undefined,
   selected: string | undefined,
+  options = pathOptions,
 ): Promise<void> {
   if (local === undefined || local === selected) return;
+  paths.lookups.opened({ base: local, lookup: pathLookup(options) });
   const parent = path.dirname(local);
   if (selected !== undefined && path.dirname(selected) === parent) {
     recordLookupDirectory(paths, parent);
-    recordWinningPlace(paths, local);
     return;
   }
   for (const directory of [parent, local])

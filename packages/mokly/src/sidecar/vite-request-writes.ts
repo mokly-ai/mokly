@@ -50,11 +50,12 @@ export class RequestWrites {
   }
 
   /**
-   * Whether a file that can win a lookup appeared in this lookup directory during the last
-   * equal request. Nothing when that request did not change the directory.
+   * Whether a winner appeared in this lookup directory during the last equal request.
+   * Nothing when that request did not change the directory.
    */
   directoryChange(name: string): boolean | undefined {
-    return this.writes.directories?.[name];
+    const { directories = {} } = this.writes;
+    return Object.hasOwn(directories, name) ? directories[name] : undefined;
   }
 
   /** Whether the request changed an expected file, also one that no setup keeps yet. */

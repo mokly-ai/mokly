@@ -85,7 +85,8 @@ testViteVersions(
     await fixture.write(
       "vite.config.ts",
       writer(
-        'fs.writeFileSync(new URL(`log-${count}.txt`, directory), "log");',
+        // A later worker starts its own count, so the disk numbers the files.
+        'fs.writeFileSync(new URL(`log-${fs.readdirSync(directory).length}.txt`, directory), "log");',
       ),
     );
     await fixture.write(`${directory}/value.js`, 'export default "value";');
@@ -98,13 +99,28 @@ testViteVersions(
     const transform = repeatedRequest((expected) =>
       fixture.transform(site, expected),
     );
+    const names = (
+      changed: Record<string, boolean> | undefined,
+      lists: Record<string, string[]> | undefined,
+    ) => {
+      assert.deepEqual(changed, { [directory]: false });
+      return lists?.[directory];
+    };
     const requests = {
-      bundle: async () =>
-        (await fixture.repeatedBundle()).compiled.metadataDirectories[
-          directory
-        ],
-      stylesheet: async () =>
-        (await transform()).metadataDirectories?.[directory],
+      bundle: async () => {
+        // Vite keeps the transform of an unchanged module, and then nothing writes.
+        await fs.appendFile(
+          path.join(fixture.root, directory, "value.js"),
+          "// edited\n",
+        );
+        const { compiled } = await fixture.repeatedBundle();
+        const changed = compiled.vite?.changedDirectories;
+        return names(changed, compiled.metadataDirectories);
+      },
+      stylesheet: async () => {
+        const reply = await transform();
+        return names(reply.changedDirectories, reply.metadataDirectories);
+      },
     };
     for (const [name, request] of Object.entries(requests)) {
       assert.notDeepEqual(await request(), await listed(), name);
@@ -115,32 +131,6 @@ testViteVersions(
     await fixture.sidecar.call("shutdown");
   },
 );
-
-test("a file that can win a lookup stays out of the later list until one appears twice", async (context) => {
-  const fixture = await lookupFixture(context, "vite");
-  await fixture.write(
-    "vite.config.ts",
-    writer(`fs.writeFileSync(new URL(\`log-\${count}.txt\`, directory), "");
-      if (count > 1) fs.writeFileSync(new URL(\`value.\${count}.txt\`, directory), "");
-      if (count === 2) fs.writeFileSync(new URL("value.mjs", directory), 'export default "new";');`),
-  );
-  await fixture.write(`${directory}/value.js`, 'export default "old";');
-  await fixture.write(
-    page,
-    reviewPage("value", 'import value from "./shared/value";'),
-  );
-  const logs = ["log-1.txt", "log-2.txt", "log-3.txt"];
-  for (const [text, names] of [
-    [/old/u, ["value.js"]],
-    [/old/u, [...logs.slice(0, 2), "value.js"]],
-    [/new/u, [...logs, "value.2.txt", "value.3.txt", "value.js", "value.mjs"]],
-  ] as const) {
-    const bundle = await fixture.repeatedBundle();
-    assert.match((await fixture.render(bundle)).html, text);
-    assert.deepEqual(bundle.compiled.metadataDirectories[directory], names);
-  }
-  await fixture.sidecar.call("shutdown");
-});
 
 for (const [moment, plugin, winner = "value.mjs"] of [
   [
