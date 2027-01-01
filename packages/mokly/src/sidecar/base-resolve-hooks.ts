@@ -15,8 +15,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
+import {
+  answerPaths,
+  chainedHook,
+  searchPaths,
+  sideFile,
+} from "./resolve-paths.js";
+import type { ResolveOptions } from "./resolve-paths.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
-import { nodeFile, sideModule } from "./vite-node-files.js";
+import { nodeFile } from "./vite-node-files.js";
 
 /** The paths of the base that a hook serves now, or nothing on another side. */
 type BasePaths = () => ModulePaths | undefined;
@@ -29,12 +36,6 @@ interface BaseHook {
 interface ActiveHook {
   resolve: ResolveHookSync;
   paths: ModulePaths;
-}
-
-interface ResolveOptions {
-  paths?: string[];
-  /** Node gives this option only after it ran the hooks for the request. */
-  conditions?: unknown;
 }
 
 /** The arguments of the function with which Node finds the file of a `require`. */
@@ -56,27 +57,33 @@ interface Request {
 /** The registered hooks, with the newest one first, as Node runs them. */
 const hooks: BaseHook[] = [];
 let answered = false;
+/** What `resolveConditions` found in this release. */
+let release: { conditions: string[] | undefined } | undefined;
 
-/** Register module hooks, which `answerBaseResolve` also uses on a base. */
+/** Register module hooks, which `answerResolve` also uses on a base. */
 export function registerBaseHooks(
   basePaths: BasePaths,
   { resolve, load }: { resolve: ResolveHookSync; load: LoadHookSync },
 ): void {
-  registerHooks({ resolve, load });
+  registerHooks({ resolve: chainedHook(resolve), load });
   hooks.unshift({ resolve, basePaths });
 }
 
 /**
- * Let the resolve hooks answer `require.resolve` on a base, in a release where
- * that call runs no module hook. Node alone finds no package there, because the
- * base sources hold no installation. The working tree never needs this.
+ * Let Mokly answer `require.resolve`. Where that call runs no module hook, Node alone
+ * finds no package on a base, because the base sources hold no installation, and the
+ * working tree needs nothing. Where it runs the hooks, they do not know its `paths`.
  */
-export function answerBaseResolve(): void {
+export function answerResolve(base: boolean): void {
   if (answered) return;
+  release ??= { conditions: resolveConditions() };
+  const { conditions } = release;
+  if (conditions && !base) return;
   answered = true;
-  const conditions = resolveConditions();
   const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
-  if (!conditions || typeof native !== "function") return;
+  if (typeof native !== "function") return;
+  if (!conditions)
+    return answerPaths(native, () => activeHooks().map(({ paths }) => paths));
   Reflect.set(nodeModule, "_resolveFilename", (...args: FilenameArguments) => {
     const active = activeHooks();
     const [request, parent, isMain, options] = args;
@@ -158,18 +165,26 @@ function baseFile(
 ): string {
   const { request, importer, options, find } = call;
   // With an option, the caller tells where to search, and the hooks do not know it.
-  const chosen = Object.values(options ?? {}).some((value) => value != null);
+  // Node looks up a `#` name without `paths`.
+  const chosen =
+    !request.startsWith("#") &&
+    Object.values(options ?? {}).some((value) => value != null);
   const hooked =
     !chosen && active.some(({ paths }) => baseSource(paths, importer));
-  let found: string;
+  let found: string | undefined;
   try {
-    found = find(request, options);
+    if (chosen && options?.paths)
+      found = searchPaths(
+        active.map(({ paths }) => paths),
+        options.paths,
+        (paths) => find(request, { ...options, paths }),
+        (file) => mapFile(active, conditions, call, file),
+      );
+    found ??= find(request, options);
   } catch (error) {
-    if (!viteMissingImport(error)) throw error;
+    if (!hooked || !viteMissingImport(error)) throw error;
     try {
-      return hooked
-        ? runHooks(active, conditions, call)
-        : mapFile(active, conditions, call, findInInstallation(active, call));
+      return runHooks(active, conditions, call);
     } catch {
       // The error of Node names the request, and not the installation.
       throw error;
@@ -190,24 +205,6 @@ function baseFile(
   }
 }
 
-/** Search the folders of the installation for the folders of the base in `paths`. */
-function findInInstallation(
-  active: readonly ActiveHook[],
-  { request, options, find }: Request,
-): string {
-  const folders = options?.paths?.map((folder) => {
-    for (const { paths } of active)
-      if (paths.dependencyRoot && inside(paths.sourceRoot, folder))
-        return path.join(
-          paths.dependencyRoot,
-          logical(paths.sourceRoot, folder),
-        );
-    return folder;
-  });
-  if (!folders) throw new Error("no folders to search");
-  return find(request, { ...options, paths: folders });
-}
-
 /** The base file for a file that Node found. The hooks only record it. */
 function mapFile(
   active: readonly ActiveHook[],
@@ -216,10 +213,8 @@ function mapFile(
   found: string,
 ): string {
   const context = requestContext(conditions, call);
-  let url = pathToFileURL(found).href;
-  for (const { paths } of active)
-    ({ url } = sideModule(paths, call.request, context, { url }));
-  const file = fileURLToPath(url);
+  const paths = active.map(({ paths }) => paths);
+  const file = sideFile(paths, call.request, found, context);
   return runHooks(active, conditions, {
     ...call,
     request: file,

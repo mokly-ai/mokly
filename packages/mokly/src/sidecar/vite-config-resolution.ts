@@ -9,10 +9,11 @@ import type {
 } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
+import { answerResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
+import { resolvePaths } from "./resolve-paths.js";
 import { bareSpecifier, withoutSuffix } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
@@ -30,7 +31,11 @@ import { recordNodeImport, recordNodeLoad } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { SetupLoad } from "./vite-setup-load.js";
 import type { SetupRecord } from "./vite-setup-record.js";
-import { compilePackages, selectPackage } from "./vite-tsx-packages.js";
+import {
+  compilePackages,
+  selectPackage,
+  withoutQuery,
+} from "./vite-tsx-packages.js";
 
 interface Scope {
   lookup: ViteLookup;
@@ -116,7 +121,7 @@ export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
 
 function installHooks(lookup: ViteLookup | undefined): void {
   registerSetupHooks();
-  if (lookup && mappedSide(lookup.paths)) answerBaseResolve();
+  if (lookup) answerResolve(mappedSide(lookup.paths));
 }
 
 function registerSetupHooks(): void {
@@ -134,19 +139,13 @@ function registerSetupHooks(): void {
       if (load) scope.record = load.record;
       let selected: string | undefined;
       try {
-        const paths = viteConfigLookup()?.paths;
-        const result = selectPackage(specifier, context.parentURL, (query) => {
-          const next: NodeResolve["next"] = (specifier, context) =>
-            resolveConfigModule(specifier, context, nextResolve, query);
-          if (!paths || !mappedSide(paths)) return next(specifier, context);
-          // Node keeps these modules, so a page gets the instance that the setup loaded.
-          return specifier.startsWith("#")
-            ? resolveNodeFile(paths, specifier, context, {
-                next,
-                native: (run) => active.exit(run),
-              })
-            : sideModule(paths, specifier, context, next(specifier, context));
-        });
+        const select = () => selectModule(specifier, context, nextResolve);
+        const result =
+          (scope &&
+            resolvePaths(specifier, context, nextResolve, (found) =>
+              callerResult(specifier, context, found, select),
+            )) ||
+          select();
         selected = result.url;
         if (scope) recordNodeImport(context, result.url);
         recordLocalModule(result.url);
@@ -167,6 +166,45 @@ function registerSetupHooks(): void {
     },
   });
   installed = true;
+}
+
+/** Select the module for an import of the setup, or for a request without `paths`. */
+function selectModule(
+  specifier: string,
+  context: ResolveHookContext,
+  nextResolve: Parameters<ResolveHookSync>[2],
+): ResolveFnOutput {
+  const paths = basePaths();
+  return selectPackage(specifier, context.parentURL, (query) => {
+    const next: NodeResolve["next"] = (specifier, context) =>
+      resolveConfigModule(specifier, context, nextResolve, query);
+    if (!paths) return next(specifier, context);
+    // Node keeps these modules, so a page gets the instance that the setup loaded.
+    return specifier.startsWith("#")
+      ? resolveNodeFile(paths, specifier, context, {
+          next,
+          native: (run) => active.exit(run),
+        })
+      : sideModule(paths, specifier, context, next(specifier, context));
+  });
+}
+
+/** The module of this side that Node `found` in the `paths` of the caller. */
+function callerResult(
+  specifier: string,
+  context: ResolveHookContext,
+  found: ResolveFnOutput,
+  select: () => unknown,
+): ResolveFnOutput {
+  try {
+    // The lookups from the folder of the caller stay inputs.
+    select();
+  } catch {
+    // The folders in `paths` decide.
+  }
+  const paths = basePaths();
+  const result = paths ? sideModule(paths, specifier, context, found) : found;
+  return bareSpecifier(specifier) ? withoutQuery(result) : result;
 }
 
 function basePaths(): ModulePaths | undefined {

@@ -28,6 +28,8 @@ interface Target {
 /** One `require` that runs now. */
 interface Request {
   target?: Target;
+  /** Whether Node has its module, which can run from then on. */
+  found?: boolean;
 }
 
 /** The time of the last use of each target in one transform. */
@@ -78,6 +80,11 @@ export function startRequire(
   };
 }
 
+/** Whether a `require` runs now whose module Node did not find yet. */
+export function requireStarts(): boolean {
+  return running !== undefined && !running.found;
+}
+
 /**
  * Keep what Node selected for an import, or for the `require` that runs now. A
  * `require.resolve` counts for nothing, because only some releases run a hook for it.
@@ -96,6 +103,7 @@ export function recordSelection(
     // `tsx` tries more names after a failure. A lookup after a result is one of the module.
     running.target ??= { failed: [] };
     select(running.target, { specifier, context }, url);
+    running.found = url !== undefined;
   }
 }
 
