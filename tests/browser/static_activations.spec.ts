@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { test } from "./browser_test.js";
 import { staticActivationFixture } from "./static_activations_fixture.js";
 import { staticRequests } from "./static_delivery_assertions.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, expectFrameTakesInput } from "./workspace_actions.js";
 
 let host: Awaited<ReturnType<typeof staticActivationFixture>>;
 test.beforeAll(async () => {
@@ -39,6 +39,7 @@ for (const activation of [
       );
       await expect(page.locator("#mb-main h2")).toHaveText("Details");
     } else {
+      await expectFrameTakesInput(frame.owner());
       const opened = context.waitForEvent("page");
       await link.click({
         ...(activation === "middle" ? { button: "middle" } : {}),

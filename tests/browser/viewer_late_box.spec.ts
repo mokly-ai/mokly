@@ -14,7 +14,7 @@ import {
   expectElementDetails,
 } from "./canvas_selection_actions.js";
 import type {} from "./viewer_harness.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, expectFrameTakesInput } from "./workspace_actions.js";
 
 declare global {
   interface Window {
@@ -87,6 +87,9 @@ for (const [method, name] of [
     await openWithLateBoxes(page, method);
     const viewer = page.locator("#one");
     const select = async () => {
+      await expectFrameTakesInput(
+        page.locator(`#one ${canvasFrame("mobile")}`),
+      );
       await action(page).click();
       if (method === "boxModel") return;
       await expect(drawnSelection(viewer, "Action")).toBeVisible();

@@ -16,6 +16,7 @@ import {
   MEMBERS,
 } from "./sheet_pan_actions.js";
 import { awaitViewerWork } from "./viewer_work.js";
+import { expectFrameTakesInput } from "./workspace_actions.js";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -65,10 +66,9 @@ test("the pill opens the sheet over a tapped selection and pans its marks above 
   await page.goto(MEMBERS);
   await openPanelTab(page, "Inspect");
   await page.getByRole("button", { name: "Close panel" }).click();
-  await page
-    .frameLocator('iframe[data-workspace-frame="mobile"]:visible')
-    .getByText("Priya Nair")
-    .click();
+  const frame = page.locator('iframe[data-workspace-frame="mobile"]:visible');
+  await expectFrameTakesInput(frame);
+  await frame.contentFrame().getByText("Priya Nair").click();
   await expect(anyDrawnSelection(page)).toHaveAccessibleName(
     "Workspace member selected, 316 by 68",
   );
@@ -99,10 +99,9 @@ test("a tap on the canvas above the open sheet selects in place and does not pan
   await openPanelTab(page, "Inspect");
   // The Members panel's head stands above the sheet; its marks do not fit
   // the strip, so a pan would bring its name tag to the entry bar.
-  await page
-    .frameLocator('iframe[data-workspace-frame="mobile"]:visible')
-    .getByRole("heading", { name: "Members" })
-    .click();
+  const frame = page.locator('iframe[data-workspace-frame="mobile"]:visible');
+  await expectFrameTakesInput(frame);
+  await frame.contentFrame().getByRole("heading", { name: "Members" }).click();
   await expect(anyDrawnSelection(page)).toHaveAccessibleName(
     /^Workspace panel selected, \d+ by \d+$/u,
   );

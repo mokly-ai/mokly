@@ -22,7 +22,7 @@ import {
 } from "./canvas_selection_actions.js";
 import type {} from "./viewer_harness.js";
 import { awaitViewerWork } from "./viewer_work.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, expectFrameTakesInput } from "./workspace_actions.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
 test.beforeAll(async () => {
@@ -37,17 +37,19 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => window.viewerHarness.start("one", { cross: true }));
 });
 
+/** Home's Mobile · Light frame. */
+const frame = (page: Page) => page.locator(`#one ${canvasFrame("mobile")}`);
+
 /** The button of the Action labelled `Visible` on Home's Mobile · Light frame. */
 const visible = (page: Page) =>
-  page
-    .frameLocator(`#one ${canvasFrame("mobile")}`)
-    .getByRole("button", { name: "Visible" });
+  frame(page).contentFrame().getByRole("button", { name: "Visible" });
 
 test("in Inspect, once a cross-origin frame lists its layers, a second click on an Action selects its element", async ({
   page,
 }) => {
   const viewer = page.locator("#one");
   await viewer.getByRole("tab", { name: "Inspect", exact: true }).click();
+  await expectFrameTakesInput(frame(page));
   await visible(page).click();
   await expect(drawnSelection(viewer, "Action")).toBeVisible();
   await expectElementDetails(viewer);
@@ -79,6 +81,7 @@ test("the host's onStageSelectionChange reports the selected element with its de
   });
   const viewer = page.locator("#one");
   await viewer.getByRole("tab", { name: "Inspect", exact: true }).click();
+  await expectFrameTakesInput(frame(page));
   await visible(page).click();
   await expectElementDetails(viewer);
   await visible(page).click();

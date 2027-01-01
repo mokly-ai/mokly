@@ -6,6 +6,7 @@ import {
   chooseScheme,
   DOCUMENT_FRAME,
   expectFrameSource,
+  expectFrameTakesInput,
 } from "./workspace_actions.js";
 
 test("1280px: the invitation page keeps its authored document in both appearances", async ({
@@ -52,6 +53,7 @@ test("1280px: the invitation page keeps its authored document in both appearance
     );
     await expect(frame.locator('link[href*="workspace-dark"]')).toHaveCount(0);
   }
+  await expectFrameTakesInput(element);
   await frame
     .getByRole("link", { name: "Accept invitation", exact: true })
     .click();
@@ -83,6 +85,7 @@ test("1280px: team role documentation keeps its table, anchor, and native screen
       "Member",
     ]);
   }
+  await expectFrameTakesInput(element);
   await frame
     .getByRole("link", { name: "Invite a teammate", exact: true })
     .click();

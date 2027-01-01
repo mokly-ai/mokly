@@ -6,7 +6,7 @@ import { test } from "./browser_test.js";
 import { documentFavicon } from "./document_error_allowance.js";
 import { startLinkControlFixture } from "./link_controls_fixture.js";
 import { useCaseStepFrame } from "./use_case_steps.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, expectFrameTakesInput } from "./workspace_actions.js";
 
 let controls: Awaited<ReturnType<typeof startLinkControlFixture>>;
 
@@ -68,6 +68,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
         .locator("body")
         .evaluate(() => "__consumerScriptRan" in window),
     ).toBe(false);
+    await expectFrameTakesInput(frame.owner());
     await link.click();
     await expect(page).toHaveURL(/\/view\/details\/$/);
   });
@@ -105,10 +106,9 @@ test("disabled, busy, and handler-less Firna controls stay inactive", async ({
 
 test("adapted controls navigate from use-case frames", async ({ page }) => {
   await page.goto(`${controls.url}/view/tour/`);
-  await useCaseStepFrame(page, 1)
-    .contentFrame()
-    .getByTestId("continue")
-    .click();
+  const first = useCaseStepFrame(page, 1);
+  await expectFrameTakesInput(first);
+  await first.contentFrame().getByTestId("continue").click();
   await expect(page).toHaveURL(/\/view\/details\/$/);
 });
 

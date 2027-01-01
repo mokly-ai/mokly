@@ -6,6 +6,7 @@ import {
   canvasFrame,
   chooseScheme,
   expectFrameSource,
+  expectFrameTakesInput,
 } from "./workspace_actions.js";
 
 /** The routed screen's canvas frames: Desktop and Mobile, Light and Dark. */
@@ -92,6 +93,7 @@ export function registerServeFragments(test = baseTest) {
     page,
   }) => {
     await page.goto("/view/example/screens/welcome/");
+    await expectFrameTakesInput(page.locator(canvasFrame("mobile")));
     await page
       .frameLocator(canvasFrame("mobile"))
       .getByRole("link", { name: "Open the details screen", exact: true })

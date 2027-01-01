@@ -68,6 +68,10 @@ specs check component layout on this page.
 - An assertion that depends on a navigated preview's layout waits for the
   expected frame URL and the complete document state together. The outer Browse
   URL or an iframe `src` attribute alone is not enough.
+- A test that clicks, hovers, or hit-tests in a canvas frame after the frame
+  opened or changed its page waits through `expectFrameTakesInput` first. The
+  viewer keeps the frame inert while its page loads, and Playwright does not
+  wait for that, so an early click does nothing.
 - A test awaits viewer work, such as a pick, through `awaitViewerWork` in
   `viewer_work.ts` or `startViewerPick` in `viewer_pick.ts`, and the next load
   of a frame through `untilFrameLoads` in `frame_load.ts`, not through the

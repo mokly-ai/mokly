@@ -6,6 +6,7 @@ import { missingResourceNotice } from "./document_error_allowance.js";
 import {
   canvasFrame,
   DOCUMENT_FRAME,
+  expectFrameTakesInput,
   revealInPanel,
 } from "./workspace_actions.js";
 
@@ -87,6 +88,7 @@ test("document pages retain metadata, anchors and mixed navigation at 1280px", a
     .click();
   await page.locator('[data-entry-id="example/screens/welcome"]').click();
   await expect(page.locator("#mb-main h2")).toHaveText("Welcome");
+  await expectFrameTakesInput(page.locator(canvasFrame("desktop")));
   await page
     .frameLocator(canvasFrame("desktop"))
     .getByRole("link", { name: "Read the handbook" })

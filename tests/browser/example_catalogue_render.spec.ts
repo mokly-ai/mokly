@@ -12,7 +12,12 @@ import {
   unexpectedDocumentScripts,
 } from "./design_fixture.js";
 import { documentFavicon } from "./document_error_allowance.js";
-import { canvasFrame, openPanelTab, setFrames } from "./workspace_actions.js";
+import {
+  canvasFrame,
+  expectFrameTakesInput,
+  openPanelTab,
+  setFrames,
+} from "./workspace_actions.js";
 
 const SETTINGS = "example/screens/workspace-settings";
 const WELCOME = "example/screens/welcome";
@@ -146,6 +151,7 @@ test("native controls act inside a sandboxed Browse frame and viewer masks stay 
     name: "Show notifications",
   });
   await expect(notifications).toBeChecked();
+  await expectFrameTakesInput(iframe);
   await notifications.uncheck();
   await expect(frame.getByText("Workspace notifications are on.")).toBeHidden();
   await notifications.check();

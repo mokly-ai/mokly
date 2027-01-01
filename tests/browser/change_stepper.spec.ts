@@ -27,7 +27,7 @@ import {
   openPanelTab,
 } from "./panel_actions.js";
 import { changesSection } from "./panel_parts.js";
-import { setFrames } from "./workspace_actions.js";
+import { expectFrameTakesInput, setFrames } from "./workspace_actions.js";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -197,6 +197,7 @@ test.describe("in the compact layout", () => {
     await closeOpenSheet(page);
     await expect(changeStepper(page)).toBeVisible();
     const frame = page.frameLocator("iframe:visible").first();
+    await expectFrameTakesInput(frame.owner());
     await frame.locator("body > *").first().click();
     await expect(page.locator("[data-selection-pill]")).toBeVisible();
     await expect(changeStepper(page)).toBeHidden();

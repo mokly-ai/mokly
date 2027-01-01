@@ -11,6 +11,7 @@ import {
   chooseScheme,
   chooseViewport,
   expectFrameSource,
+  expectFrameTakesInput,
 } from "./workspace_actions.js";
 
 const TEAM_FLOW = "/view/example/team/invite-teammate/";
@@ -88,7 +89,8 @@ for (const scheme of ["light", "dark"] as const)
     expect(await hasMarker(page)).toBe(true);
     await page.goBack();
     await expect(useCaseSteps(page)).toHaveCount(3);
-    await useCaseStepFrame(page, 1)
+    await expectFrameTakesInput(first);
+    await first
       .contentFrame()
       .getByRole("link", { name: "Invite teammate", exact: true })
       .click();
