@@ -48,7 +48,7 @@ interface Scope {
   compiled?: SetupLoad;
   /** What `require.resolve` finds. */
   resolved?: SetupLoad;
-  /** The record of a module that a hook of the project loads while Node answers that call. */
+  /** The record for a module that a hook of the project loads while Node answers that call. */
   nested?: SetupRecord;
 }
 
@@ -141,15 +141,14 @@ function registerSetupHooks(): void {
         !!outer && !resolving && required(context.conditions) && hookResolves();
       const finds = resolving || found;
       const setup = finds ? outer : (nested ?? outer);
-      const load =
+      const own =
         outer &&
-        (finds
-          ? scope.resolved
-          : [scope.postcss, scope.compiled].find((load) =>
-              load?.imports(specifier, context.parentURL),
-            ));
+        [scope.postcss, scope.compiled].find((load) =>
+          load?.imports(specifier, context.parentURL),
+        );
+      const load = outer && (finds ? scope.resolved : own);
       if (outer) scope.record = load?.record ?? nested ?? outer;
-      if (found) scope.nested = nested ?? outer;
+      if (found) scope.nested = nested ?? own?.record ?? outer;
       let selected: string | undefined;
       try {
         const select = () => selectModule(specifier, context, nextResolve);

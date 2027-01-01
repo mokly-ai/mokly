@@ -28,11 +28,12 @@ export class ResolvedFiles {
 
   /**
    * Add the state that the setup found. Nobody can tell a save of the author from a write of
-   * the setup, so a file that somebody `wrote` during the load is an input too.
+   * the setup, so a file that somebody `wrote` during the load is an input too. `real` is the
+   * path that the setup got for a link.
    */
-  add(file: string, digest: Digest, wrote: boolean): void {
+  add(file: string, digest: Digest, wrote: boolean, real?: string): void {
     if (!wrote) this.loaded.set(file, digest);
-    this.keep(file, digest);
+    this.keep(file, digest, real);
   }
 
   has(file: string): boolean {
@@ -83,9 +84,9 @@ export class ResolvedFiles {
     this.settle((file) => this.kept.get(file) === null);
   }
 
-  private keep(file: string, digest: Digest): void {
+  private keep(file: string, digest: Digest, real = realPath(file)): void {
     this.kept.set(file, digest);
-    this.places.set(file, realPath(file));
+    this.places.set(file, real);
   }
 
   private named(states: ReadonlyMap<string, Digest>): SetupInput[] {

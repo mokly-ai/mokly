@@ -65,7 +65,7 @@ export class SetupLoad {
 
   /** Add the reads to `setup`, apart from the files that changed during the load. */
   join(setup: SetupRecord): void {
-    const { files, settings, probes } = this.record;
+    const { files, settings, probes, links } = this.record;
     for (const [file, digest] of files)
       if (!this.wrote(file, digest)) setup.read(file, digest);
     for (const [file, digest] of settings)
@@ -77,11 +77,7 @@ export class SetupLoad {
         sameProbe(reached(file), probe)
       )
         setup.probes.set(file, probe);
-    this.joinLinks(setup);
-  }
-
-  private joinLinks(setup: SetupRecord): void {
-    for (const [file, target] of this.record.links)
+    for (const [file, target] of links)
       if (!setup.links.has(file) && !this.wrote(file))
         setup.links.set(file, target);
   }
@@ -90,8 +86,7 @@ export class SetupLoad {
    * Add what `require.resolve` found to `setup`, apart from the files that are gone now.
    */
   joinResolved(setup: SetupRecord): void {
-    this.joinLinks(setup);
-    const { files, settings, probes } = this.record;
+    const { files, settings, probes, links } = this.record;
     const found = new Map<string, string | null | undefined>([
       ...settings,
       ...files,
@@ -100,11 +95,16 @@ export class SetupLoad {
       if (!probe) found.set(file, null);
       else if (!found.has(file) && this.paths.repositoryOwned(probe.real))
         found.set(file, probe.kind === "file" ? undefined : null);
+    // The core expects a write by the name of a found file, so a write of a folder link stays out.
+    for (const [file, target] of links)
+      if (!setup.links.has(file) && (found.has(file) || !this.wrote(file)))
+        setup.links.set(file, target);
     for (const [file, digest] of found) {
       const now = layoutDigest(file);
       if (now === undefined || (now === null && digest !== null)) continue;
       const state = digest === undefined ? now : digest;
-      setup.resolved.add(file, state, this.wrote(file, now));
+      const wrote = this.wrote(file, now);
+      setup.resolved.add(file, state, wrote, probes.get(file)?.real);
     }
   }
 
