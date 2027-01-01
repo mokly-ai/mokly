@@ -6,6 +6,7 @@ import type { ViteSetupInputs } from "../generated/sidecar/ViteSetupInputs.js";
 
 import { recordLookups } from "./resolution-lookups.js";
 import { moklyViteAssetPlugin } from "./vite-assets.js";
+import type { ViteCompiledExports } from "./vite-compiled-exports.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
@@ -51,6 +52,7 @@ export async function viteSetup(
   css: ViteCssTransform,
   inputs: ViteSetupInputs | undefined,
   diagnostic: (line: string) => void,
+  compiledExports: ViteCompiledExports | undefined,
   previous?: SetupRecord,
 ) {
   const paths = lookup.paths;
@@ -94,6 +96,7 @@ export async function viteSetup(
             lookup,
             css,
             pluginReports,
+            compiledExports?.plugin(current),
             current,
             postcss,
             env,
@@ -118,6 +121,7 @@ export async function viteSetup(
       ...setup,
       state,
       pluginReports,
+      compiledExports,
       stylesheetValues: css.values,
       watchEvents,
       ownedRebuildFiles: new Set<string>(),
@@ -137,6 +141,7 @@ async function loadSetup(
   lookup: ViteLookup,
   css: ViteCssTransform,
   pluginReports: VitePluginReports,
+  compiledExports: Plugin | undefined,
   current: () => ViteInputs,
   postcss: VitePostcssLookup,
   env: ViteEnv,
@@ -174,6 +179,7 @@ async function loadSetup(
         viteReachedNames(),
         noOptimizer(),
         css.capture(),
+        compiledExports,
       ],
     };
     const resolved = await vite.resolveConfig(

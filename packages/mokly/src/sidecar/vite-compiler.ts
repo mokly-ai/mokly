@@ -96,6 +96,7 @@ export class ViteCompiler {
     if (this.selectedSetups !== undefined && selected !== this.selectedSetups)
       throw new FreshViteWorker();
     this.selectedSetups = selected;
+    this.contexts.folderGraphs = graphSetups(setups).length > 1;
     return { setups, probes };
   }
 
@@ -159,15 +160,13 @@ export class ViteCompiler {
           probes,
           links,
         );
-        const mains = [...main].map(([file, read]) => [
-          path.dirname(file),
-          read,
-        ]);
         importLinks.push(
           ...storybookFileLinks(
             paths,
             compiled.storybookPreviews,
-            Object.fromEntries(mains),
+            Object.fromEntries(
+              [...main].map(([file, read]) => [path.dirname(file), read]),
+            ),
             storybookFolders(params),
           ),
         );

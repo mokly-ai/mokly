@@ -41,6 +41,8 @@ export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 /** Keep server lifetimes and watched events together for one side. */
 export class ViteContexts {
   private readonly contexts = new Map<string, ViteContext>();
+  /** Whether the setups of this side give several graphs. */
+  folderGraphs = false;
 
   constructor(private readonly diagnostic: (line: string) => void) {}
 
@@ -202,7 +204,7 @@ export class ViteContexts {
     if (!context)
       this.contexts.set(
         setup.key,
-        (context = new ViteContext(setup, this.diagnostic)),
+        (context = new ViteContext(setup, this.diagnostic, this.folderGraphs)),
       );
     return context;
   }

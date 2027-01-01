@@ -73,7 +73,7 @@ export function storyRegistrationInputs(
         for (const binding of authored(graph, component))
           paths.add(binding.module);
         for (const key of declaredExports(declaringKeys(index, component)))
-          paths.add(physical(key));
+          for (const file of index.files(key)) paths.add(file);
       }
       if (paths.size || values.size) modules.set(graph, [...paths].sort());
     }

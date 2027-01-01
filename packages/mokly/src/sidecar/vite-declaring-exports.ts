@@ -3,35 +3,65 @@ import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 import { bindingNames } from "./binding-names.js";
 import { ExportNameCache } from "./export-name-cache.js";
 import type { ExportProgram } from "./export-name-cache.js";
+import type { ViteCompiledExports } from "./vite-compiled-exports.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { viteFile } from "./vite-urls.js";
 
-const cache = new ExportNameCache(undefined, undefined, declaredNames);
+interface AuthoredExports {
+  /** The exports that the file binds itself. */
+  declared: readonly string[];
+  /** The other named exports, which give a value of another module. */
+  forwarded: readonly string[];
+}
 
-/** Record authored bindings independently of Vite's generated namespace getters. */
+/** The mark before each cached name, because an export can have any name. */
+const marks = { declared: "=", forwarded: ">" };
+
+const authored = new ExportNameCache(undefined, undefined, (program) => {
+  const declared = new Set(declaredNames(program));
+  return [
+    ...[...declared].map((name) => marks.declared + name),
+    ...exportedNames(program)
+      .filter((name) => !declared.has(name))
+      .map((name) => marks.forwarded + name),
+  ];
+});
+
+const compiledCode = new ExportNameCache(undefined, undefined, (program) =>
+  declaredNames(program, true),
+);
+
+/**
+ * The exports that compiled code binds itself. A plugin can turn a `const` into
+ * another declaration, so each variable that starts as an imported value counts
+ * as a re-export.
+ */
+export function compiledExports(code: string): readonly string[] {
+  return compiledCode.names(code, "javascript");
+}
+
+/**
+ * The exports that each module of a recipe binds itself, by module ID. The
+ * authored file decides about each name that it exports, because a plugin can
+ * move the code of an export to another module or change its declaration. The
+ * compiled code gives the other names, when several graphs need them.
+ */
 export function viteDeclaringExports(
   recipe: Pick<ViteRecipe, "modules">,
-  input: ViteInputs,
+  input: Pick<ViteInputs, "files">,
+  compiled: Pick<ViteCompiledExports, "get"> | undefined,
 ) {
   const modules = new Map<string, readonly string[]>();
   for (const { result } of recipe.modules) {
     if (!("id" in result) || modules.has(result.id)) continue;
-    const file = viteFile(result.id);
-    if (!file || !/\.[cm]?[jt]sx?$/.test(file)) continue;
-    const bytes = input.files.get(file);
-    if (!bytes) continue;
-    try {
-      modules.set(
-        result.id,
-        cache.names(
-          Buffer.from(bytes).toString("utf8"),
-          /\.[cm]?ts$/.test(file) ? "typescript" : "tsx",
-        ),
-      );
-    } catch {
-      // Vite plugins can compile syntax the export parser does not read.
-      modules.set(result.id, []);
-    }
+    const { declared, forwarded } = authoredExports(result.id, input);
+    const known = new Set([...declared, ...forwarded]);
+    modules.set(result.id, [
+      ...declared,
+      ...(compiled?.get(result.id)?.names ?? []).filter(
+        (name) => !known.has(name),
+      ),
+    ]);
   }
   return Object.fromEntries(
     [...modules].flatMap(([id, names]) =>
@@ -40,8 +70,33 @@ export function viteDeclaringExports(
   );
 }
 
+function authoredExports(
+  id: string,
+  { files }: Pick<ViteInputs, "files">,
+): AuthoredExports {
+  const file = viteFile(id);
+  const bytes =
+    file && /\.[cm]?[jt]sx?$/.test(file) ? files.get(file) : undefined;
+  if (file && bytes)
+    try {
+      const names = authored.names(
+        Buffer.from(bytes).toString("utf8"),
+        /\.[cm]?ts$/.test(file) ? "typescript" : "tsx",
+      );
+      const marked = (mark: string) =>
+        names.flatMap((name) => (name.startsWith(mark) ? [name.slice(1)] : []));
+      return {
+        declared: marked(marks.declared),
+        forwarded: marked(marks.forwarded),
+      };
+    } catch {
+      // Vite plugins can compile syntax the export parser does not read.
+    }
+  return { declared: [], forwarded: [] };
+}
+
 /** Distinguish local exports from both forms of a re-export. */
-function declaredNames({ body }: ExportProgram): string[] {
+function declaredNames({ body }: ExportProgram, anyVariable = false): string[] {
   const forwarded = new Set(
     body.flatMap((node) =>
       node.type === "ImportDeclaration"
@@ -56,7 +111,7 @@ function declaredNames({ body }: ExportProgram): string[] {
       node.type === "ExportNamedDeclaration" ? node.declaration : node;
     if (
       declaration?.type !== "VariableDeclaration" ||
-      declaration.kind !== "const"
+      (declaration.kind !== "const" && !anyVariable)
     )
       continue;
     for (const { id, init } of declaration.declarations) {
@@ -103,6 +158,27 @@ function declaredNames({ body }: ExportProgram): string[] {
         names.push(declaration.id.name);
       }
     }
+  }
+  return names;
+}
+
+/** The name of each value export of a program, except those of an `export *`. */
+function exportedNames({ body }: ExportProgram): string[] {
+  const names: string[] = [];
+  for (const node of body) {
+    if (node.type === "ExportDefaultDeclaration") names.push("default");
+    if (node.type !== "ExportNamedDeclaration" || node.exportKind === "type")
+      continue;
+    for (const item of node.specifiers)
+      if (item.type !== "ExportSpecifier" || item.exportKind !== "type")
+        names.push(
+          item.exported.type === "Identifier"
+            ? item.exported.name
+            : item.exported.value,
+        );
+    if (node.declaration?.type === "VariableDeclaration")
+      for (const { id } of node.declaration.declarations)
+        bindingNames(id, names);
   }
   return names;
 }

@@ -9,6 +9,8 @@ export interface ValueKey {
 export interface DeclaringExports {
   namespace: Readonly<Record<string, unknown>>;
   names: readonly string[];
+  /** The files that import the module, when it is no file itself. */
+  importers?: readonly string[];
 }
 
 export const absent = Symbol("missing declaring path");
@@ -39,6 +41,13 @@ export class DeclaringPathIndex {
 
   value(key: ValueKey): unknown {
     return valueAtPath(this.modules, key);
+  }
+
+  /** The file of a key, or the files that import its module without a file. */
+  files({ module }: ValueKey): readonly string[] {
+    return (
+      this.modules.get(module)?.importers ?? [module.split(/[?#]/u, 1)[0]!]
+    );
   }
 }
 

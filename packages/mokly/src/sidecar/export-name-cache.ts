@@ -1,7 +1,14 @@
 import { parse } from "@babel/parser";
+import type { ParserPlugin } from "@babel/parser";
 
-export type ExportParserMode = "typescript" | "tsx";
+export type ExportParserMode = "typescript" | "tsx" | "javascript";
 export type ExportProgram = ReturnType<typeof parse>["program"];
+
+const plugins: Record<ExportParserMode, ParserPlugin[]> = {
+  typescript: ["typescript"],
+  tsx: ["typescript", "jsx"],
+  javascript: ["jsx", "decorators"],
+};
 
 interface Entry {
   readonly source: string;
@@ -66,7 +73,7 @@ export class ExportNameCache {
   private parseNames(source: string, mode: ExportParserMode): string[] {
     const ast = this.parseSource(source, {
       sourceType: "unambiguous",
-      plugins: mode === "typescript" ? ["typescript"] : ["typescript", "jsx"],
+      plugins: plugins[mode],
     });
     return this.readNames(ast.program);
   }

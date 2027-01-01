@@ -19,6 +19,7 @@ import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { endStates } from "./vite-layout-inputs.js";
 import { mergedPlaces, withPlaces } from "./vite-missing-places.js";
+import { splitVirtualModules } from "./vite-virtual-modules.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -88,6 +89,10 @@ export function viteRecipe(
   const pluginSources = [
     ...new Set(graphs.flatMap(({ compile }) => compile.pluginSources)),
   ].sort();
+  const split = splitVirtualModules(
+    graphs.map(({ compile }) => compile.recipe.modules),
+    graphs.map(({ open }) => open.setup.compiledExports),
+  );
   const folderGraphs: ViteFolderGraph[] | undefined =
     graphs.length > 1
       ? graphs.map(({ plan, compile }) => ({
@@ -96,7 +101,11 @@ export function viteRecipe(
           renderers: compile.renderers,
           rootModules: compile.rootModules,
           fetches: compile.recipe.modules,
-          declaredExports: compile.declaredExports,
+          declaredExports: Object.fromEntries(
+            Object.entries(compile.declaredExports).filter(
+              ([id]) => !split.has(id),
+            ),
+          ),
           importResolutions: compile.importResolutions,
           moduleGraph: compile.modules,
           setupDigest: compile.setupDigest,

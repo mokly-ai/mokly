@@ -13,11 +13,12 @@ import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import { cssModulePrefix } from "./css-modules.js";
 import { SidecarError, detail } from "./errors.js";
-import { inside, logical } from "./path-scope.js";
 import type { DeclaringExports } from "./registry-paths.js";
 import { registerNextFont } from "./registry-styles.js";
 import { StoryUses } from "./story-use.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
+import { viteModuleNames } from "./vite-module-names.js";
+import type { ViteModuleNames } from "./vite-module-names.js";
 import { retainViteNodeInputs } from "./vite-node-peers.js";
 import { replayViteRenderers } from "./vite-renderer.js";
 import { candidateLocation } from "./vite-setup-input.js";
@@ -26,10 +27,10 @@ import {
   viteEntry,
   viteFile,
   viteId,
-  viteModuleName,
   viteName,
   ViteVirtualImporters,
 } from "./vite-urls.js";
+import { virtualModuleImporters } from "./vite-virtual-modules.js";
 
 const pending = new WeakMap<Generation, Promise<void>>();
 
@@ -51,17 +52,7 @@ async function replay(
   sourceRoot: string,
 ): Promise<void> {
   const recipe = generation.compiled.vite!;
-  const names = {
-    name(file: string) {
-      const index = generation.dependencyRoots.findIndex((root) =>
-        inside(root, file),
-      );
-      if (index >= 0)
-        return `node_modules/${index ? `.mokly-roots/${index}/` : ""}${logical(generation.dependencyRoots[index]!, file)}`;
-      if (inside(sourceRoot, file)) return logical(sourceRoot, file);
-      throw new Error("module is outside sourceRoot");
-    },
-  };
+  const names = viteModuleNames(sourceRoot, generation.dependencyRoots);
   let runner: typeof ViteRunner;
   try {
     const runnerPath = generation.require.resolve("vite/module-runner");
@@ -122,7 +113,7 @@ async function replayGraph(
   generation: Generation,
   recipe: ViteRecipe,
   vite: typeof ViteRunner,
-  names: { name(file: string): string },
+  names: ViteModuleNames,
   authoring: AuthoringRuntime,
   folder: string,
   rendererStates?: ViteFolderGraph["renderers"],
@@ -172,6 +163,7 @@ async function replayGraph(
       classes.set(generation.runtimeKey + cssModulePrefix + file, bindings);
       cssNamespaces.set(bindings, bindings);
     }
+    const importers = virtualModuleImporters(recipe.modules, names);
     const base = new ESModulesEvaluator();
     const namespaces = new Map<string, DeclaringExports>();
     const declaredExports = recipe.declaredExports ?? {};
@@ -191,9 +183,10 @@ async function replayGraph(
           await base.runInlinedModule(context, code);
           const namesOfExports = declaredExports[module.id];
           if (namesOfExports)
-            namespaces.set(viteModuleName(names, module.id), {
+            namespaces.set(names.module(module.id), {
               namespace: context[ssrModuleExportsKey],
               names: namesOfExports,
+              ...(!viteFile(module.id) && { importers: importers(module.id) }),
             });
         } catch (error) {
           throw atModule(error, module.id);
