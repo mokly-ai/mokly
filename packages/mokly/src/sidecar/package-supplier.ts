@@ -76,7 +76,7 @@ export function recordSupplyingCopy(
       ...packageDirectories(paths, name, ...folders),
     ];
     for (const copy of copies) {
-      const key = JSON.stringify([copy, target, selected, orderKey]);
+      const key = [copy, target, selected, orderKey].join("\0");
       let searched = request.copies.get(key);
       // A file that came between two starts is absent only for the earlier one.
       if (!searched || since < searched.since) {

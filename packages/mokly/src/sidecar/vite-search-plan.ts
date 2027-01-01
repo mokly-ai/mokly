@@ -280,12 +280,14 @@ export function recordViteSupplier(
   selected: string,
   options: VitePathOptions,
 ): void {
+  const { extensions, mainFields, tryIndex, tryPrefix } = options;
   recordSupplyingCopy(paths, {
     target,
     folders,
     selected,
     since,
     order: viteFileOrder(options),
-    orderKey: JSON.stringify(options),
+    // The options can hold the whole setup, and each lookup makes this key.
+    orderKey: JSON.stringify([extensions, mainFields, tryIndex, tryPrefix]),
   });
 }
