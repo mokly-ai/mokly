@@ -211,3 +211,22 @@ test("a build keeps the first state of a late file that a plugin writes after it
     assert.equal((await transform(file)).metadataInputs[made], first);
   await shutdown();
 });
+
+test("a late file that another stylesheet writes is no input of a stylesheet that loads it", async (context) => {
+  const { digest, write, transform, shutdown } = await lateStylesheets(
+    context,
+    {
+      "postcss.config.cjs": postcss(`require("./${made}").color`),
+      [made]: 'exports.color = "navy";',
+    },
+  );
+  await transform(site, unexpected);
+  await write(made, 'exports.color = "navy"; // again');
+  const { text, metadataInputs } = await transform(other, {
+    files: [made],
+    states: { [made]: await digest(made) },
+  });
+  assert.match(text, /navy/u);
+  assert.ok(!(made in metadataInputs));
+  await shutdown();
+});

@@ -7,7 +7,7 @@ import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 import { fileDigest, missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { LookupRecord, recordLookups } from "./resolution-lookups.js";
-import { recordLateLoads } from "./vite-late-loads.js";
+import { recordLateLoads } from "./vite-late-inputs.js";
 import { ViteNestedTransforms } from "./vite-nested-transforms.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { candidateLocation } from "./vite-setup-input.js";

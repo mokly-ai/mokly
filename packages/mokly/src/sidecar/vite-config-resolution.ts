@@ -13,6 +13,7 @@ import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
 import { bareSpecifier, withoutSuffix } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
+import { authoredImport } from "./vite-config-specifier.js";
 import { probeNodeImport } from "./vite-import-probes.js";
 import { recordSelection } from "./vite-late-loads.js";
 import {
@@ -56,13 +57,7 @@ export async function recordStorybookSetup<T>(
 }
 
 const active = new AsyncLocalStorage<Scope>();
-const parentNamespace = "vite-module-runner:import-meta-resolve/v1/";
 let installed = false;
-
-/** Pass the author's parent URL to Node with the original import conditions. */
-export function viteConfigSpecifier(specifier: string, parent: string): string {
-  return parentNamespace + JSON.stringify([specifier, parent]);
-}
 
 export function viteConfigLookup(): ViteLookup | undefined {
   return active.getStore()?.lookup;
@@ -231,19 +226,7 @@ function resolveConfigModule(
   nextResolve: Parameters<ResolveHookSync>[2],
   query: string,
 ): ResolveFnOutput {
-  if (specifier.startsWith(parentNamespace)) {
-    const request: unknown = JSON.parse(
-      specifier.slice(parentNamespace.length),
-    );
-    if (
-      Array.isArray(request) &&
-      typeof request[0] === "string" &&
-      typeof request[1] === "string"
-    ) {
-      specifier = request[0];
-      context = { ...context, parentURL: request[1] };
-    }
-  }
+  ({ specifier, context } = authoredImport(specifier, context));
   const scope = active.getStore();
   if (scope?.record)
     probeNodeImport(

@@ -9,6 +9,7 @@ import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
+import { recordLateInputs } from "./vite-late-inputs.js";
 import { shareLateLoads } from "./vite-late-loads.js";
 import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
@@ -234,12 +235,8 @@ export class ViteCssTransform {
         setup.state,
         new Set([file, ...inputs, ...nested.rewritten]),
       );
-      const sourceDigest = await metadataDigest(
-        file,
-        {},
-        input.files.get(file),
-      );
-      if (!sourceDigest || active.text === undefined)
+      const ownDigest = await metadataDigest(file, {}, input.files.get(file));
+      if (!ownDigest || active.text === undefined)
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
         const { vacancies, loads } = input.paths.lookups;
@@ -262,7 +259,7 @@ export class ViteCssTransform {
       return {
         snapshot: {
           file,
-          digest: sourceDigest,
+          digest: ownDigest,
           dependencies: dependencyDigests,
           ownerAliasManifests: input.paths.lookups.manifests,
           layouts: input.paths.lookups.layouts,
@@ -270,12 +267,12 @@ export class ViteCssTransform {
         result: {
           text: active.text,
           ...active.bindings,
-          sourceDigest,
+          sourceDigest: ownDigest,
           dependencies,
           importedBy,
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
-          ...(metadata.lateNames.length && { lateInputs: metadata.lateNames }),
+          ...recordLateInputs(metadata, metadata.inputs),
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),

@@ -1520,15 +1520,26 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   compares them before the next request. After a failure, `keepLoadedInputs` keeps the
   states of the files that the request loaded first.
 - [`vite-late-loads.ts`](./vite-late-loads.ts) records the repository
-  [modules that a stylesheet plugin loads](../../../../docs/protocol/mokly-vite-adapter-setups.md#modules-that-a-stylesheet-plugin-loads).
+  [files that a plugin loads through Node](../../../../docs/protocol/mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node).
   Node runs no resolve hook for a `require` that it answered before. So `startRequire`
   runs in the `require` of `compilePackages`, and `recordSelection` in the resolve
   hook, and they keep what each request selected for the life of the process.
-  `recordLateLoads` runs the load and transform hooks of a stylesheet and puts these
-  files in its lookups. The callbacks of the lightningcss transformer carry no async
-  context, so `shareLateLoads` names the one transform that runs. `lateInputs` gives
-  the files to the metadata, and `lateInputs` of a stylesheet result names them. The
-  core keeps them in the keys and leaves them out of the last input check of a build.
+  `recordUses` gives a hook of Vite the targets that its plugins use. The callbacks of
+  the lightningcss transformer carry no async context, so `shareLateLoads` names the
+  one transform that runs.
+- [`vite-late-inputs.ts`](./vite-late-inputs.ts) decides which of these files are
+  inputs of the request that runs. `startLateLoads` starts a request, and
+  `recordLateLoads` runs each load and transform hook and puts the files in the lookups
+  of its module. A bundle keeps those of its modules for the later bundles of the
+  process, also those of other setups. `lateInputs` leaves out a file of a module that
+  the request wrote again, and each expected write of a file that only stylesheets load.
+  A page can load a module before a plugin uses it. When that file changed since then,
+  `lateInputs` asks for a fresh worker. `recordLateInputs` adds the
+  files to the metadata. `recordBundleInputs` does so for each graph after the last graph
+  compiled, and it also adds them to the setup digest, because the core keeps the
+  `package.json` of a module folder out of the inputs that all documents share.
+  `lateInputs` of a stylesheet result names them. The core keeps them in the keys and leaves them out of
+  the last input check of a build.
 - [`vite-request-writes.ts`](./vite-request-writes.ts) holds `RequestWrites`, which
   applies the
   [rule for a change during a request](../../../../docs/protocol/mokly-watch-runtime.md#changes-during-a-vite-request)

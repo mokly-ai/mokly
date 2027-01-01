@@ -105,35 +105,38 @@ without the files of this load, because Serve then misses an edit of a file that
 the config imports. Rejected: a second load by Mokly, because a config can have
 effects.
 
-## Modules That A Stylesheet Plugin Loads
+## Files That A Plugin Loads Through Node
 
-A PostCSS plugin, or another plugin of the setup, can load a repository module with
-`require` or `import()` while it handles a stylesheet, after the config loaded.
-These files are then inputs of each stylesheet whose transform used the module, also
-when Node keeps the module from an earlier stylesheet:
+A plugin of the setup can load a repository module with `require` or `import()` while it handles a
+stylesheet, a JavaScript module, or a generated module. These files are then inputs:
 
 - the module, and each repository module that it loads while it starts;
-- for a workspace package that a name selects, also the `package.json` that selects
-  the module;
+- for a workspace package that a name selects, also the `package.json` that selects the module;
 - for a path that gives no file, each candidate of the lookup, as an absent file.
 
-Node keeps a module for the life of the process. So in Serve, an edit of such a file
-replaces the sidecar process, as the [input
-rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) say. An edit does not load
-the setup again for a stylesheet that did not use the file. A document can still
-link to such a file, because it is no protected source.
+A file that a plugin loads for a stylesheet is an input of each stylesheet whose transform used it,
+also when Node keeps the module from an earlier stylesheet. A file that a plugin loads for a module
+is an input of each entry, like a file that a plugin reports for one. It stays an input until the
+sidecar process ends, because a plugin can keep the value in a variable.
 
-A plugin can write the module itself. A file that it writes before it loads it is an
-output and no input. When a plugin writes the file after its use, `build` keeps the
-state that Node loaded first as the input, and the write does not fail the build.
+Node keeps a module for the life of the process. So in Serve, an edit of such a file replaces the
+sidecar process, as the [input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) say. An edit
+does not load the setup again for a stylesheet that did not use the file. A document can still link
+to such a file, because it is no protected source.
 
-A file that the plugin reads in another way, such as with `readFileSync` at a path
-from `require.resolve`, is an input only when the plugin reports it.
+A file that a plugin or the config writes during the request, before a plugin loads it, is an output
+and no input. For a stylesheet, so is each [expected write](./mokly-watch-runtime.md#changes-during-a-vite-request).
+When a plugin writes the file after its use, the input of a `build` is the state that Node loaded.
 
-Decision: the file is an input of the stylesheet. Rejected: an input of the whole
-setup, because an edit would then load the setup again for every stylesheet.
-Rejected: a protected source like a file that a plugin reports, because a document
-can then no longer link to a file that only a plugin loads.
+A plugin can load the module that it transforms again with a new query, as in `import(id + "?t=1")`.
+An edit of that module then keeps the process, because the new query loads the new bytes. A file that
+a plugin reads itself while it handles a module is an input only when the plugin reports it.
+
+Decision: the file is an input of the stylesheet. Rejected: an input of the whole setup, because an
+edit would then load the setup again for every stylesheet. Rejected: a protected source like a file
+that a plugin reports, because a document can then no longer link to it. Decision: for modules, the
+file is an input of each entry. Rejected: an input of only the modules whose transform loaded it,
+because Serve and Changes then miss an edit when another module gets the value from a variable.
 
 ## Files That A Setup Finds With `require.resolve`
 

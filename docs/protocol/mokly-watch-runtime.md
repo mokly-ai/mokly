@@ -130,8 +130,8 @@ move of a person.
 ## Changes During A Vite Request
 
 Vite and its plugins keep four kinds of file in memory: a file that a plugin transforms with
-`transformRequest`, a file whose compiler options an imported workspace package uses, a [module
-that a stylesheet plugin loads](./mokly-vite-adapter-setups.md#modules-that-a-stylesheet-plugin-loads),
+`transformRequest`, a file whose compiler options an imported workspace package uses, a [file
+that a plugin loads through Node](./mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node),
 and, before Node 24.15, a [file that a setup finds](./mokly-vite-adapter-setups.md#files-that-a-setup-finds-with-requireresolve).
 Such a file can change while a `bundle` or `transformViteCss` request runs. A person can save it,
 or a plugin can write it each time. Mokly cannot see who did, so the earlier requests decide.

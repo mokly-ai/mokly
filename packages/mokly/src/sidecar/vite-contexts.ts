@@ -10,6 +10,7 @@ import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import type { ViteInstallState } from "./vite-install-state.js";
+import { recordBundleInputs, startLateLoads } from "./vite-late-inputs.js";
 import { settleLayouts } from "./vite-layout-inputs.js";
 import type { ChangedLayout } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
@@ -142,6 +143,9 @@ export class ViteContexts {
       graphs.map(({ compile }) => compile.metadata),
     );
     for (const { open, compile } of graphs) {
+      // A plugin of this graph can keep what another graph loaded, and a module of the graph
+      // that a plugin loads is an input of other modules too.
+      recordBundleInputs(compile);
       const { snapshot } = open.setup;
       if (!snapshot) continue;
       const { directories, layouts, inputs } = compile.metadata;
@@ -160,15 +164,25 @@ export class ViteContexts {
     };
   }
 
+  /** Start the request of a bundle, as `startWrites` starts the one of a stylesheet. */
+  startBundle(
+    paths: ModulePaths,
+    expected: ExpectedWrites | undefined,
+  ): Promise<RequestWrites | undefined> {
+    return this.startWrites(paths, expected, true);
+  }
+
   /** Start a request. Without `expected` no rebuild follows it. */
   async startWrites(
     paths: ModulePaths,
     expected: ExpectedWrites | undefined,
+    bundle = false,
   ): Promise<RequestWrites | undefined> {
     this.rebuilds = expected !== undefined;
     this.repeats = !!expected?.files.length;
-    if (!expected) return undefined;
-    const writes = new RequestWrites(paths, expected);
+    const writes = expected && new RequestWrites(paths, expected);
+    startLateLoads(paths.sourceRoot, bundle, writes);
+    if (!writes) return undefined;
     await writes.start(this.contexts.values());
     return writes;
   }

@@ -108,7 +108,7 @@ export class ViteCompiler {
     const paths = await viteModulePaths(params);
     params = { ...params, sourceRoot: paths.sourceRoot };
     const install = new ViteInstallState(paths);
-    const writes = await this.contexts.startWrites(paths, expectedWrites);
+    const writes = await this.contexts.startBundle(paths, expectedWrites);
     let version: string | undefined;
     const started: ViteInputs[] = [];
     try {

@@ -3,9 +3,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   viteConfigLookup,
-  viteConfigSpecifier,
   withViteConfigResolution,
 } from "./vite-config-resolution.js";
+import { viteConfigSpecifier } from "./vite-config-specifier.js";
 
 export function context(file: string, format: "esm" | "cjs") {
   const native = createRequire(file);
@@ -34,7 +34,7 @@ export function context(file: string, format: "esm" | "cjs") {
         );
       return inSide(() =>
         import.meta.resolve(
-          viteConfigSpecifier(String(value), String(importer)),
+          viteConfigSpecifier(String(value), String(importer), true),
         ),
       );
     },
