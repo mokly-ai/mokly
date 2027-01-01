@@ -201,6 +201,42 @@ test("a Stop in another window ends a running Try again also when a later viewer
   assert.deepEqual(page.sent, [first]);
 });
 
+test("no message waits for Try again when a Stop in another window came after a message whose answer was lost", async (t) => {
+  const { page, stopElsewhere, state } = await drawn(t);
+  await page.retryTurn();
+  page.does();
+  stopElsewhere();
+  await page.refuse("unavailable");
+  await page.read();
+  assert.deepEqual(state(), { send: "Send", sent: [first], stops: 0 });
+});
+
+test("the messages after one whose answer was lost still wait for Try again after a later Stop in another window", async (t) => {
+  const { page, stopElsewhere, state } = await drawn(t);
+  await page.retryTurn();
+  page.does();
+  await page.refuse("unavailable");
+  await page.read();
+  stopElsewhere();
+  await page.read();
+  assert.equal(state().send, "Try again");
+  await page.send();
+  assert.deepEqual(state().sent, [first, second]);
+});
+
+test("a Stop in another window between two lost answers to the same message leaves the rest for Try again", async (t) => {
+  const { page, stopElsewhere, state } = await drawn(t);
+  await page.retryTurn();
+  page.does();
+  stopElsewhere();
+  await page.refuse("unavailable");
+  await page.send();
+  page.does();
+  await page.refuse("unavailable");
+  await page.read();
+  assert.equal(state().send, "Try again");
+});
+
 test("a Stop in another window before the first message that Mokly takes from a Try again does not end it, also when the log shows it later", async (t) => {
   const { page, stopElsewhere } = await drawn(t);
   await page.retryTurn();

@@ -86,6 +86,10 @@ session runs at most one turn at a time.
   of the Try again counts, because an earlier one ended other work. The app
   misses a Stop whose event has not reached the window: it reads the log only
   while a visible tab shows the session's log. The next message then still goes.
+- When the answer to a message of the Try again was lost, the log gives the
+  message's place: the newest message after the start of the Try again with the
+  same text and files. A `stop` event after the first message then drops the
+  messages that are left, unless the window read the message before that event.
 
 ## Model And Effort
 
