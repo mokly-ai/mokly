@@ -6,6 +6,7 @@ import type { TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import { act, fireEvent, screen } from "@testing-library/react";
+import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../../api/client";
 import type { ApiReason } from "../../../api/reasons";
@@ -33,19 +34,26 @@ async function drawn(
   stopFails?: ApiReason | "no answer",
   ...others: ReturnType<typeof ownSession>[]
 ) {
-  let stops = 0;
-  const stopRoute = {
-    onRequest({ schemaPath }: { schemaPath: string }) {
+  const hero = ownSession("Hero", failedTurn("agent_failed"));
+  hero.session = { ...hero.session, activity: "running" };
+  let [stops, cut] = [0, Infinity];
+  const routes: Middleware = {
+    onRequest({ schemaPath, params }) {
+      if (schemaPath.endsWith("/events") && cut < Infinity)
+        return Number(params.query?.["after"] ?? 0) >= cut
+          ? refused("unavailable")
+          : Response.json({
+              items: hero.events.slice(0, cut),
+              nextCursor: String(cut),
+            });
       if (!schemaPath.endsWith("/stop")) return undefined;
       stops += 1;
       if (stopFails === "no answer") return new Promise<Response>(() => {});
       return stopFails ? refused(stopFails) : Response.json({});
     },
   };
-  api.use(stopRoute);
-  t.after(() => api.eject(stopRoute));
-  const hero = ownSession("Hero", failedTurn("agent_failed"));
-  hero.session = { ...hero.session, activity: "running" };
+  api.use(routes);
+  t.after(() => api.eject(routes));
   const page = await branchesTab(t, {
     one: [hero, ...others],
     two: [ownSession("Away")],
@@ -60,6 +68,13 @@ async function drawn(
         createdAt: "2026-12-09T12:01:00Z",
         actor: reader,
       });
+    },
+    /** A call of the answer ends each later read of the log at this moment, and its next page fails. */
+    cutLog: () => {
+      const { length } = hero.events;
+      return () => {
+        cut = length;
+      };
     },
     stop: () =>
       act(async () => {
@@ -170,6 +185,29 @@ test("no message waits for Try again when Mokly refuses it after a Stop in anoth
   await page.read();
   await page.refuse("unavailable");
   assert.deepEqual(state(), { send: "Send", sent: [first, second], stops: 0 });
+});
+
+test("a Stop in another window ends a running Try again also when a later viewer reads only the start of the log", async (t) => {
+  const { page, stopElsewhere, cutLog } = await drawn(t);
+  stopElsewhere();
+  const cut = cutLog();
+  await page.retryTurn();
+  page.does();
+  stopElsewhere();
+  await page.read();
+  cut();
+  await page.openThreads("two", "one");
+  await page.take();
+  assert.deepEqual(page.sent, [first]);
+});
+
+test("a Stop in another window before the first message that Mokly takes from a Try again does not end it, also when the log shows it later", async (t) => {
+  const { page, stopElsewhere } = await drawn(t);
+  await page.retryTurn();
+  stopElsewhere();
+  await page.read();
+  await page.take();
+  assert.deepEqual(page.sent, [first, second]);
 });
 
 test("a Stop in another window before the first message of a Try again does not end it, also when the log shows it later", async (t) => {

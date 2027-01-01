@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -206,10 +207,14 @@ export function useBranchRetries(
     [log],
   );
 
-  useEffect(() => {
+  // Before the log shows the stop, so that no message goes after the reader sees it.
+  useLayoutEffect(() => {
     if (log?.state.status !== "ready") return;
     const stop = log.state.value.findLast(({ kind }) => kind === "stop");
-    if (stop) kept.stops.set(key(log.sessionId), stop.sequence);
+    const place = key(log.sessionId);
+    // The first read of a later viewer can end before the newest stop event.
+    if (stop && stop.sequence > (kept.stops.get(place) ?? 0))
+      kept.stops.set(place, stop.sequence);
   }, [kept, key, log]);
 
   const run = useCallback<BranchRetries["run"]>(
