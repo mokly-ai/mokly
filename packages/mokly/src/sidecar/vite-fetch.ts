@@ -55,8 +55,9 @@ export interface ViteImports {
 
 /**
  * Runner bare imports must use the same resolved file as plugin imports. Vite
- * keeps that Node loads an import, also when it finds no file for Node now. Only
- * a fresh worker then takes another file that Node loads.
+ * keeps that Node loads an import, also when it finds no file for Node now. It
+ * then fails for another file that Node loads, and only a fresh worker takes it.
+ * A plugin can still load that file, so the fetch goes first.
  */
 async function fetchViteImport(
   { lookup, external }: Pick<ViteInputs, "lookup" | "external">,
@@ -67,12 +68,14 @@ async function fetchViteImport(
   if (!bareSpecifier(source)) return fetch(...args);
   const result = await lookup.resolve(source, importer);
   if (!result) return fetch(...args);
-  if (
-    lookup.packageFiles.lost(source) &&
-    (await external(result.resolved.id, result.importer))
-  )
-    lookup.packageFiles.refuse();
-  return fetch(result.resolved.id, result.importer, options);
+  const { resolved, importer: from } = result;
+  try {
+    return await fetch(resolved.id, from, options);
+  } catch (error) {
+    if (lookup.packageFiles.lost(source) && (await external(resolved.id, from)))
+      lookup.packageFiles.refuse();
+    throw error;
+  }
 }
 
 /** The only server fetch boundary; a future router can select a server here. */

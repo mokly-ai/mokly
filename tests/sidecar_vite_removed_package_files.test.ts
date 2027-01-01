@@ -116,6 +116,47 @@ testViteVersions(
 );
 
 testViteVersions(
+  "a Vite request keeps its worker when a plugin loads the import of a removed package file",
+  async (context, vite) => {
+    const fixture = await installed(context, vite);
+    const near = "src/near/node_modules/ui";
+    await fixture.write(`${near}/package.json`, '{"name":"ui"}');
+    await fixture.write(`${near}/dir.js`, 'module.exports = "file";');
+    await fixture.write(
+      "src/near/value.ts",
+      'export { default } from "ui/dir";',
+    );
+    await fixture.write(
+      "vite.config.ts",
+      `import path from "node:path";
+      const other = path.join(import.meta.dirname, "${modules}/main/lib/index.js");
+      export default { plugins: [{ name: "other", enforce: "pre",
+        resolveId(source, importer) {
+          if (source === "ui/dir" && importer?.endsWith("moved.ts")) return other;
+          if (source === other) return "\\0other";
+        },
+        load(id) {
+          if (id === "\\0other") return "export default 'plugin';";
+        },
+      }] };`,
+    );
+    const html = async (module: string) => {
+      const imports = `import value from "./${module}.js";`;
+      await fixture.write("src/review.mockup.ts", reviewPage("value", imports));
+      return (await fixture.render(await fixture.compile())).html;
+    };
+    assert.match(await html("near/value"), /file/u);
+    await fs.rm(path.join(fixture.root, near, "dir.js"));
+    await fixture.write(
+      "src/moved.ts",
+      'export default (await import("ui/dir")).default;',
+    );
+    assert.match(await html("moved"), /plugin/u);
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
   "a Vite request needs a fresh worker also when a plugin handles the error of a removed package file",
   async (context, vite) => {
     const fixture = await installed(context, vite);
