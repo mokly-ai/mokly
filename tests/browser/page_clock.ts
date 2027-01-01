@@ -10,16 +10,19 @@ import type { Page, Route } from "@playwright/test";
 
 import { LATE_FRAME_DELAY_MS } from "../../packages/viewer/src/shell/frame_late.js";
 
+import { anyHost } from "./frame_address.js";
+
 /**
  * Hold each read of `pattern` until the test lets it through: one read with
- * its own `continue`, or every read with `letThrough`.
+ * its own `continue`, or every read with `letThrough`. Each helper here
+ * matches `pattern` as `anyHost` says, so it holds a live frame's document.
  */
 export async function hold(
   page: Page,
   pattern: string | RegExp,
 ): Promise<Route[]> {
   const held: Route[] = [];
-  await page.route(pattern, (route) => {
+  await page.route(anyHost(pattern), (route) => {
     held.push(route);
   });
   return held;
@@ -37,7 +40,7 @@ export async function letThrough(
   pattern: string | RegExp,
   held: Route[],
 ): Promise<void> {
-  await page.route(pattern, (route) => route.continue());
+  await page.route(anyHost(pattern), (route) => route.continue());
   for (const route of held.splice(0)) await route.continue();
 }
 
@@ -52,7 +55,7 @@ export async function answerFirst(
   answer: (route: Route) => Promise<void>,
 ): Promise<void> {
   let answered = false;
-  await page.route(pattern, (route) => {
+  await page.route(anyHost(pattern), (route) => {
     if (answered) return route.continue();
     answered = true;
     return answer(route);

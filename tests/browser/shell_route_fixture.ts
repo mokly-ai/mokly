@@ -5,6 +5,8 @@
 
 import type { APIRequestContext, Page, Route } from "@playwright/test";
 
+import { anyHost } from "./frame_address.js";
+
 export const WELCOME = "example/screens/welcome";
 export const DETAILS = "example/screens/details";
 export const MEMBERS = "example/team/members";
@@ -80,7 +82,7 @@ export async function holdReads(page: Page, path: string) {
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(`**${path}`, async (held) => {
+  await page.route(anyHost(`**${path}`), async (held) => {
     await released;
     await held.continue().catch(() => undefined);
   });

@@ -1,5 +1,6 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 
+import { frameAddress, frameDocumentState } from "./frame_address.js";
 import { revealInPanel } from "./panel_actions.js";
 import {
   framesToggle,
@@ -119,18 +120,16 @@ export async function chooseOwnExample(
   await row.click();
 }
 
+/**
+ * Wait until `frame` shows the document at `source`, whose address the test
+ * reads without the `mokly-host` query of a live frame, as `frameAddress`
+ * says.
+ */
 export async function expectFrameSource(
   frame: Locator,
   source: RegExp | string,
 ): Promise<void> {
-  const value = () =>
-    frame.evaluate((element: HTMLIFrameElement) => {
-      try {
-        return element.contentWindow?.location.href ?? element.src;
-      } catch {
-        return element.src;
-      }
-    });
+  const value = () => frameAddress(frame);
   if (typeof source === "string") await expect.poll(value).toBe(source);
   else await expect.poll(value).toMatch(source);
 }
@@ -141,14 +140,7 @@ export async function expectFrameSource(
  * `mokly-host`.
  */
 export async function frameDocumentPath(frame: Locator): Promise<string> {
-  const href = await frame.evaluate((element: HTMLIFrameElement) => {
-    try {
-      return element.contentWindow?.location.href ?? element.src;
-    } catch {
-      return element.src;
-    }
-  });
-  return new URL(href, "http://frame.invalid").pathname;
+  return new URL(await frameAddress(frame), "http://frame.invalid").pathname;
 }
 
 /** Wait until `frame` shows the document at `path`, under `frameDocumentPath`. */
@@ -235,18 +227,16 @@ export const DOCUMENT_FRAME = "[data-mokly-stage] iframe";
  */
 export const NARROW_WINDOW = { width: 860, height: 800 } as const;
 
-/** Wait for the matching same-origin document and its blocking resources together. */
+/**
+ * Wait for the matching document and its blocking resources together, on
+ * any origin, with its address read as `frameDocumentState` says.
+ */
 export async function expectFrameLoaded(
   frame: Locator,
   source: RegExp | string,
 ): Promise<void> {
   await expect
-    .poll(() =>
-      frame.evaluate((element: HTMLIFrameElement) => {
-        const doc = element.contentDocument;
-        return doc ? { url: doc.URL, readyState: doc.readyState } : null;
-      }),
-    )
+    .poll(() => frameDocumentState(frame))
     .toEqual({
       url: typeof source === "string" ? source : expect.stringMatching(source),
       readyState: "complete",
