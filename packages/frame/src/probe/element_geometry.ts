@@ -7,7 +7,13 @@ import {
 import type { InstanceBoxModel } from "../frame_adapter.js";
 import type { PageDocument, PageElement, PageNode } from "../page_types.js";
 
-import { clipAt, distances, linearChain } from "./box_maps.js";
+import {
+  clipAt,
+  distances,
+  linearChain,
+  type BoxMap,
+  type Linear,
+} from "./box_maps.js";
 import { boundedBox, boundedPixel } from "./clipping.js";
 import {
   escapeOf,
@@ -16,7 +22,7 @@ import {
   type Escape,
 } from "./containing_blocks.js";
 import { combineEdges, edges, type Edges } from "./edges.js";
-import { boundsOf, rectsOf } from "./reference_boxes.js";
+import { boundsOf, boxEdges, rectsOf } from "./reference_boxes.js";
 import { scrollport, scrolls } from "./scrollports.js";
 
 export function measureBoxModel(element: PageElement): InstanceBoxModel | null {
@@ -51,6 +57,27 @@ export function measureBoxModel(element: PageElement): InstanceBoxModel | null {
  */
 const nearest = (past: Edges, axis: 0 | 1): number =>
   [past[axis], past[axis + 2]!, 0].sort((a, b) => a - b)[1]!;
+
+/**
+ * The map of a container from its laid out size. The map itself uses a size
+ * in whole pixels, so a container of 300.4 pixels seems to have a scale.
+ */
+function laidOut(
+  style: CSSStyleDeclaration,
+  { __linear: [a, b, c, d], __size: [width, height] }: BoxMap,
+): Linear {
+  // The computed sizes are the sizes of the box that `box-sizing` names.
+  const [left, top, right, bottom] = boxEdges(style, [0, 0], style.boxSizing);
+  const ratio = (whole: number, size: number) => {
+    // A computed size has its own small error. A rounding under a `zoom` can
+    // pass one pixel. More is another cause, such as a scrollbar.
+    const rest = Math.abs(size - whole);
+    return whole && rest > 0.02 && rest < 2 ? whole / size : 1;
+  };
+  const x = ratio(width, parseFloat(style.width) + left - right);
+  const y = ratio(height, parseFloat(style.height) + top - bottom);
+  return [a * x, b * x, c * y, d * y];
+}
 
 /** Farther than a browser lays out a box, in the own pixels of a container. */
 const FAR = 1e8;
@@ -95,7 +122,7 @@ export function scrollFirstBox(
     const port = scrollport(doc, element, style, linearOf);
     if (!port) continue;
     const { area, map } = port;
-    const past = distances(map, area, box);
+    const past = distances(map, area, box, laidOut(style, map));
     elementMethods(win).scrollBy.call(
       element,
       nearest(past, 0),

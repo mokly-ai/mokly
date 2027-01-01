@@ -92,16 +92,19 @@ export function clipAt(map: BoxMap, area: Edges): Area {
   };
 }
 
-/** How far a viewport rectangle lies past each edge of an area, in the own pixels of a box. */
+/**
+ * How far a viewport rectangle lies past each edge of an area, in the own
+ * pixels of a box, which `back` turns and scales to viewport pixels.
+ */
 export function distances(
   { __linear: linear, __origin: origin }: BoxMap,
   [left, top, right, bottom]: Edges,
   box: Edges,
+  back = linear,
 ): Edges {
   const start = moved(linear, origin, [left, top]);
   const end = moved(linear, start, [right - left, bottom - top]);
-  const from = ([x, y]: Point) =>
-    mapped(inverse(linear), shifted(box, [-x, -y]));
+  const from = ([x, y]: Point) => mapped(inverse(back), shifted(box, [-x, -y]));
   const [x, y] = from(start);
   const [, , endX, endY] = from(end);
   return [x, y, endX, endY];
