@@ -79,6 +79,38 @@ testViteVersions(
 );
 
 testViteVersions(
+  "a Vite request needs a fresh worker for a removed file of a deduped folder export",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    fixture.params.moduleResolution.packageRoots.push(fixture.parent);
+    const folder = "../node_modules/ui";
+    await fixture.write(
+      `${folder}/package.json`,
+      '{"name":"ui","exports":{"./dir":"./dir"}}',
+    );
+    await fixture.write(`${folder}/dir.js`, 'module.exports = "file";');
+    await fixture.write(`${folder}/dir/index.js`, 'module.exports = "folder";');
+    await fixture.write(
+      "vite.config.ts",
+      'export default { resolve: { dedupe: ["ui"] } };',
+    );
+    await fixture.write(
+      "src/review.mockup.ts",
+      reviewPage("dir", 'import dir from "ui/dir";'),
+    );
+    const html = async () =>
+      (await fixture.render(await fixture.compile())).html;
+    assert.match(await html(), /file/u);
+    await fs.rm(path.join(fixture.root, folder, "dir.js"));
+    await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+    await fixture.replaceWorker();
+    for (const build of ["first", "second"])
+      assert.match(await html(), /folder/u, build);
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
   "a Vite request needs a fresh worker also when a plugin handles the error of a removed package file",
   async (context, vite) => {
     const fixture = await installed(context, vite);
