@@ -21,7 +21,7 @@ import { PostcssWorkers } from "./postcss.js";
 import { checkRecipeSize } from "./recipe-size.js";
 import { render } from "./render.js";
 import { withStorybookIds } from "./stories.js";
-import { refuseLateLoaders, withoutLateLoaders } from "./story-loaders.js";
+import { refuseLateLoaders } from "./story-loaders.js";
 import { renderStory } from "./story-render.js";
 import { withStorybookIo } from "./storybook-load.js";
 import { readStorybook } from "./storybook-main.js";
@@ -34,14 +34,13 @@ import { withViteRequestEnvironment } from "./vite-setup-environment.js";
 type RenderRequest = Extract<Request, { method: `render${string}` }>;
 
 function renderRequest(generation: Generation, request: RenderRequest) {
-  if (request.method === "renderStory")
-    return withoutLateLoaders(() => renderStory(generation, request.params));
-  refuseLateLoaders();
   switch (request.method) {
     case "renderScreen":
       return render(generation, "screen", request.params);
     case "renderComponent":
       return render(generation, "component", request.params);
+    case "renderStory":
+      return renderStory(generation, request.params);
     case "renderPage":
       return renderPage(generation, request.params.handle);
   }
@@ -232,6 +231,7 @@ export class Session {
       case "renderComponent":
       case "renderStory":
       case "renderPage": {
+        refuseLateLoaders();
         const generation = this.generation(request.params.generation);
         await evaluateVite(generation);
         return withRepositoryLoads(

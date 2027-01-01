@@ -1,57 +1,52 @@
-import type * as Storybook from "@storybook/react";
+import { types } from "node:util";
 
-import type { RenderStoryResult } from "../generated/sidecar/RenderStoryResult.js";
+import type * as Storybook from "@storybook/react";
 
 import { SidecarError } from "./errors.js";
 
-type Loaders = NonNullable<
+export type Loaders = NonNullable<
   ReturnType<typeof Storybook.setProjectAnnotations>["loaders"]
 >;
 
-/**
- * The loaders that run now. Storybook starts the loaders of a level together, and does
- * not wait for the others when one fails.
- */
-const running = new Set<Promise<unknown>>();
-/** Why the last story failed that no loader of an earlier story could change. */
-let failure: string | undefined;
+/** How many loaders of failed stories still run in this process. */
+let late = 0;
 
-/** Follow each loader until it ends. */
-export function followLoaders(loaders: Loaders): Loaders {
+/** Add the promise of each loader to `started`. Storybook gets each result as it is. */
+export function followLoaders(
+  loaders: Loaders,
+  started: Promise<unknown>[],
+): Loaders {
   return [loaders].flat().map((loader) => (context) => {
-    const work = Promise.resolve(loader(context));
-    const end = () => running.delete(work);
-    running.add(work);
-    work.then(end, end);
-    return work;
+    const result: unknown = loader(context);
+    if (
+      types.isPromise(result) &&
+      Object.getPrototypeOf(result) === Promise.prototype
+    )
+      started.push(result);
+    return result as ReturnType<typeof loader>;
   });
 }
 
-/** Ask for a fresh process while a loader of an earlier story still runs in this one. */
-export function refuseLateLoaders(): void {
-  if (running.size) throw lateLoader();
-}
-
 /**
- * Render a story. Beside a loader of an earlier story, only the same failure counts, so
- * stories that fail for one reason share a process.
+ * Count the loaders of a failed story until they end. Storybook starts the loaders of a
+ * level together, and does not wait for the others when one fails.
  */
-export async function withoutLateLoaders(
-  render: () => Promise<RenderStoryResult>,
-): Promise<RenderStoryResult> {
-  if (!running.size) {
-    const result = await render();
-    failure = "reason" in result ? result.reason : undefined;
-    return result;
+export function countLateLoaders(started: readonly Promise<unknown>[]): void {
+  const end = () => {
+    late--;
+  };
+  for (const loader of started) {
+    late++;
+    // A loader can give its promise another `then`, which only Storybook calls.
+    Promise.prototype.then.call(loader, end, end);
   }
-  const result = await render().catch(() => undefined);
-  if (result && "reason" in result && result.reason === failure) return result;
-  throw lateLoader();
 }
 
-function lateLoader(): SidecarError {
-  return new SidecarError(
-    "fresh-worker-required",
-    "a loader of an earlier story still runs",
-  );
+/** Ask for a fresh process while a loader of a failed story still runs in this one. */
+export function refuseLateLoaders(): void {
+  if (late)
+    throw new SidecarError(
+      "fresh-worker-required",
+      "a loader of a failed story still runs",
+    );
 }

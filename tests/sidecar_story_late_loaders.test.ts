@@ -70,6 +70,11 @@ async function setup(context: TestContext, source: string, preview = "") {
 const markup = (result: RenderStoryResult) =>
   "html" in result ? result.html : result.reason;
 
+const loaded = (result: RenderStoryResult) =>
+  markup(result)
+    .replaceAll("&quot;", '"')
+    .replace(/^<p>(.*)<\/p>$/, "$1");
+
 test("no request renders or evaluates beside a loader of a failed story", async (context) => {
   const { call, story, close } = await setup(
     context,
@@ -112,18 +117,18 @@ test("a loader that ended before the next request needs no fresh process", async
   await close();
 });
 
-test("stories that fail for one reason share a process", async (context) => {
+test("a story does not run before a fresh process takes its request", async (context) => {
   const { story, close } = await setup(
     context,
-    `export const Down = { loaders: [fail, never] };
-     export const Same = { loaders: [fail, never] };
-     export const Other = { loaders: [async () => { throw new Error("other"); }] };`,
+    `let runs = 0;
+     export const Down = { loaders: [fail, never] };
+     export const Counted = { loaders: [() => ({ runs: ++runs })] };`,
   );
+  assert.equal(loaded(await story("Counted")), '{"runs":1}');
+  assert.equal(loaded(await story("Counted")), '{"runs":2}');
   assert.deepEqual(await story("Down"), down);
-  assert.deepEqual(await story("Down", { viewport: "desktop" }), down);
-  assert.equal(markup(await story("Same")), "down");
-  await assert.rejects(story("Other"), fresh);
-  await assert.rejects(story("Good"), fresh);
+  await assert.rejects(story("Counted"), fresh);
+  await assert.rejects(story("Down"), fresh);
   await close();
 });
 
@@ -167,9 +172,50 @@ test("loaders keep their order, their values, and one call of each", async (cont
      ] };`,
   );
   const expected = { a: 2, b: 2, calls: ["first", "second", "lazy"] };
+  assert.equal(loaded(await story("Loaded")), JSON.stringify(expected));
+  await close();
+});
+
+test("only Storybook reads the result of a loader", async (context) => {
+  const { story, close } = await setup(
+    context,
+    `let state = "before";
+     let reads = 0;
+     const own = Promise.resolve({});
+     own.then = (...done) => { reads++; return Promise.prototype.then.apply(own, done); };
+     export const Order = { loaders: [
+       () => ({ then: (done) => done({ state }) }),
+       () => { queueMicrotask(() => { state = "after"; }); },
+     ] };
+     export const Own = { loaders: [() => own, () => ({ get reads() { return reads; } })] };
+     export const Lazy = { loaders: [() => ({ then() { reads++; } }), () => { throw new Error("down"); }] };`,
+  );
+  const order = loaded(await story("Order"));
+  assert.equal(order, '{"state":"after"}');
+  assert.equal(loaded(await story("Own")), '{"reads":1}');
+  assert.equal(markup(await story("Lazy")), "down");
+  assert.equal(loaded(await story("Own")), '{"reads":2}');
+  await close();
+});
+
+test("Storybook reads the authored settings of a story with loaders", async (context) => {
+  const { story, close } = await setup(
+    context,
+    `class Authored {
+       #text = "class";
+       loaders = [() => ({})];
+       get render() { const text = this.#text; return () => <p>{text}</p>; }
+     }
+     export const Class = new Authored();
+     export const Hidden = () => <p>hidden</p>;
+     Hidden.story = Object.freeze(Object.defineProperty({ loaders: [() => ({})] }, "decorators", {
+       value: [(Story) => <section><Story /></section>],
+     }));`,
+  );
+  assert.equal(markup(await story("Class")), "<p>class</p>");
   assert.equal(
-    markup(await story("Loaded")).replaceAll("&quot;", '"'),
-    `<p>${JSON.stringify(expected)}</p>`,
+    markup(await story("Hidden")),
+    "<section><p>hidden</p></section>",
   );
   await close();
 });
