@@ -111,7 +111,12 @@ export async function compileViteGraph(
     .sort();
   const setupDigest = createHash("sha256")
     .update(
-      JSON.stringify([setup.state.digest, input.install.digest(), mockModes]),
+      JSON.stringify([
+        setup.state.digest,
+        input.install.digest(),
+        mockModes,
+        ...reportedSetupFiles(input),
+      ]),
     )
     .digest("hex");
   return {
@@ -138,6 +143,22 @@ export async function compileViteGraph(
 }
 
 export type GraphCompile = Awaited<ReturnType<typeof compileViteGraph>>;
+
+/**
+ * The files that a plugin reports and that can also be setup files of a module. The core can give
+ * the setup files of a module only to the documents that use the module, but a report is an input
+ * of each document.
+ */
+function reportedSetupFiles({ paths, pluginInputs }: ViteInputs) {
+  return [...pluginInputs]
+    .filter(
+      ([file, digest]) =>
+        digest !== null &&
+        ["package.json", "tsconfig.json"].includes(path.basename(file)),
+    )
+    .map(([file, digest]) => [paths.name(file), digest])
+    .sort();
+}
 
 function resolutions(
   input: ViteInputs,
