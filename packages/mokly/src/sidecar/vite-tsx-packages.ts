@@ -30,7 +30,7 @@ export function compilePackages(active: () => boolean): void {
       const end = startRequire(filename, id, !this.loaded);
       try {
         return requireWithReact(
-          filename,
+          this,
           id,
           () => Reflect.apply(native, this, [id]) as unknown,
         );

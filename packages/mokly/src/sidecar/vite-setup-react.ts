@@ -24,12 +24,18 @@ interface Evaluation {
   ended: boolean;
 }
 
-/** One `require` that runs now, with the URL that Node selects for it. */
+/** One import that a module got. `from` is the file that the lookup started from. */
+interface Import {
+  specifier: string;
+  from: string;
+  url: string;
+}
+
+/** One `require` that runs now. */
 interface Request {
   key: string;
   caller: string;
   specifier: string;
-  url?: string;
 }
 
 /** More frames than one call of Node and its hooks has. */
@@ -39,8 +45,8 @@ const { cache } = createRequire(import.meta.url);
 const active = new AsyncLocalStorage<Evaluation | undefined>();
 /** The modules that Node loaded for a setup. Node keeps them for the life of the process. */
 const setupModules = new Set<string>();
-/** The URL that each of these modules got for each of its imports. */
-const imports = new Map<string, Map<string, string>>();
+/** The imports of each of these modules. */
+const imports = new Map<string, Map<string, Import>>();
 /** What each `require` selected. Node runs no hook again for a folder and a name that it knows. */
 const requires = new Map<string, string>();
 /** The modules of the setups that hold another React than the one of `select`. */
@@ -113,7 +119,7 @@ function record(
   if (!parentURL?.startsWith("file:")) return false;
   if (!required(conditions)) {
     if (setupModules.has(parentURL) && !finds())
-      recordImport(parentURL, specifier, url);
+      recordImport(parentURL, { specifier, from: parentURL, url });
     return true;
   }
   // No `require` runs for a `require.resolve`.
@@ -122,52 +128,45 @@ function record(
     running.caller !== fileURLToPath(parentURL)
   )
     return false;
-  running.url = url;
-  requires.set(running.key, url);
+  if (url.startsWith("file:")) requires.set(running.key, url);
   return true;
 }
 
-/** Run a `require` of the module `caller`. */
+/** Run a `require` of `module`. */
 export function requireWithReact<T>(
-  caller: string | null,
+  module: NodeJS.Module,
   specifier: string,
   run: () => T,
 ): T {
+  const caller = module.filename as string | null;
   if (caller === null || !path.isAbsolute(caller)) return run();
   const key = `${path.dirname(caller)}\0${specifier}`;
-  const parentURL = pathToFileURL(caller).href;
-  const known = requires.get(key);
-  if (known !== undefined) {
-    const selected = active.getStore()?.select(specifier, parentURL);
-    if (selected !== undefined && !sameModule(selected, known)) refuse();
-    check(known);
-  }
   const outer = running;
-  const request: Request = { key, caller, specifier };
-  running = request;
+  running = { key, caller, specifier };
   try {
     const result = run();
     const url = requires.get(key);
-    if (url !== undefined) recordImport(owner(parentURL), specifier, url);
+    if (url === undefined) return result;
+    const from = pathToFileURL(caller).href;
+    const selected = active.getStore()?.select(specifier, from);
+    if (selected !== undefined && !sameModule(selected, url)) refuse();
+    check(url);
+    recordImport(owner(module, from), { specifier, from, url });
     return result;
-  } catch (error) {
-    // Node keeps no module that failed, and looks for it again.
-    if (request.url !== undefined) requires.delete(key);
-    throw error;
   } finally {
     running = outer;
   }
 }
 
 /** The module that runs a `require`. `createRequire` can name any other file. */
-function owner(parentURL: string): string {
-  if (setupModules.has(parentURL) || active.getStore()) return parentURL;
+function owner(module: NodeJS.Module, from: string): string {
+  if (cache[module.filename] === module || active.getStore()) return from;
   const caller = getCallSites(callSites)
     .map(({ scriptName }) => scriptName)
     .find((name) => !name.startsWith("node:") && !name.startsWith(own));
   return caller !== undefined && path.isAbsolute(caller)
     ? pathToFileURL(caller).href
-    : (caller ?? parentURL);
+    : (caller ?? from);
 }
 
 /** Whether `import.meta.resolve` asks now. It loads no module. */
@@ -185,12 +184,13 @@ function sameModule(one: string, two: string): boolean {
   return first !== undefined && first.exports === second?.exports;
 }
 
-function recordImport(parentURL: string, specifier: string, url: string): void {
-  if (!setupModules.has(parentURL)) return;
-  const known = imports.get(parentURL);
-  if (known?.get(specifier) === url) return;
-  if (known) known.set(specifier, url);
-  else imports.set(parentURL, new Map([[specifier, url]]));
+function recordImport(owner: string, found: Import): void {
+  if (!setupModules.has(owner)) return;
+  const key = `${found.specifier}\0${found.from}\0${found.url}`;
+  const known = imports.get(owner);
+  if (known?.has(key)) return;
+  if (known) known.set(key, found);
+  else imports.set(owner, new Map([[key, found]]));
   others = undefined;
 }
 
@@ -215,8 +215,9 @@ function otherReact(select: SelectReact): Set<string> {
   const modules = new Set<string>();
   const importers = new Map<string, string[]>();
   for (const parent of setupModules)
-    for (const [specifier, url] of imports.get(parent) ?? []) {
-      const selected = select(specifier, parent);
+    for (const { specifier, from, url } of imports.get(parent)?.values() ??
+      []) {
+      const selected = select(specifier, from);
       if (selected !== undefined && !sameModule(selected, url))
         modules.add(parent);
       const known = importers.get(url);

@@ -41,6 +41,18 @@ async function setupFixture(
       'export const file = import.meta.resolve("fixture-module"); export { default as React } from "react";',
     "esm/anchor.js": `import { createRequire } from "node:module";
       export const React = createRequire(new URL("./package.json", import.meta.url))("react");`,
+    "esm/other.js": `import { createRequire } from "node:module";
+      export const React = createRequire(import.meta.resolve("./plain.js"))("react");`,
+    "esm/plain.js": "export {};",
+    "esm/holds.js":
+      'import "./plain.js"; export { default as React } from "react";',
+    "both/package.json": '{"name":"fixture-both","type":"module"}',
+    "both/index.js": `import { createRequire } from "node:module"; export { default as React } from "react";
+      createRequire(import.meta.url)("react");`,
+    "both/node_modules/react/package.json":
+      '{"name":"react","exports":{"import":"./second.cjs","require":"./passes.cjs"}}',
+    "both/node_modules/react/second.cjs": "exports.second = true;",
+    "both/node_modules/react/passes.cjs": `module.exports = require(${JSON.stringify(path.join(selected, "react"))});`,
     "esm/gate.js":
       "export const gate = {}; gate.started = new Promise((run) => (gate.start = run)); gate.open = new Promise((run) => (gate.release = run));",
     "esm/slow.js": `import { gate } from "./gate.js"; gate.start(); await gate.open;
@@ -147,6 +159,18 @@ for (const [name, loads, imports, expression] of [
     "anchor.React === React",
   ],
   [
+    "a package that names another loaded file in createRequire",
+    'import "fixture-esm/plain.js"; import "fixture-esm/other.js";',
+    'import * as other from "fixture-esm/other.js";',
+    "other.React === React",
+  ],
+  [
+    "a package that imports one React and requires another",
+    'import "fixture-both";',
+    'import * as both from "fixture-both";',
+    "both.React === React",
+  ],
+  [
     "a package that the setup still loads",
     'import { gate } from "fixture-esm/gate.js"; void import("fixture-esm/slow.js"); await gate.started;',
     'import * as wait from "fixture-esm/wait.js";',
@@ -217,27 +241,38 @@ test("only a page that loads a React package of the setup needs a fresh worker",
 for (const [name, loads, file] of [
   [
     "only finds a React package of the setup with require.resolve",
-    "fixture-module",
+    'import "fixture-module";',
     "fixture-common/found.js",
   ],
   [
     "only finds a React package of the setup with import.meta.resolve",
-    "fixture-module",
+    'import "fixture-module";',
     "fixture-esm/found.js",
   ],
   [
     "loads the React that failed in the setup",
-    "fixture-failed/setup.js",
+    'import "fixture-failed/setup.js";',
     "fixture-failed",
   ],
   [
     "loads a package of the setup whose React passes on the selected one",
+    'import "fixture-passes";',
     "fixture-passes",
-    "fixture-passes",
+  ],
+  [
+    "loads another file of a package whose React the setup loaded first",
+    `import { createRequire } from "node:module"; const load = createRequire(import.meta.url);
+     load("react"); load("fixture-common");`,
+    "fixture-common/sibling.js",
+  ],
+  [
+    "loads a file that a package of the setup names in createRequire",
+    'import "fixture-esm/plain.js"; import "fixture-esm/other.js";',
+    "fixture-esm/holds.js",
   ],
 ] as const)
   test(`a page needs no fresh worker when it ${name}`, async (context) => {
-    const fixture = await setupFixture(context, `import "${loads}";`);
+    const fixture = await setupFixture(context, loads);
     await use(
       fixture,
       "used.React === React",
