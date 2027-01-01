@@ -16,14 +16,9 @@ declare global {
  * Run `pageFunction` in the page, wait until the work that it holds settles,
  * and return the settled value. A rejection of the work rejects the call.
  *
- * Use it instead of a `page.evaluate` that awaits viewer work. Chromium's
- * protocol holds the promise of an evaluation only weakly. When the promise
- * settles in a later task, nothing else may reference it until the protocol
- * reply, one microtask later and behind the microtasks of the work, such as
- * viewer renders. A garbage collection in that gap loses the reply
- * ("Promise was collected"), and Playwright reports "Execution context was
- * destroyed, most likely because of a navigation". Here a handle holds the
- * object, so the page keeps the work until the reply.
+ * Use it for work whose rejection the test expects. For other work, a plain
+ * evaluation is enough, because `held_evaluations.ts` holds its promise. Here
+ * a handle holds the object, so the page keeps the work until the reply.
  *
  * `window.holdViewerWork` attaches a rejection handler in the same call that
  * starts the work. A rejection before the second call then reaches only the

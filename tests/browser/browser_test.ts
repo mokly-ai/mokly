@@ -8,6 +8,7 @@ import {
   type ErrorAllowance,
   type BrowserFailure,
 } from "./error_monitor.js";
+import { holdEvaluations } from "./held_evaluations.js";
 
 /** Worker teardown also owns resources from a failed or interrupted beforeAll. */
 export const test = base.extend<
@@ -17,7 +18,7 @@ export const test = base.extend<
     expectedBrowserErrors: ErrorAllowance[];
     allowBrowserError: (rule: ErrorAllowance) => void;
   },
-  { fixtureCleanup: void }
+  { fixtureCleanup: void; heldEvaluations: void }
 >({
   expectedBrowserErrors: [[], { option: true }],
   browserErrorAllowances: async ({ expectedBrowserErrors }, use) => {
@@ -54,6 +55,13 @@ export const test = base.extend<
       } finally {
         await drainBrowserFixtures();
       }
+    },
+    { scope: "worker", auto: true },
+  ],
+  heldEvaluations: [
+    async ({ browser }, use) => {
+      await holdEvaluations(browser);
+      await use();
     },
     { scope: "worker", auto: true },
   ],
