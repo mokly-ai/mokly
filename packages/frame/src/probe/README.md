@@ -180,9 +180,21 @@ commands and the path of the built script.
   host ancestors.
 - [`containing_blocks.ts`](./containing_blocks.ts) holds the CSS containing-block
   chain. It decides which ancestors clip a box and which ones scroll to it.
-- [`clip_shapes.ts`](./clip_shapes.ts) gives the bounds of a `clip-path` and of
-  the legacy `clip`. [`reference_boxes.ts`](./reference_boxes.ts) gives the CSS
-  boxes that these shapes and clip margins start from.
+- [`scrollports.ts`](./scrollports.ts) gives the client area of a box for
+  clips and scrolls, and the clip of its overflow.
+- [`clip_shapes.ts`](./clip_shapes.ts) gives the clip of a `clip-path` and of
+  the legacy `clip`, from the bounds of each shape in the own pixels of its
+  box. [`reference_boxes.ts`](./reference_boxes.ts) gives the CSS boxes that
+  these shapes and clip margins start from, also in own pixels.
+- [`box_maps.ts`](./box_maps.ts) maps the own pixels of a box to the viewport
+  and back. The transforms of the box and its ancestors give the turn, and the
+  bounds of the box give the scale and the place. A chain with a perspective, a
+  motion path, or a transform in space has no such map. For such a chain, each
+  axis only scales the border box to its bounds.
+- [`clip_areas.ts`](./clip_areas.ts) holds the part of the viewport that clips
+  leave. It is a rectangle, and for an oblique clip also the turned shape
+  inside that rectangle. The shape cuts before the bounds are read, so a
+  target outside a turned edge has no box.
 - [`edges.ts`](./edges.ts) holds the viewport rectangle that these files share.
 - [`dom_methods.ts`](../dom_methods.ts) gives the DOM methods and properties
   that the frame code uses on the nodes of a page. It reads them from the

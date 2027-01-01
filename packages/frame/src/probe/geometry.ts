@@ -13,10 +13,12 @@ import type {
   PageText,
 } from "../page_types.js";
 
-import { boundedPixel, nodeClipper, viewport } from "./clipping.js";
+import { combineAreas, tightArea, type Area } from "./clip_areas.js";
+import { boundedPixel, nodeClipper } from "./clipping.js";
 import { combineEdges, edges, type Edges } from "./edges.js";
 import { cutPieces, inside, outermost, visible } from "./pieces.js";
 import { rectsOf } from "./reference_boxes.js";
+import { viewport } from "./scrollports.js";
 
 export const hasText = (text: PageText): boolean =>
   /[^\t\n\f\r ]/.test(text.data);
@@ -26,17 +28,20 @@ export const nodeRects = (doc: PageDocument, node: PageNode): DOMRectList => {
   range.selectNodeContents(node);
   return range.getClientRects();
 };
+const meets = (pieces: readonly Edges[], cut: Edges): boolean =>
+  pieces.some((piece) => visible(combineEdges(piece, cut)));
 const GRID = 16;
 /** Read actual element/text rectangles, clipping each node's own ancestors. */
 const clippedGeometry = (doc: PageDocument) => {
   const { contains, getClientRects } = elementMethods(doc.defaultView!);
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
-  const { clip: clipOf, paints } = nodeClipper(doc, frame);
+  const { clip, paints } = nodeClipper(doc, frame);
   // Every box lies inside the viewport, so only a rectangle that meets the
   // viewport can cut one. A grid over the viewport finds the rectangles that
   // meet a box, in document order.
   const occluders: (readonly [PageElement, Edges])[] = [];
+  const shown: Area[] = [];
   const cells: number[][] = [];
   const span = (box: Edges, visit: (cell: number[]) => void) => {
     const [left, top, right, bottom] = box.map((value, axis) =>
@@ -51,39 +56,39 @@ const clippedGeometry = (doc: PageDocument) => {
     const rects = [...getClientRects.call(node)].map(edges);
     read.set(node, rects);
     for (const box of rects) {
-      const shown = combineEdges(box, frame);
-      if (!visible(shown)) continue;
+      const part = combineEdges(box, frame);
+      if (!visible(part)) continue;
       const index = occluders.push([node, box]) - 1;
-      span(shown, (cell) => cell.push(index));
+      span(part, (cell) => cell.push(index));
     }
   }
   // A node's boxes and the hit test of each cut do not depend on the range,
   // so nested ranges reuse them.
-  const measured = new Map<PageNode, Edges[]>();
+  const measured = new Map<PageNode, Area[]>();
   const boxesOf = (node: PageNode) => {
     let boxes = measured.get(node);
     if (!boxes) {
       const rects = read.get(node) ?? [...nodeRects(doc, node)].map(edges);
       // A rectangle outside the viewport stays outside after clipping.
-      const clip = rects.some((rect) => visible(combineEdges(rect, frame)))
-        ? clipOf(node)
-        : frame;
-      boxes = rects.map((rect) => combineEdges(rect, clip)).filter(visible);
+      boxes = rects
+        .filter((rect) => visible(combineEdges(rect, frame)))
+        .map((rect) => clip(node, rect))
+        .filter((area) => visible(area.__bounds));
       measured.set(node, boxes);
     }
     return boxes;
   };
-  const hits = new Map<Edges, Map<number, boolean>>();
+  const hits = new Map<Area, Map<number, boolean>>();
   const stacks = new Map<string, readonly PageElement[]>();
   const covers = (
     node: PageNode,
-    box: Edges,
+    area: Area,
     index: number,
     cut: Edges,
     pieces: readonly Edges[],
   ) => {
-    const known = hits.get(box) ?? new Map<number, boolean>();
-    hits.set(box, known);
+    const known = hits.get(area) ?? new Map<number, boolean>();
+    hits.set(area, known);
     let hit = known.get(index);
     if (hit !== undefined) return hit;
 
@@ -94,8 +99,7 @@ const clippedGeometry = (doc: PageDocument) => {
     if (!stack) {
       // A new hit stack costs the most here, so only a cut that can remove a
       // part reads one. The parts depend on the range, so no answer is kept.
-      if (!pieces.some((piece) => visible(combineEdges(piece, cut))))
-        return false;
+      if (!meets(pieces, cut)) return false;
       stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
     }
 
@@ -120,7 +124,8 @@ const clippedGeometry = (doc: PageDocument) => {
     result: Edges[],
     merge?: boolean,
   ) => {
-    for (const box of boxesOf(node)) {
+    for (const area of boxesOf(node)) {
+      const box = area.__bounds;
       if (merge && result.slice(0, 64).some((part) => inside(box, part)))
         continue;
       const near = new Set<number>();
@@ -128,10 +133,11 @@ const clippedGeometry = (doc: PageDocument) => {
       let pieces = [box];
       for (const index of [...near].sort((a, b) => a - b)) {
         const [candidate, rect] = occluders[index]!;
-        const overlap = combineEdges(box, rect);
-        if (!visible(overlap) || !outside(candidate)) continue;
-        const cut = combineEdges(overlap, clipOf(candidate));
-        if (visible(cut) && covers(node, box, index, cut, pieces))
+        if (!visible(combineEdges(box, rect)) || !outside(candidate)) continue;
+        const cover = (shown[index] ??= clip(candidate, rect));
+        if (!meets(pieces, cover.__bounds)) continue;
+        const { __bounds: cut } = tightArea(combineAreas(area, cover));
+        if (visible(cut) && covers(node, area, index, cut, pieces))
           pieces = cutPieces(pieces, cut);
       }
       result.push(...pieces);
