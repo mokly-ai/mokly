@@ -56,12 +56,17 @@ function recentPage(runs: Run[]): Response {
  */
 async function prepare(
   t: TestContext,
-  states: { filtered?: Run[]; recent: Run[] | (() => Response) }[],
+  states: {
+    filtered?: Run[];
+    recent: Run[] | (() => Response);
+    byId?: Run | (() => Response);
+  }[],
   { pulls = [] as unknown[], requiredCi = "success" } = {},
 ) {
   const root = await temporaryRoot(t);
   const reports = releaseReports();
   const recentReads: string[] = [];
+  let idReads = 0;
   let minutes = 0;
   const fetch = async (input: string | URL | Request): Promise<Response> => {
     const url = new URL(String(input));
@@ -81,6 +86,12 @@ async function prepare(
           (!status || run.conclusion === status),
       );
       return Response.json({ total_count: runs.length, workflow_runs: runs });
+    }
+    if (url.pathname === `${RECENT_RUNS}/101`) {
+      idReads += 1;
+      return typeof state.byId === "function"
+        ? state.byId()
+        : Response.json(state.byId ?? null);
     }
     if (url.pathname.endsWith("/pulls")) return Response.json(pulls);
     if (url.pathname.endsWith("/jobs"))
@@ -114,7 +125,7 @@ async function prepare(
     (value) => ({ selectedRunId: value.selectedRunId, error: "" }),
     (error: Error) => ({ selectedRunId: undefined, error: error.message }),
   );
-  return { ...outcome, minutes, recentReads };
+  return { ...outcome, minutes, recentReads, idReads };
 }
 
 test("preparation takes a run that only the page of newest runs shows", async (t) => {
@@ -223,4 +234,65 @@ test("a failed read of the page of newest runs is a failed read of the runs", as
   const lost = await prepare(t, [{ recent: unavailable }]);
   assert.match(lost.error, /could not be read: .*actions\/runs.* returned 502/);
   assert.equal(lost.minutes, 4);
+});
+
+const RUNNING = mainRun({ status: "in_progress", conclusion: null });
+
+test("the wait follows a run that no listing shows until it ends and a listing shows it", async (t) => {
+  const older = mainRun({ id: 100, conclusion: "cancelled" });
+  for (const filtered of [[], [older]]) {
+    const result = await prepare(t, [
+      { recent: [RUNNING] },
+      { filtered, recent: [], byId: RUNNING },
+      { filtered, recent: [], byId: mainRun() },
+      { filtered: [...filtered, mainRun()], recent: [] },
+    ]);
+    assert.equal(result.selectedRunId, 101, result.error);
+    assert.equal(result.minutes, 3);
+    assert.equal(result.idReads, 2);
+  }
+  const listed = await prepare(t, [
+    { recent: [RUNNING] },
+    { filtered: [older], recent: [mainRun()], byId: mainRun() },
+  ]);
+  assert.equal(listed.selectedRunId, 101, listed.error);
+  assert.equal(listed.minutes, 1);
+});
+
+test("a run that no listing shows is no evidence by itself", async (t) => {
+  for (const [conclusion, minutes, error] of [
+    ["failure", 1, /no applicable CI evidence was found/],
+    ["cancelled", 1, /no applicable CI evidence was found/],
+    ["success", 120, /CI run 101 .* passed, but the run lists .* 120 minutes/],
+  ] as const) {
+    const result = await prepare(t, [
+      { recent: [RUNNING] },
+      { recent: [], byId: mainRun({ conclusion }) },
+    ]);
+    assert.match(result.error, error);
+    assert.equal(result.minutes, minutes, conclusion);
+  }
+});
+
+test("a failed read of a run by its ID is a failed read of the runs", async (t) => {
+  for (const [name, byId] of Object.entries({
+    "an error": () => new Response("unavailable", { status: 502 }),
+    "no run": () => Response.json(null),
+    "another run": mainRun({ id: 102 }),
+    "another commit": mainRun({ head_sha: "d".repeat(40) }),
+    "another workflow": mainRun({ path: ".github/workflows/release.yml" }),
+    "another event": mainRun({ event: "workflow_dispatch" }),
+    "a fork": mainRun({ head_repository: { full_name: "fork/mokly" } }),
+  })) {
+    const lost = { recent: [], byId };
+    const recovered = await prepare(t, [
+      { recent: [RUNNING] },
+      lost,
+      { filtered: [mainRun()], recent: [] },
+    ]);
+    assert.equal(recovered.selectedRunId, 101, `${name}: ${recovered.error}`);
+    const result = await prepare(t, [{ recent: [RUNNING] }, lost]);
+    assert.match(result.error, /could not be read: .*run/, name);
+    assert.equal(result.minutes, 5, name);
+  }
 });

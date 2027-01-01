@@ -21,6 +21,7 @@ export function githubFixture(run: ReturnType<typeof releaseRun>) {
       outcome: "applicable" as const,
       value: event === "push" ? [run] : [],
     }),
+    readRun: async () => ({ outcome: "applicable" as const, value: run }),
     listJobs: async () => ({
       outcome: "applicable" as const,
       value: requiredJobs(),
