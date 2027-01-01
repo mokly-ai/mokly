@@ -125,7 +125,7 @@ are from the start of the request. So a file that appears later fails no request
 check finds it. A plugin can write a new file there in each compile. So when the directory also
 changed during the last bundle, or the last request for the same stylesheet, in any sidecar
 process, the names are from the end. They leave out a new file at a path that the lookup
-tries, unless such a file also appeared during that last request. The transforms of a build that
+tries, one time for each name until a request changes nothing there. The transforms of a build that
 share a directory follow this rule together: a change rebuilds each stylesheet that saw other
 names, once until a build changes none. Decision: Serve rebuilds once more after such a write.
 Rejected: a failed compile, because a file that lands at the start then ends Serve.

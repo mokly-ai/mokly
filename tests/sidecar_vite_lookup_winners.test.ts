@@ -27,7 +27,7 @@ for (const [kind, lookup, winners, others] of [
     "a module path",
     { base: "value", lookup: modules },
     ["value", "value.mjs", "value.json"],
-    ["value.1.js", "value.css", "value.js.map", "index.js", "_value.js"],
+    ["value.1.js", "value.css", "value.js.map", "index.js", "VALUE.MJS"],
   ],
   [
     "a path with a JavaScript extension",
@@ -91,11 +91,14 @@ for (const [kind, lookup, winners, others] of [
       ]),
     );
     paths.lookups.opened(opened as unknown as OpenLookup);
-    assert.deepEqual(
-      lookupWinners(paths, shared, files).sort(),
-      [...winners].sort(),
-    );
-    assert.deepEqual(lookupWinners(paths, root, files), []);
+    const found = async (folder: string, added: readonly string[]) => {
+      const changed = new Map([[folder, { files, added }]]);
+      const names = (await lookupWinners([paths], changed)).get(folder);
+      return [...(names?.keys() ?? [])].sort();
+    };
+    assert.deepEqual(await found(shared, files), [...winners].sort());
+    assert.deepEqual(await found(root, files), []);
+    assert.deepEqual(await found(shared, others), []);
   });
 
 /** A plugin that runs `write` after each lookup in the directory. */
@@ -172,7 +175,7 @@ test("a winner is an absent input of a stylesheet that always writes", async (co
   await fixture.sidecar.call("shutdown");
 });
 
-test("a plugin that always writes a winner starts one rebuild", async (context) => {
+test("a plugin that always writes a winner starts one rebuild for each name", async (context) => {
   const fixture = await lookupFixture(context, "vite");
   await fixture.write(
     "vite.config.ts",
@@ -186,13 +189,71 @@ test("a plugin that always writes a winner starts one rebuild", async (context) 
     page,
     reviewPage("value", 'import value from "./shared/value";'),
   );
-  // The third bundle finds no change, so the writer does not run again.
-  for (const added of [[], ["value.ts"], ["value.ts"]]) {
+  // Serve starts no other bundle after the third one, which lists the last names.
+  for (const added of [[], [], ["value.json"]]) {
     const bundle = await fixture.repeatedBundle();
     assert.deepEqual(
       bundle.compiled.metadataDirectories[directory],
       [...added, "value.js"].sort(),
     );
+  }
+  await fixture.sidecar.call("shutdown");
+});
+
+test("a winner of one import does not hide the winner of another import", async (context) => {
+  const fixture = await lookupFixture(context, "vite");
+  await fixture.write(
+    "vite.config.ts",
+    writer(`if (!fs.existsSync(new URL("one", directory))) add("one", ".new-one { color: navy }");
+      else if (!fs.existsSync(new URL("two", directory))) add("two", ".new-two { color: navy }");`),
+  );
+  await fixture.write(`${directory}/one.css`, ".old-one { color: teal }");
+  await fixture.write(`${directory}/two.css`, ".old-two { color: teal }");
+  await fixture.write(site, '@import "./shared/one"; @import "./shared/two";');
+  const transform = repeatedRequest((expected) =>
+    fixture.transform(site, expected),
+  );
+  for (const [text, names] of [
+    [/old-one[^]*old-two/u, ["one.css", "two.css"]],
+    [/new-one[^]*old-two/u, ["one", "one.css", "two.css"]],
+    // Each import now names its file exactly, so no new file can win.
+    [/new-one[^]*new-two/u, undefined],
+  ] as const) {
+    const result = await transform();
+    assert.match(result.text, text);
+    assert.deepEqual(result.metadataDirectories?.[directory], names);
+    await fixture.replaceWorker();
+  }
+  await fixture.sidecar.call("shutdown");
+});
+
+test("a file wins the import of a folder whose manifest names another folder", async (context) => {
+  const fixture = await lookupFixture(context, "vite");
+  await fixture.write(
+    "vite.config.ts",
+    writer(
+      `add(\`log-\${count}.txt\`); if (count === 2) add("value.mjs", 'export default "new";');`,
+    ),
+  );
+  await fixture.write("src/package.json", '{"main":"./shared/value"}');
+  await fixture.write(`${directory}/value.js`, 'export default "old";');
+  await fixture.write(`${directory}/other.js`, 'export default "!";');
+  await fixture.write(
+    page,
+    reviewPage(
+      "value + other",
+      'import value from "../src"; import other from "./shared/other";',
+    ),
+  );
+  for (const [text, lists] of [
+    [/old!/u, false],
+    [/old!/u, false],
+    [/new!/u, true],
+  ] as const) {
+    const bundle = await fixture.repeatedBundle();
+    assert.match((await fixture.render(bundle)).html, text);
+    const names = bundle.compiled.metadataDirectories[directory];
+    assert.equal(names?.includes("value.mjs"), lists);
   }
   await fixture.sidecar.call("shutdown");
 });

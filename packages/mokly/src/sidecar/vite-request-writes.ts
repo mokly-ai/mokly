@@ -50,10 +50,10 @@ export class RequestWrites {
   }
 
   /**
-   * Whether a winner appeared in this lookup directory during the last equal request.
-   * Nothing when that request did not change the directory.
+   * The winners that appeared in this lookup directory during the last equal requests.
+   * Nothing when the last one did not change the directory.
    */
-  directoryChange(name: string): boolean | undefined {
+  directoryWinners(name: string): readonly string[] | undefined {
     const { directories = {} } = this.writes;
     return Object.hasOwn(directories, name) ? directories[name] : undefined;
   }

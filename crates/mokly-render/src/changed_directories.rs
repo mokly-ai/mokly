@@ -10,8 +10,8 @@ use std::sync::{Mutex, MutexGuard};
 
 use crate::changed_layouts::LayoutRequest;
 
-/// Each directory by its logical name, and whether a file that can win a lookup appeared there.
-pub(crate) type Changes = BTreeMap<String, bool>;
+/// Each directory by its logical name, and the files that can win a lookup and appeared there.
+pub(crate) type Changes = BTreeMap<String, Vec<String>>;
 
 #[derive(Default)]
 pub(crate) struct ChangedDirectories {

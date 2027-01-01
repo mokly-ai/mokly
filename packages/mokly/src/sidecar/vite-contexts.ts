@@ -30,7 +30,7 @@ interface GraphRequest {
 export interface SettledLookups {
   directories: ReadonlyMap<string, DirectoryEntries>;
   /** The lookup directories that changed during the request, as `settleDirectories` gives them. */
-  changedDirectories: Record<string, boolean>;
+  changedDirectories: Record<string, string[]>;
   changedLayouts: readonly ChangedLayout[];
   /** The other files that changed during the request, with their states at its end. */
   changedFiles: Record<string, string | null>;

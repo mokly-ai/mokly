@@ -66,11 +66,11 @@ pub struct ViteCss {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
     pub metadata_directories: BTreeMap<String, Vec<String>>,
-    /// The lookup directories that changed while the request ran, by their logical names, and
-    /// whether a file that can win a lookup appeared there.
+    /// The lookup directories that changed while the request ran, by their logical names, each
+    /// with the files that can win a lookup and appeared there in this and the earlier requests.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[ts(optional, as = "Option<BTreeMap<String, bool>>")]
-    pub changed_directories: BTreeMap<String, bool>,
+    #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
+    pub changed_directories: BTreeMap<String, Vec<String>>,
     /// The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]

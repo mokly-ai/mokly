@@ -15,4 +15,4 @@ states?: { [key in string]: string | null },
  * The lookup directories that the last equal request changed, as its reply gave them. A
  * plugin can write into them again, so they take their names at the end of this request.
  */
-directories?: { [key in string]: boolean }, };
+directories?: { [key in string]: Array<string> }, };

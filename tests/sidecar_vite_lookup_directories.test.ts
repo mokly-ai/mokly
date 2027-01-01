@@ -100,10 +100,10 @@ testViteVersions(
       fixture.transform(site, expected),
     );
     const names = (
-      changed: Record<string, boolean> | undefined,
+      changed: Record<string, string[]> | undefined,
       lists: Record<string, string[]> | undefined,
     ) => {
-      assert.deepEqual(changed, { [directory]: false });
+      assert.deepEqual(changed, { [directory]: [] });
       return lists?.[directory];
     };
     const requests = {

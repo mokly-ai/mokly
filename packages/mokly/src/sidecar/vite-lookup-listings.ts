@@ -3,6 +3,7 @@ import path from "node:path";
 import { cooperativeYield } from "./cooperative-yield.js";
 import { directoryEntries } from "./lookup-places.js";
 import { lookupWinners } from "./lookup-winners.js";
+import type { ChangedNames } from "./lookup-winners.js";
 import type { ModulePaths } from "./module-paths.js";
 import { directoryLimit } from "./resolution-inputs.js";
 import type { DirectoryEntries } from "./resolution-lookups.js";
@@ -22,8 +23,11 @@ export interface RequestDirectories {
 /** The lookup directories at the end of a request. */
 interface SettledDirectories {
   readonly entries: ReadonlyMap<string, DirectoryEntries>;
-  /** Each directory that changed, by its logical name, and whether a winner appeared there. */
-  readonly changed: Record<string, boolean>;
+  /**
+   * Each directory that changed, by its logical name, with the winners that appeared there
+   * since the last request that did not change it.
+   */
+  readonly changed: Record<string, string[]>;
   /** The winners that the entries leave out. The next lookup must find them. */
   readonly winners: readonly string[];
 }
@@ -35,8 +39,8 @@ interface SettledDirectories {
  * into a directory in each compile. So a directory that also changed during the
  * last equal request, as `writes` tells, takes its last entries, and no rebuild
  * follows. A winner, which is a new file that a lookup of the request tries, still
- * starts one: the entries leave it out, unless a winner also appeared during the
- * last equal request.
+ * starts one: the entries leave it out, unless the earlier equal requests already
+ * gave its name. A lookup tries a limited number of names, so this ends.
  */
 export async function settleDirectories(
   requests: readonly RequestDirectories[],
@@ -55,31 +59,45 @@ export async function settleDirectories(
       const listed = entries?.get(directory);
       if (listed && !first.has(directory)) first.set(directory, listed);
     }
-  const entries = new Map<string, DirectoryEntries>();
-  const changed = new Map<string, boolean>();
-  const winners: string[] = [];
-  let remaining = FRAME_LIMIT / 2;
+  const last = new Map<string, DirectoryEntries>();
+  const different = new Map<string, ChangedNames>();
   for (const directory of [
     ...new Set(requests.flatMap(({ directories }) => [...directories])),
   ].sort()) {
     const pause = cooperativeYield();
     if (pause) await pause;
-    let settled = directoryEntries(directory);
+    const { files, folders } = directoryEntries(directory);
+    last.set(directory, { files, folders });
     const listed = first.get(directory);
-    if (listed && !sameEntries(listed, settled)) {
-      const before = new Set(listed.files);
-      const added = settled.files.filter((file) => !before.has(file));
-      const won = new Set(
-        requests.flatMap(({ paths }) => lookupWinners(paths, directory, added)),
-      );
+    if (!listed || sameEntries(listed, { files, folders })) continue;
+    const before = new Set(listed.files);
+    const added = files.filter((file) => !before.has(file));
+    different.set(directory, { files, added });
+  }
+  const found = await lookupWinners(
+    requests.map(({ paths }) => paths),
+    different,
+  );
+  const entries = new Map<string, DirectoryEntries>();
+  const changed = new Map<string, string[]>();
+  const winners: string[] = [];
+  let remaining = FRAME_LIMIT / 2;
+  for (const [directory, end] of last) {
+    let settled = end;
+    if (different.has(directory)) {
+      const won = found.get(directory) ?? new Map<string, string>();
       const name = requests[0]!.paths.metadataName(directory);
-      const repeated = writes?.directoryChange(name);
-      changed.set(name, won.size > 0);
-      if (repeated === undefined) settled = listed;
-      else if (!repeated && won.size) {
-        const files = settled.files.filter((file) => !won.has(file));
-        settled = { ...settled, files };
-        for (const file of won) winners.push(path.join(directory, file));
+      const earlier = writes?.directoryWinners(name);
+      const known = new Set(earlier);
+      changed.set(name, [...new Set([...known, ...won.values()])].sort());
+      if (!earlier) settled = first.get(directory)!;
+      else {
+        const news = [...won.keys()].filter(
+          (file) => !known.has(won.get(file)!),
+        );
+        for (const file of news) winners.push(path.join(directory, file));
+        const files = end.files.filter((file) => !news.includes(file));
+        settled = { ...end, files };
       }
     }
     remaining -= Buffer.byteLength(JSON.stringify(settled.files));

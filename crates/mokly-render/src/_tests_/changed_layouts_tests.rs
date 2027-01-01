@@ -231,8 +231,8 @@ fn a_reused_bundle_keeps_the_writes_that_the_last_compile_made() {
 #[test]
 fn a_bundle_request_names_the_lookup_directories_that_the_last_compile_changed() {
     let layouts = ChangedLayouts::default();
-    let first = BTreeMap::from([("src/shared".to_owned(), false)]);
-    let second = BTreeMap::from([("src/shared".to_owned(), true)]);
+    let first = BTreeMap::from([("src/shared".to_owned(), vec![])]);
+    let second = BTreeMap::from([("src/shared".to_owned(), vec!["value.mjs".to_owned()])]);
     let none = BTreeMap::new();
     for (changed, reused, expected) in [
         (&first, false, &first),

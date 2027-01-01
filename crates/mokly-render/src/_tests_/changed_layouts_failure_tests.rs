@@ -125,7 +125,7 @@ fn only_a_failed_evaluation_keeps_the_changed_lookup_directories() {
     let config = config();
     let side = runtime.side(&config);
     let layouts = runtime.changed_layouts.as_deref().unwrap();
-    let changed = [("src/shared".to_owned(), true)].into();
+    let changed = [("src/shared".to_owned(), vec![])].into();
     let stylesheet = LayoutRequest::Stylesheet {
         owner: None,
         path: "one.css".into(),

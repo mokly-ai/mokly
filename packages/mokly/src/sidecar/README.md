@@ -1505,11 +1505,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `listLookupDirectory` read before the lookup. A directory that also changed
   during the last equal request gets its last entries, so a plugin that writes into it
   starts no rebuild loop. These entries leave out each winner of `lookupWinners` in
-  [`lookup-winners.ts`](./lookup-winners.ts), until one appears in two requests in a row.
+  [`lookup-winners.ts`](./lookup-winners.ts), one time for each name in a row of such requests.
   A winner is a new file at a path that a lookup of the request tries, and
   `LookupRecord.opened` records each such lookup. A stylesheet also reports its winners
   as absent inputs, because the core can replace the entries of a shared directory. The `changedDirectories` of the reply
-  give the directories that changed, and the `directories` of the next `expectedWrites`
+  give the directories that changed with the names of these winners, and the `directories` of the next `expectedWrites`
   name them again. The core keeps them, because another worker can answer that request.
   [`vite-configured-targets.ts`](./vite-configured-targets.ts) records whether
   each workspace target of an importer was a configured file. `compileViteGraph`
