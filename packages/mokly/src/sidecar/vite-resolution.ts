@@ -60,8 +60,8 @@ export class ViteLookup {
     readonly directory: string,
   ) {}
 
-  /** `kept` says that an earlier request used the setup of `environment`. */
-  bind(vite: ViteApi, environment: DevEnvironment, kept = false): void {
+  /** A lookup of a kept setup calls `gone` for a package file that is gone. */
+  bind(vite: ViteApi, environment: DevEnvironment, gone?: () => never): void {
     const config = {
       ...environment.getTopLevelConfig(),
       ...environment.config,
@@ -82,7 +82,7 @@ export class ViteLookup {
       const id = await inline(environment, source, candidate);
       return id ? { id, external: false } : null;
     };
-    this.fetch = viteRootedFetch(environment, kept);
+    this.fetch = viteRootedFetch(environment, gone);
   }
 
   resolve(

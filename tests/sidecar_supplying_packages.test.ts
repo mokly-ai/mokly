@@ -198,7 +198,9 @@ testViteVersions(
       );
     assert.match(await html(), /2,2,2/u);
     for (const [index, name] of names.entries()) {
-      await fs.rm(path.join(modules, name, packages[name][3]));
+      const better = path.join(modules, name, packages[name][3]);
+      await fs.rm(better);
+      if (name === "main") await fs.mkdir(better);
       await assert.rejects(
         fixture.compile(),
         { code: "fresh-worker-required" },
@@ -216,6 +218,75 @@ testViteVersions(
       ({ code, message }: NodeJS.ErrnoException) =>
         code !== "fresh-worker-required" && message.includes("folder/dir"),
     );
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
+  "a Vite request needs a fresh worker also when a plugin handles the error of a removed package file",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    await install(path.join(fixture.root, "src/node_modules"));
+    const better = "src/node_modules/folder/dir.js";
+    await fixture.write(
+      "vite.config.ts",
+      `import { readFileSync } from "node:fs";
+      export default { plugins: [{ name: "pick", async transform(code, id) {
+        if (!id.endsWith("review.mockup.ts")) return;
+        const found = await this.resolve("folder/dir", id).catch((error) => {
+          if (readFileSync(new URL("./mode", import.meta.url), "utf8") === "wrap")
+            throw new Error("wrapped", { cause: error });
+        });
+        return code.replace("PICKED", found ? "found" : "caught");
+      } }] };`,
+    );
+    for (const mode of ["catch", "wrap"]) {
+      await fixture.write(better, "module.exports = 2;");
+      await fixture.write("mode", mode);
+      await fixture.write("src/review.mockup.ts", reviewPage('"PICKED"'));
+      await fixture.replaceWorker();
+      const { html } = await fixture.render(await fixture.compile());
+      assert.match(html, /found/u);
+      await fs.rm(path.join(fixture.root, better));
+      await fixture.write("src/review.mockup.ts", reviewPage('"PICKED again"'));
+      await assert.rejects(
+        fixture.compile(),
+        { code: "fresh-worker-required" },
+        mode,
+      );
+    }
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
+  "a Vite request keeps its worker for a package file with a query",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    await fixture.write(
+      "src/node_modules/queried/package.json",
+      '{"name":"queried","exports":{"./part":"./part.js?variant"}}',
+    );
+    await fixture.write(
+      "src/node_modules/queried/part.js",
+      "module.exports = 1;",
+    );
+    await fixture.write(
+      "vite.config.ts",
+      `export default { plugins: [{ name: "probe", async transform(code, id) {
+        if (!id.endsWith("review.mockup.ts")) return;
+        const found = await this.resolve("queried/part", id);
+        return code.replace("PICKED", found ? "found" : "missing");
+      } }] };`,
+    );
+    for (const text of ["first", "second"]) {
+      await fixture.write(
+        "src/review.mockup.ts",
+        reviewPage(JSON.stringify("PICKED " + text)),
+      );
+      const { html } = await fixture.render(await fixture.compile());
+      assert.match(html, new RegExp("found " + text, "u"));
+    }
     await fixture.sidecar.call("shutdown");
   },
 );

@@ -67,6 +67,8 @@ export function viteModulePaths(params: BundleParams): Promise<ModulePaths> {
 /** Keep one side's setup alive between JavaScript and stylesheet requests. */
 export class ViteContext {
   readonly css = new ViteCssTransform();
+  /** A lookup of a kept setup found a package file that is gone. */
+  stalePackageFile = false;
   private setup: Setup | undefined;
   private input: ViteInputs | undefined;
   private setupStarted = false;
@@ -75,6 +77,12 @@ export class ViteContext {
     readonly graph: ViteGraphSetup,
     private readonly diagnostic: (line: string) => void,
   ) {}
+
+  /** A plugin can catch the error, so the request also reads `stalePackageFile`. */
+  private readonly packageFileGone = (): never => {
+    this.stalePackageFile = true;
+    throw new FreshViteWorker();
+  };
 
   changes(): Promise<ViteChanges> {
     return changedViteInputs(
@@ -200,8 +208,8 @@ export class ViteContext {
     input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
     input.lookup.paths = paths;
-    const { environments } = setup.server;
-    input.lookup.bind(vite, environments.ssr!, setup === previous);
+    const gone = setup === previous ? this.packageFileGone : undefined;
+    input.lookup.bind(vite, setup.server.environments.ssr!, gone);
     if (entry !== undefined) {
       input.external = viteExternalResolver(vite, setup.server, input.lookup);
       input.peers = options.peers ?? (await captureReactPeers(input.lookup));

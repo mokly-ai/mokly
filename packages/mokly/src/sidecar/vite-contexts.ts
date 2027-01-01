@@ -188,9 +188,14 @@ export class ViteContexts {
     return this.settleWrites(writes).catch(() => undefined);
   }
 
-  /** Whether a lookup found a public file that a kept setup does not list. */
-  get stalePublicFiles(): boolean {
-    return [...this.contexts.values()].some(({ css }) => css.stalePublicFiles);
+  /**
+   * Whether a lookup found a public file that a kept setup does not list, or a
+   * package file that is gone.
+   */
+  get staleFiles(): boolean {
+    return [...this.contexts.values()].some(
+      ({ css, stalePackageFile }) => css.stalePublicFiles || stalePackageFile,
+    );
   }
 
   context(setup: ViteGraphSetup): ViteContext {
