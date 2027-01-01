@@ -59,3 +59,29 @@ for (const linked of [false, true])
       assert.match(await read("styles/src/parts/site.css"), /\.near /u);
     });
   });
+
+test("Serve follows a removed file of a package that Node loads, and its return", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig([]),
+    "vite.config.ts": "export default {};",
+    "src/card.mockup.tsx": component(
+      'import value from "ui/dist/value";',
+      "<p>{value}</p>",
+    ),
+    "src/node_modules/ui/package.json": '{"name":"ui"}',
+    "src/node_modules/ui/dist/value.js": 'module.exports = "file";',
+    "src/node_modules/ui/dist/value/index.js": 'module.exports = "folder";',
+  });
+  await withSetupWatch(context, root, async ({ reach, remove, write }) => {
+    const reached = (value: string) =>
+      reach("card/index.mobile.html", new RegExp(`<p>${value}</p>`, "u"));
+    await reached("file");
+    await remove("src/node_modules/ui/dist/value.js");
+    await reached("folder");
+    await write(
+      "src/node_modules/ui/dist/value.js",
+      'module.exports = "again";',
+    );
+    await reached("again");
+  });
+});

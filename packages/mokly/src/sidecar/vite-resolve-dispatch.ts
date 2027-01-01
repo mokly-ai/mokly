@@ -2,6 +2,7 @@ import type { DevEnvironment, Plugin, Rollup } from "vite";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
+import type { VitePackageFiles } from "./vite-package-files.js";
 import type { ViteCandidate } from "./vite-search-plan.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -190,15 +191,24 @@ export function viteContainerResolver(
 
 /**
  * Ask Vite for the file that Node loads. With `root`, Vite takes a deduped
- * package from that root instead of the root of its setup.
+ * package from that root instead of the root of its setup. `files` refuses a
+ * file that is gone.
  */
-export function viteRootedFetch(environment: DevEnvironment) {
-  return (source: string, importer: string, root?: string) => {
+export function viteRootedFetch(
+  environment: DevEnvironment,
+  files: VitePackageFiles,
+) {
+  return async (source: string, importer: string, root?: string) => {
     const rooted: DevEnvironment = root
       ? Object.create(environment, {
           config: { value: { ...environment.config, root } },
         })
       : environment;
-    return rooted.fetchModule(source, importer, { cached: false });
+    const result = await rooted.fetchModule(source, importer, {
+      cached: false,
+    });
+    const file = "externalize" in result && viteFile(result.externalize);
+    if (file) files.check(file);
+    return result;
   };
 }

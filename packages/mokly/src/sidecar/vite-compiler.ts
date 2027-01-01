@@ -145,7 +145,7 @@ export class ViteCompiler {
         const importLinks = viteImportLinks(compiledGraphs);
         const toolchain = await viteToolchain(version, vite.root);
         const links = await settledLinks(params.sourceRoot, probes);
-        if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+        if (this.contexts.staleFiles) throw new FreshViteWorker();
         for (const { open } of compiledGraphs)
           await verifyOwnerAliasManifests(open.input.lookup);
         const { compiled, modules } = viteRecipe(
@@ -184,7 +184,7 @@ export class ViteCompiler {
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
-      if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+      if (this.contexts.staleFiles) throw new FreshViteWorker();
       const evidence = await this.failed(started, params, install, writes);
       throw Object.assign(
         viteFailure(error, paths, undefined, version),
@@ -232,7 +232,7 @@ export class ViteCompiler {
           input.lookup,
           () => css.run(setup, input, request.stylesheet, request.file, writes),
         );
-        if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+        if (this.contexts.staleFiles) throw new FreshViteWorker();
         for (const [candidate, graph] of opened) {
           await verifySetup(graph.setup, graph.input.paths);
           if (candidate === graphSetup.key) continue;
@@ -263,7 +263,7 @@ export class ViteCompiler {
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
-      if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+      if (this.contexts.staleFiles) throw new FreshViteWorker();
       const evidence = await this.failed(started, params, install, writes);
       throw Object.assign(
         error instanceof ViteSetupError

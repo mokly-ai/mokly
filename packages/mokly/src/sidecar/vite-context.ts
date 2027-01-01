@@ -76,6 +76,14 @@ export class ViteContext {
     private readonly diagnostic: (line: string) => void,
   ) {}
 
+  /** Whether a lookup of this request found that the kept setup is out of date. */
+  get staleFiles(): boolean {
+    return (
+      this.css.stalePublicFiles ||
+      this.input?.lookup.packageFiles.stale === true
+    );
+  }
+
   changes(): Promise<ViteChanges> {
     return changedViteInputs(
       this.setup?.snapshot,
@@ -200,6 +208,7 @@ export class ViteContext {
     input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
     input.lookup.paths = paths;
+    input.lookup.packageFiles.kept = setup === previous;
     input.lookup.bind(vite, setup.server.environments.ssr!);
     if (entry !== undefined) {
       input.external = viteExternalResolver(vite, setup.server, input.lookup);

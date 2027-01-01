@@ -88,3 +88,5 @@ export async function loadVite(require: ConsumerRequire) {
   );
   return { api, root };
 }
+
+export type ViteApi = Awaited<ReturnType<typeof loadVite>>["api"];

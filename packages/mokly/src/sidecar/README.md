@@ -1293,7 +1293,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   The `folders` of a plan give the order of its search to the record of its
   inputs. A plan also records the package root candidates. `nodeEntry` asks Vite's server environment for the
   file that Node will load, from an existing importer at or above each
-  candidate, or through `viteRootedFetch` from the Vite root of the candidate. Config imports, React peers, and external resolution use it,
+  candidate, or through `viteRootedFetch` from the Vite root of the candidate.
+  Vite keeps the files that it found in packages, so a setup of an earlier
+  request can give a file that is gone. `VitePackageFiles` in
+  [`vite-package-files.ts`](./vite-package-files.ts) finds such a file, and
+  `ViteCompiler` then sends `fresh-worker-required`, also when a plugin handles
+  the error. Config imports, React peers, and external resolution use it,
   including when `resolve` receives an external result without a file.
   `mockPackages` and `mockFiles` hold the packages and the files that the
   selected Storybook preview mocks. An import of one of them resolves to a

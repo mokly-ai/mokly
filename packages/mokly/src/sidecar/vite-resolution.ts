@@ -21,7 +21,8 @@ import type { VitePathOptions } from "./vite-missing-paths.js";
 import { loaderQuery, nodeFile } from "./vite-node-files.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import { recordViteImport, viteImportState } from "./vite-package-copies.js";
-import type { loadVite } from "./vite-peers.js";
+import { VitePackageFiles } from "./vite-package-files.js";
+import type { ViteApi } from "./vite-peers.js";
 import {
   keepsResult,
   reachedName,
@@ -52,16 +53,14 @@ export class ViteLookup {
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
   readonly configuredTargets = new ViteConfiguredTargets();
+  readonly packageFiles = new VitePackageFiles();
 
   constructor(
     public paths: ModulePaths,
     readonly directory: string,
   ) {}
 
-  bind(
-    vite: Awaited<ReturnType<typeof loadVite>>["api"],
-    environment: DevEnvironment,
-  ): void {
+  bind(vite: ViteApi, environment: DevEnvironment): void {
     const config = {
       ...environment.getTopLevelConfig(),
       ...environment.config,
@@ -82,7 +81,7 @@ export class ViteLookup {
       const id = await inline(environment, source, candidate);
       return id ? { id, external: false } : null;
     };
-    this.fetch = viteRootedFetch(environment);
+    this.fetch = viteRootedFetch(environment, this.packageFiles);
   }
 
   resolve(
