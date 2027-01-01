@@ -60,6 +60,7 @@ import, present or absent:
 
 So when a build of a workspace package deletes and writes a file, Serve comes
 back to that package. Serve also follows a new file that wins in the same copy.
+Both hold for a file that appears while a build runs.
 When the imported file goes, the next build takes the file that the first build
 of a new Serve takes, or fails with the same error when no file is left.
 
