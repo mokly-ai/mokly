@@ -6,8 +6,9 @@ import { expectMarkedLayer, layer, openLayer } from "./layers_actions.js";
 import { usageRow } from "./panel_parts.js";
 import {
   chooseViewport,
-  openUsage,
+  expectFrameTakesInput,
   openPanelTab,
+  openUsage,
 } from "./workspace_actions.js";
 
 let server: Awaited<ReturnType<typeof componentExplorer>>;
@@ -76,8 +77,10 @@ test("a generated MockLink opens a component variant entry", async ({
   page,
 }) => {
   await page.goto(`${server.url}/view/home/`);
-  await page
-    .frameLocator('[data-workspace-frame="mobile"]')
+  const frame = page.locator('[data-workspace-frame="mobile"]');
+  await expectFrameTakesInput(frame);
+  await frame
+    .contentFrame()
     .getByRole("link", { name: "Open Disabled Action", exact: true })
     .click();
   await expect(page).toHaveURL(/\/view\/action\/disabled\/$/);
@@ -98,12 +101,14 @@ test("a standalone frame miss keeps navigation available for a later route", asy
   page,
 }) => {
   await page.goto(`${server.url}/view/home/`);
-  const link = page
-    .frameLocator('[data-workspace-frame="mobile"]')
+  const frame = page.locator('[data-workspace-frame="mobile"]');
+  const link = frame
+    .contentFrame()
     .getByRole("link", { name: "Open Disabled Action", exact: true });
   await link.evaluate((element) =>
     element.setAttribute("data-mokly-link", "missing-entry"),
   );
+  await expectFrameTakesInput(frame);
   await link.click();
   await expect(page).toHaveURL(/\/view\/missing-entry\/$/);
   await expect(

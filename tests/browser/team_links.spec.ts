@@ -8,6 +8,7 @@ import {
   chooseViewport,
   DOCUMENT_FRAME,
   expectFrameSource,
+  expectFrameTakesInput,
 } from "./workspace_actions.js";
 
 test.beforeEach(({ allowBrowserError, baseURL }) =>
@@ -89,6 +90,7 @@ for (const viewport of ["mobile", "desktop"] as const)
         invite,
         new RegExp(document("invite").replaceAll(".", "\\.") + "$", "u"),
       );
+      await expectFrameTakesInput(invite);
       await invite
         .contentFrame()
         .getByRole("link", { name: "Read about roles", exact: true })

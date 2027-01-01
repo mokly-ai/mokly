@@ -12,7 +12,7 @@ import {
   navigationDenials,
 } from "./navigation_error_allowances.js";
 import { routeNavigationNestedFrame } from "./navigation_fixture.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, expectFrameTakesInput } from "./workspace_actions.js";
 
 test.beforeAll(startSuite);
 
@@ -97,6 +97,7 @@ test("modified and explicit targets open only canonical parent-owned contexts", 
     { label: "named", selector: "#named-link" },
   ]) {
     await test.step(activation.label, async () => {
+      await expectFrameTakesInput(page.locator(canvasFrame("mobile")));
       const opened = page.context().waitForEvent("page");
       await page
         .frameLocator(canvasFrame("mobile"))
@@ -247,6 +248,7 @@ test("an external link opens in a new tab and the mockup stays in its frame", as
   );
   await page.goto(`${suiteState.navigation.url}/view/fixture/nested/home/`);
   const frame = page.frameLocator(canvasFrame("mobile"));
+  await expectFrameTakesInput(frame.owner());
   const opened = page.context().waitForEvent("page");
   await frame.locator("#external-self").click();
   const tab = await opened;

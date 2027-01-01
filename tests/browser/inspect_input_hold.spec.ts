@@ -22,7 +22,7 @@ import { untilFrameLoads } from "./frame_load.js";
 import { frameDocument, openProps } from "./live_props.js";
 import { closeServe, serveLiveCatalogue } from "./live_shell_fixture.js";
 import { openPanelTab } from "./panel_actions.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, expectFrameTakesInput } from "./workspace_actions.js";
 
 /** The frame whose page each test holds, and the frame before it. */
 const HELD = canvasFrame("mobile");
@@ -68,8 +68,7 @@ async function expectHeld(
 
 /**
  * Expect the page in the held frame to take a click and focus: a click on
- * `text` selects its instance, `name`, and Tab moves into the page. The
- * click waits until the page under the pointer takes it.
+ * `text` selects its instance, `name`, and Tab moves into the page.
  */
 async function expectTakesInput(
   page: Page,
@@ -77,6 +76,7 @@ async function expectTakesInput(
   field: Locator,
   before: Locator,
 ): Promise<void> {
+  await expectFrameTakesInput(page.locator(HELD));
   await page.frameLocator(HELD).getByText(text).click();
   await expect(drawnSelection(page, name)).toBeVisible();
   await before.focus();

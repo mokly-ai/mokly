@@ -6,6 +6,7 @@ import {
   canvasFrame,
   chooseScheme,
   chooseViewport,
+  expectFrameTakesInput,
 } from "./workspace_actions.js";
 
 for (const viewport of ["mobile", "desktop"] as const)
@@ -51,6 +52,7 @@ for (const viewport of ["mobile", "desktop"] as const)
         .getByRole("link", { name: "Invite teammate", exact: true });
       await expect(invite).toHaveCount(1);
       await expect(frame.locator(".panel-body .panel-actions")).toHaveCount(0);
+      await expectFrameTakesInput(frame.owner());
       await invite.click();
       await expect(page).toHaveURL(at("invite"));
       await expect(
@@ -66,6 +68,7 @@ for (const viewport of ["mobile", "desktop"] as const)
       await expect(frame.locator(".help")).toHaveCount(
         viewport === "mobile" ? 1 : 0,
       );
+      await expectFrameTakesInput(frame.owner());
       await frame
         .getByRole("textbox", { name: "Name", exact: true })
         .fill("Sam Okafor");

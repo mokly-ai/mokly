@@ -4,8 +4,9 @@ import { test } from "./browser_test.js";
 import {
   canvasFrame,
   chooseScheme,
-  openVariant,
   chooseViewport,
+  expectFrameTakesInput,
+  openVariant,
 } from "./workspace_actions.js";
 
 for (const scheme of ["light", "dark"] as const)
@@ -50,6 +51,7 @@ for (const scheme of ["light", "dark"] as const)
       "background-color",
       scheme === "dark" ? "rgb(27, 32, 29)" : "rgb(255, 255, 255)",
     );
+    await expectFrameTakesInput(frame.owner());
     await action.click();
     await expect(page).toHaveURL(/\/view\/example\/team\/invite\/$/u);
     // The screen shows its Mobile frame of the scheme beside its Desktop

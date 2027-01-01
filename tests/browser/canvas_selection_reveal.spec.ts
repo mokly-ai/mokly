@@ -24,6 +24,7 @@ import { passRenderingUpdates } from "./page_settling.js";
 import {
   canvasFrame,
   closeOpenSheet,
+  expectFrameTakesInput,
   openPanelSheet,
   openPanelTab,
   viewportFrame,
@@ -110,10 +111,12 @@ test("a Variants row pressed in the Browse tab keeps its place, and Inspect then
   // to their end, away from Selection. Inspect then opens away from Selection
   // unless a later request scrolls it.
   await openPanelTab(page, "Inspect");
-  await page
-    .frameLocator(
-      `${canvasFrame("desktop")}[data-workspace-variant="example/components/action"]`,
-    )
+  const own = page.locator(
+    `${canvasFrame("desktop")}[data-workspace-variant="example/components/action"]`,
+  );
+  await expectFrameTakesInput(own);
+  await own
+    .contentFrame()
     .getByRole("button", { name: "Continue", exact: true })
     .click();
   await expect(selectionValue(page, "data-element-tag")).toBeVisible();

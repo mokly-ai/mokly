@@ -6,6 +6,7 @@ import {
   canvasFrame,
   chooseViewport,
   expectCanvasViewport,
+  expectFrameTakesInput,
 } from "./workspace_actions.js";
 
 const SETTINGS = "example/screens/workspace-settings";
@@ -53,6 +54,7 @@ export function registerExampleFrameNavigation(
           .toBe(
             `/static/mokly-generated/${entry}/index.${viewport}.html${fragment}`,
           );
+      await expectFrameTakesInput(iframe);
       await frame
         .getByRole("link", { name: "Review catalogue details" })
         .click();
@@ -83,6 +85,7 @@ export function registerExampleFrameNavigation(
       await page.goForward();
       await expect(row).toHaveAttribute("aria-current", "page");
       await expectFrameRoute(WELCOME);
+      await expectFrameTakesInput(iframe);
       await frame
         .getByRole("link", { name: "Open the details screen" })
         .click();

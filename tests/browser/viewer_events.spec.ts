@@ -15,6 +15,7 @@ import { startViewerPick } from "./viewer_pick.js";
 import {
   canvasFrame,
   chooseOwnExample,
+  expectFrameTakesInput,
   openVariant,
 } from "./workspace_actions.js";
 
@@ -35,6 +36,7 @@ test("frame links and saved variant rows emit committed navigation, and the own 
 }) => {
   await page.evaluate(() => window.viewerHarness.start("one", { cross: true }));
   const frame = page.frameLocator(`#one ${canvasFrame("mobile")}`);
+  await expectFrameTakesInput(frame.owner());
   await frame.getByRole("link", { name: "Open Action" }).click();
   await expect(
     page.locator("#one").getByRole("heading", { name: "Action", exact: true }),
@@ -78,6 +80,7 @@ async function activateUnknownFrameLink(page: Page) {
   await link.evaluate((element) =>
     element.setAttribute("data-mokly-link", "missing-entry"),
   );
+  await expectFrameTakesInput(page.locator(canvasFrame("mobile")));
   await link.click();
 }
 

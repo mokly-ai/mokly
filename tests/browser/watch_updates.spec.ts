@@ -16,6 +16,7 @@ import {
   chooseScheme,
   chooseViewport,
   expectFrameSource,
+  expectFrameTakesInput,
   openCatalogueSheet,
   viewportFrame,
 } from "./workspace_actions.js";
@@ -143,6 +144,7 @@ test("watched publications keep collapsed active ancestry until a route change r
   await expect(screens).not.toHaveAttribute("open", "");
   await searchCatalogue(page, "");
   await expect(screens).not.toHaveAttribute("open", "");
+  await expectFrameTakesInput(frame.owner());
   await frame.getByRole("link", { name: "Details", exact: true }).click();
   // The destination's address names the kept Mobile viewport.
   await expect(page).toHaveURL(

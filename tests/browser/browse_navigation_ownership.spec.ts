@@ -16,6 +16,7 @@ import {
   canvasFrame,
   chooseScheme,
   DOCUMENT_FRAME,
+  expectFrameTakesInput,
   openPanelTab,
   openPropsTab,
 } from "./workspace_actions.js";
@@ -121,6 +122,7 @@ test("an unowned frame document stays frame-owned during shell replacement", asy
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);
   const element = page.locator(canvasFrame("mobile"));
   const frame = page.frameLocator(canvasFrame("mobile"));
+  await expectFrameTakesInput(element);
   await frame.locator("#unowned-details-link").click();
   await expect(frame.locator("#extra-link")).toBeVisible();
 

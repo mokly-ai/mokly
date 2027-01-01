@@ -11,6 +11,7 @@ import {
   chooseViewport,
   expectFrameLoaded,
   expectFrameSource,
+  expectFrameTakesInput,
 } from "./workspace_actions.js";
 
 /** Run the same assertions against each catalogue delivery. */
@@ -76,6 +77,7 @@ export function registerExampleLinks() {
             `example/screens/details/index\\.${viewport}${scheme === "dark" ? "\\.dark" : ""}\\.html#details$`,
           ),
         );
+        await expectFrameTakesInput(frameElement);
         await frame
           .locator('a[data-mokly-link-control="button"]')
           .filter({ hasText: "Return to welcome" })
@@ -125,8 +127,10 @@ export function registerExampleLinks() {
           .filter({
             hasText: step === 0 ? "View details" : "Return to welcome",
           });
-        if (step === 0) await button.click();
-        else {
+        if (step === 0) {
+          await expectFrameTakesInput(frame.owner());
+          await button.click();
+        } else {
           await focusDocumentLink(button);
           await page.keyboard.press("Enter");
         }

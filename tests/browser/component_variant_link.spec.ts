@@ -1,7 +1,11 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { canvasFrame, expectFrameLoaded } from "./workspace_actions.js";
+import {
+  canvasFrame,
+  expectFrameLoaded,
+  expectFrameTakesInput,
+} from "./workspace_actions.js";
 
 const SETTINGS = "example/screens/workspace-settings";
 const COMPONENT = "example/components/action";
@@ -29,6 +33,7 @@ test("Browse follows a link to a saved variant while its stylesheet is held", as
     .contentFrame()
     .getByRole("link", { name: "See the disabled action" });
   await expect(link).toBeVisible();
+  await expectFrameTakesInput(settings);
 
   let delayedRequests = 0;
   let release!: () => void;

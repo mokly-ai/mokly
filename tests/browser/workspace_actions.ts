@@ -209,6 +209,16 @@ export const DOCUMENT_FRAME = "[data-mokly-stage] iframe";
  */
 export const NARROW_WINDOW = { width: 860, height: 800 } as const;
 
+/**
+ * Wait until the page of a shown frame takes input. The viewer keeps the
+ * `<iframe>` inert while its page loads, also once the page has painted, and
+ * a click on it then does nothing. Call this before a pointer action in a
+ * frame that has just opened or changed its page.
+ */
+export async function expectFrameTakesInput(frame: Locator): Promise<void> {
+  await expect(frame).not.toHaveAttribute("inert");
+}
+
 /** Wait for the matching same-origin document and its blocking resources together. */
 export async function expectFrameLoaded(
   frame: Locator,

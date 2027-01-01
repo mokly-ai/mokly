@@ -5,6 +5,7 @@ import {
   canvasFrame,
   chooseViewport,
   closeOpenSheet,
+  expectFrameTakesInput,
   NARROW_WINDOW,
 } from "./workspace_actions.js";
 
@@ -23,6 +24,7 @@ export function registerPhoneChrome() {
       await closeOpenSheet(page);
       const frame = page.locator(canvasFrame("mobile"));
       await expect(frame).toBeVisible();
+      await expectFrameTakesInput(frame);
       // The frame's centre hits its own preview, and nothing drawn over it.
       const hit = await frame.evaluate((node) => {
         const bounds = node.getBoundingClientRect();
