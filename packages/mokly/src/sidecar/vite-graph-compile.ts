@@ -5,7 +5,7 @@ import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolu
 
 import { rootModules } from "./bundle-entry.js";
 import type { entryModule } from "./bundle-entry.js";
-import { namePreviews } from "./storybook-folders.js";
+import { namePreviews, storybookCandidates } from "./storybook-folders.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { prepareStorybookMocks } from "./storybook-vite-mocks.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
@@ -111,7 +111,12 @@ export async function compileViteGraph(
     .sort();
   const setupDigest = createHash("sha256")
     .update(
-      JSON.stringify([setup.state.digest, input.install.digest(), mockModes]),
+      JSON.stringify([
+        setup.state.digest,
+        input.install.digest(),
+        mockModes,
+        ...reportedSetupFiles(input),
+      ]),
     )
     .digest("hex");
   return {
@@ -138,6 +143,27 @@ export async function compileViteGraph(
 }
 
 export type GraphCompile = Awaited<ReturnType<typeof compileViteGraph>>;
+
+const setupFiles = new Set([
+  "package.json",
+  "tsconfig.json",
+  ...storybookCandidates("", "preview"),
+]);
+
+/**
+ * The files that a plugin reports and that can also be setup files of a module or a story. The
+ * core can give such a file only to the documents that use the module or the preview, but a report
+ * is an input of each document.
+ */
+function reportedSetupFiles({ paths, pluginInputs }: ViteInputs) {
+  return [...pluginInputs]
+    .filter(
+      ([file, digest]) =>
+        digest !== null && setupFiles.has(path.basename(file)),
+    )
+    .map(([file, digest]) => [paths.name(file), digest])
+    .sort();
+}
 
 function resolutions(
   input: ViteInputs,

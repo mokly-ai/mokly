@@ -1132,7 +1132,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   core adds them to the source inventory. It adds the file that supplies the code
   of a mocked module to the consumed files. Its setup digest adds the
   automock or spy mode of each module of the graph that a mock replaces
-  without a `__mocks__` file.
+  without a `__mocks__` file. It also adds each `package.json`, `tsconfig.json` and
+  Storybook preview file that a plugin reports, because the core can give such a
+  file only to the documents that use a module below its folder or the preview.
   [`vite-contexts.ts`](./vite-contexts.ts) holds `ViteContexts`, the contexts
   of one side by setup. Its `open` collects the changes of every context,
   sends each watched event to every server, and opens the graph that
