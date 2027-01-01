@@ -73,6 +73,17 @@ const propagates = (
   );
 };
 
+/** Whether the style asks for a scroll container. */
+const scrollable = (style: CSSStyleDeclaration): boolean =>
+  /hidden|scroll|auto/.test(style.overflowX + style.overflowY);
+
+/** Whether an element, and not the viewport, scrolls its overflow. */
+export const scrolls = (
+  doc: PageDocument,
+  element: PageElement,
+  style: CSSStyleDeclaration,
+): boolean => scrollable(style) && !propagates(doc, element, style);
+
 /** The area to which an element clips the boxes that it holds, inside the bounds. */
 export function overflowBounds(
   doc: PageDocument,
@@ -98,7 +109,7 @@ export function overflowBounds(
     (box || Number(margin)) &&
     clipX &&
     clipY &&
-    !/(hidden|scroll|auto)/.test(style.overflowX + style.overflowY)
+    !scrollable(style)
   ) {
     if (map === viewportMap) map = boxMap(element, style, linearOf(element));
     area = boxEdges(style, map.__size, box ?? "padding-box").map(
