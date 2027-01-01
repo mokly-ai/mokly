@@ -52,14 +52,15 @@ includes local stylesheets named in the configuration.
    replace the extension with each resolve extension that ends in `.tsx`,
    `.ts`, `.jsx`, `.js`, `.mts`, `.cts`, `.mjs`, or `.cjs`, in the
    configured order. For other targets, keep the file name.
-4. Load the first matching regular source file on that side. If no layout gives one, keep
-   the original target. When Node selects a target for a restored runtime require or a
-   synchronous PostCSS require, keep an existing build file on the selected side. Use the
-   source rule if that side lacks the build file. A missing repository-mapped JavaScript
-   target fails with `module {path} has no source in this side`, unless the module
-   that loads the file also made it. The message names `moduleResolution.sourcePackages`
-   when lookup by package name reaches a target below a subfolder of the package root. An
-   entry of `false` suppresses the hint when lookup reaches it.
+4. Load the first matching regular source file on that side. If no layout
+   gives one, keep the original target. When Node selects a target for a
+   restored runtime require or a synchronous PostCSS require, keep an
+   existing build file on the selected side. Use the source rule if that
+   side lacks the build file. A missing repository-mapped JavaScript target
+   fails with `module {path} has no source in this side`. The message names
+   `moduleResolution.sourcePackages` when lookup by package name reaches a
+   target below a subfolder of the package root. An entry of `false`
+   suppresses the hint when lookup reaches it.
 
 When lookup for a bundled JavaScript import fails, Mokly recovers the source
 of the one export target that esbuild selects. The target follows the order of

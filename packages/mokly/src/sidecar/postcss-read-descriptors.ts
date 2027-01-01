@@ -21,7 +21,8 @@ import {
 
 let installed = false;
 
-function readOnly(flags: unknown): boolean {
+/** Whether an `open` with these flags cannot write. */
+export function readOnly(flags: unknown): boolean {
   if (typeof flags === "number") {
     const { O_WRONLY, O_RDWR, O_CREAT, O_TRUNC, O_APPEND } = fs.constants;
     return (flags & (O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND)) === 0;

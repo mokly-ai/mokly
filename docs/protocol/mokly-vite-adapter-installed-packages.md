@@ -34,6 +34,12 @@ text, which Vite looks up with `require.resolve`.
   installation counts too. It comes after the base sources themselves, and before
   the next folder of the caller.
 - The base never loads the file of the working tree in place of a missing one.
+  The one exception is a file that code in the process of the base wrote with
+  `node:fs`. An installed package can write a module into the working tree and
+  then load it, and no commit has that module. A build that another process
+  writes, such as a compiler in watch mode, stays missing, also when it is newer
+  than the package that loads it. So does a file that a child process or native
+  code wrote.
 - Before Node 24.15, a `require.resolve` of an installed package still gives the
   path of the working tree when the base has no file at that path. Later releases
   fail the lookup.

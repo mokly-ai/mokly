@@ -1,4 +1,4 @@
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
 import type {
   LoadFnOutput,
@@ -16,6 +16,7 @@ import { inside, logical } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { bareSpecifier } from "./specifier.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
+import { wroteFile } from "./vite-written-files.js";
 
 export interface NodeResolve {
   next(specifier: string, context: ResolveHookContext): ResolveFnOutput;
@@ -82,29 +83,6 @@ export function resolveNodeFile(
   return sideModule(paths, specifier, context, result);
 }
 
-/** When Node first selected each file for a side with other folders than the working tree. */
-const selected = new Map<string, number>();
-/** The modules that an installed package made. */
-const made = new Set<string>();
-/** The clock of a file system can be one tick behind the clock of the process. */
-const clockTick = 10;
-
-/**
- * Whether the module `parent` made `file`, which it loads. An installed package can write a module
- * below the working tree and then load it, so no commit has that file. It is newer than the
- * selection of the package, and a build output that an earlier build made is not.
- */
-function madeBy(parent: string | undefined, file: string): boolean {
-  if (parent === undefined) return false;
-  const { birthtimeMs, ctimeMs } = statSync(file);
-  const start = selected.get(parent);
-  const written = (birthtimeMs || ctimeMs) + clockTick;
-  if (!made.has(parent) && (start === undefined || written < start))
-    return false;
-  made.add(file);
-  return true;
-}
-
 /** The file of this side for a file that Node selected in another repository root. */
 export function sideModule(
   paths: ModulePaths,
@@ -115,7 +93,6 @@ export function sideModule(
   const file = nodeFile(result.url);
   // A loader of the project can name a module that has no file.
   if (file === undefined || !existsSync(file)) return result;
-  if (!selected.has(file)) selected.set(file, Date.now());
   const query = loaderQuery(result.url);
   // Node keeps the path through a package link with `--preserve-symlinks`.
   const real = realpathSync.native(file);
@@ -140,7 +117,8 @@ export function sideModule(
       mappedTargetHint: true,
     });
   } catch (error) {
-    if (madeBy(parent, real)) return result;
+    // An installed package can make a module in the working tree, which no commit has.
+    if (wroteFile(real)) return result;
     throw error;
   }
   const [target, source] = [logical(root, real), paths.name(mapped)];
