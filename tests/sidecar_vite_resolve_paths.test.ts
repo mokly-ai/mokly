@@ -30,6 +30,7 @@ const calls: [call: string, selected: string][] = [
   ['("./side.js", { paths: [ROOT + "/packages/shade"] })', "SIDE side"],
   ['("./head.js", { paths: [ROOT + "/packages/shade"] })', "HEAD"],
   ['("#choice", { paths: [] })', "size"],
+  ['("app/side", { paths: [] })', "SIDE side"],
 ];
 
 const script = `(({ require, ROOT }) => {
@@ -77,9 +78,15 @@ async function packages(
       path.join(root, "own/node_modules/size/index.js"),
       named(`${side} size`),
     );
+    // The manifest of a working tree beside a base names another file for the package itself.
+    const own = side === "head" && sides.base ? "index" : "side";
     await write(
       path.join(root, "package.json"),
-      '{ "imports": { "#choice": "size" } }',
+      JSON.stringify({
+        name: "app",
+        imports: { "#choice": "size" },
+        exports: { "./side": `./packages/shade/${own}.js` },
+      }),
     );
   }
   await fixture.write("src/review.css", "body { --late: x; }");
@@ -242,17 +249,25 @@ Module._resolveFilename = function (request, parent, isMain) {
   );
   const fixture = await baseFixture(context, {
     ...process.env,
-    NODE_OPTIONS: `--require=${preload}`,
+    // With `--require`, Node keeps the manifest that the fixture has before its files exist.
+    NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`,
   });
   await packages(fixture, fixture.head, {
     head: fixture.head,
     base: fixture.root,
   });
   await callers(fixture);
-  for (const list of await answers(fixture)) {
-    for (const [call, selected] of Object.entries(list))
-      if (call.startsWith('("size"')) assert.equal(selected, "size", call);
-      else if (call.startsWith('("color"'))
-        assert.equal(selected, "base color", call);
-  }
+  // Each call then searches from its caller, as in `vite build`.
+  const selected: Record<string, string> = {
+    color: "base color",
+    size: "size",
+    "#choice": "size",
+    "app/side": "base side",
+    "./side.js": "MODULE_NOT_FOUND",
+    "./head.js": "MODULE_NOT_FOUND",
+  };
+  const list = Object.fromEntries(
+    calls.map(([call]) => [call, selected[call.split('"')[1]!]]),
+  );
+  assert.deepEqual(await answers(fixture), [list, list, list]);
 });

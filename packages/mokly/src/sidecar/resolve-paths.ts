@@ -151,7 +151,7 @@ export function sideFile(
  * `find` is the search of Node. `side` gives the file of the base, or fails without one.
  *
  * A resolver of the project can drop `paths`, and then Node searches from the parent. So a
- * search of the installation also starts at the matching file of the installation.
+ * search of the installation also takes the package folders of the matching file there.
  */
 export function searchPaths(
   bases: readonly ModulePaths[],
@@ -199,6 +199,7 @@ function installedPath(
     : file;
 }
 
+/** The caller with the package folders of its matching file in the installation. */
 function installedParent(
   bases: readonly ModulePaths[],
   parent: Parent,
@@ -206,10 +207,10 @@ function installedParent(
   const file = parent?.filename;
   const base = file && bases.find(({ sourceRoot }) => inside(sourceRoot, file));
   if (!base) return parent;
-  const filename = installedPath(base, file);
-  const folders = createRequire(filename).resolve.paths("package") ?? [];
-  return Object.assign(new nodeModule.Module(filename), {
-    filename,
-    paths: folders,
+  const { resolve } = createRequire(installedPath(base, file));
+  // Node reads the manifest of the caller and relative names from the file name.
+  return Object.assign(new nodeModule.Module(file), {
+    filename: file,
+    paths: resolve.paths("package") ?? [],
   });
 }
