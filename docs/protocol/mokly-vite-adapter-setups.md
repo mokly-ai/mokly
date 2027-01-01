@@ -143,6 +143,11 @@ A config, a module that it loads, and a plugin can call `require.resolve` with
 the folder of the caller has the package. Each supported Node release gives the
 same answer. A call without `paths` starts at the folder of the caller.
 
+A project can replace the resolver of Node, for example for an alias. Its resolver
+can answer `require` and `require.resolve` with the name of a builtin module, such
+as `fs`, or with another name that is no file. The setup then gets that module or
+that name, as in `vite build`.
+
 ## File URLs
 
 Vite gives some imports the development URL of a file. Examples are

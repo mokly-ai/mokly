@@ -7,7 +7,7 @@ import type {
   ResolveHookContext,
   ResolveHookSync,
 } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { answerResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import { missingFile } from "./file-digests.js";
@@ -20,6 +20,7 @@ import { probeNodeImport } from "./vite-import-probes.js";
 import { recordSelection } from "./vite-late-loads.js";
 import {
   mappedSide,
+  moduleUrl,
   nameQuery,
   nativeRequire,
   nodeFile,
@@ -260,11 +261,11 @@ function resolveConfigModule(
     scope.lookup.sync(source, importer, (_, parentURL) =>
       active.exit(() =>
         Array.from(context.conditions).includes("require")
-          ? pathToFileURL(
+          ? moduleUrl(
               createRequire(fileURLToPath(parentURL) + query).resolve(
                 specifier,
               ),
-            ).href
+            )
           : nextResolve(specifier, { ...context, parentURL }).url,
       ),
     ),
