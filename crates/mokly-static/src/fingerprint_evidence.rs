@@ -96,7 +96,12 @@ impl Evidence {
             .get_or_insert_with(|| path.into());
         Err(SourceError::Changed { path: path.into() })
     }
+    /// A plugin can write a loaded module again, also for another stylesheet. That write does not
+    /// make the output stale.
     pub(crate) fn record(&self, path: &Path, baseline: &ReadBaseline) {
+        if matches!(baseline, ReadBaseline::Loaded(_)) {
+            return;
+        }
         self.inputs
             .lock()
             .unwrap_or_else(|error| error.into_inner())

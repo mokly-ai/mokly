@@ -5,7 +5,9 @@ import path from "node:path";
 import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 
 import { fileDigest, missingFile } from "./file-digests.js";
+import type { ModulePaths } from "./module-paths.js";
 import { LookupRecord, recordLookups } from "./resolution-lookups.js";
+import { recordLateLoads } from "./vite-late-loads.js";
 import { ViteNestedTransforms } from "./vite-nested-transforms.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { candidateLocation } from "./vite-setup-input.js";
@@ -47,7 +49,7 @@ export class VitePluginReports {
         order: "pre",
         handler: ({ environments }) => {
           for (const environment of Object.values(environments)) {
-            this.keepLookups(environment);
+            this.keepLookups(environment, () => current().paths);
             this.nested.capture(environment);
           }
         },
@@ -88,14 +90,19 @@ export class VitePluginReports {
    * Give the lookups of every load and transform hook of a module to the
    * record of that module, whatever method starts the lookup.
    */
-  private keepLookups(environment: DevEnvironment): void {
+  private keepLookups(
+    environment: DevEnvironment,
+    paths: () => ModulePaths,
+  ): void {
     const container = environment.pluginContainer;
     const load = container.load.bind(container);
     const transform = container.transform.bind(container);
     container.load = (id, ...rest) => {
       const pending = hookReports();
       this.module(environment, id).pendingLoad = pending;
-      return recordLookups(pending.lookups, () => load(id, ...rest));
+      return recordLookups(pending.lookups, () =>
+        recordLateLoads(id, paths, () => load(id, ...rest)),
+      );
     };
     container.transform = (code, id, ...rest) => {
       const reports = this.module(environment, id);
@@ -103,7 +110,7 @@ export class VitePluginReports {
       delete reports.pendingLoad;
       reports.transform = hookReports();
       return recordLookups(reports.transform.lookups, () =>
-        transform(code, id, ...rest),
+        recordLateLoads(id, paths, () => transform(code, id, ...rest)),
       );
     };
   }

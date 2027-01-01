@@ -1,4 +1,4 @@
-//! The request to transform one stylesheet through the side's Vite setup.
+//! The request to transform one stylesheet through the side's Vite setup, and its result.
 
 use std::collections::BTreeMap;
 
@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::methods::{Bundle, ExpectedWrites};
+use crate::vite_env::ViteEnvInput;
+use crate::vite_recipe::StorybookLinks;
 
 /// One stylesheet to transform through the side's Vite setup.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -29,6 +31,59 @@ pub struct TransformViteCss {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub expected_writes: Option<ExpectedWrites>,
+}
+
+/// Inline stylesheet and file evidence from one Vite transform.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "ViteCssResult")]
+pub struct ViteCss {
+    /// Transformed CSS, before Mokly's asset rewriting and delivery.
+    pub text: String,
+    /// Vite's default map from local class names to scoped names.
+    pub class_map: BTreeMap<String, String>,
+    /// Named bindings in Vite's stylesheet module.
+    pub named_exports: BTreeMap<String, String>,
+    /// Digest of the selected stylesheet bytes.
+    pub source_digest: String,
+    /// Files reached by this transform, including files read by `composes`.
+    pub dependencies: BTreeMap<String, Option<String>>,
+    /// Logical importers of dependencies that the resolver read without a report.
+    pub imported_by: BTreeMap<String, String>,
+    /// The paths through a symbolic link by which the imports of this transform reached a
+    /// dependency, and each path to which those links lead.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub import_links: Vec<String>,
+    /// Setup and resolution inputs, including missing watch candidates.
+    pub metadata_inputs: BTreeMap<String, Option<String>>,
+    /// The inputs that a plugin loaded through Node during this transform and that no lookup of
+    /// Mokly read, also when the plugin reports them. A plugin can write such a file again after
+    /// its use.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub late_inputs: Vec<String>,
+    /// The state at the end of the request of each file that changed while it ran and that Vite
+    /// or a plugin can keep in memory, such as a workspace layout file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub changed_layouts: BTreeMap<String, Option<String>>,
+    /// The file names in each directory where a new file can change a lookup.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
+    pub metadata_directories: BTreeMap<String, Vec<String>>,
+    /// The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub storybook_setups: BTreeMap<String, Option<String>>,
+    /// The links that each of these candidates passes, with their written targets. A broken one also gives, with none, the first path that must become a directory.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, StorybookLinks>>")]
+    pub storybook_links: BTreeMap<String, StorybookLinks>,
+    /// Dotenv paths used for reuse validation, with their logical identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub env_inputs: Option<Vec<ViteEnvInput>>,
 }
 
 /// The owner of the Vite setup that transforms one stylesheet.

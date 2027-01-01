@@ -7,9 +7,16 @@ import type { ModulePaths } from "./module-paths.js";
 import { viteFile, viteModuleSuffix } from "./vite-urls.js";
 
 const stylesheet = /\.(?:css|scss|sass|less|styl|stylus|pcss|postcss|sss)$/;
+const styleRequest =
+  /\.(?:css|scss|sass|less|styl|stylus|pcss|postcss|sss)(?:$|\?)/;
 
 export function viteStylesheet(file: string): boolean {
   return stylesheet.test(file);
+}
+
+/** Whether a module id names a stylesheet, as Vite reads it. A component can hold one in its query. */
+export function viteStylesheetRequest(id: string): boolean {
+  return styleRequest.test(id);
 }
 
 const valueQuery = /[?&](?:inline|raw|url|worker|sharedworker)\b/;
