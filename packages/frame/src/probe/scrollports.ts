@@ -6,6 +6,7 @@ import type { PageDocument, PageElement } from "../page_types.js";
 import {
   boxMap,
   clipAt,
+  distances,
   hasOwnSize,
   viewportMap,
   type BoxMap,
@@ -72,15 +73,13 @@ const propagates = (
   );
 };
 
-/** Farther than each viewport edge, in the own pixels of any box. */
-const FAR = 1e7;
-
-/** The area to which an element clips the boxes that it holds. */
+/** The area to which an element clips the boxes that it holds, inside the bounds. */
 export function overflowBounds(
   doc: PageDocument,
   element: PageElement,
   style: CSSStyleDeclaration,
   linearOf: LinearOf,
+  bounds: Edges,
 ): Area | null {
   const paint = paintContained(element, style);
   const overflow = /(hidden|clip|scroll|auto)/;
@@ -89,23 +88,29 @@ export function overflowBounds(
   if ((!clipX && !clipY) || propagates(doc, element, style)) return null;
   const port = scrollport(doc, element, style, linearOf);
   if (!port) return null;
+  const { map } = port;
   let { area } = port;
   const [, box, , margin = 0] =
     /^([a-z]+-box)?( ?([\d.]+)px)?$/.exec(style.overflowClipMargin ?? "") ?? [];
   // A clip margin applies to a box that clips on both axes and cannot scroll.
+  // The viewport takes the overflow of the root, but not its margin.
   if (
+    map !== viewportMap &&
     (box || Number(margin)) &&
     clipX &&
     clipY &&
     !/(hidden|scroll|auto)/.test(style.overflowX + style.overflowY)
-  )
-    area = boxEdges(style, port.map.__size, box ?? "padding-box").map(
+  ) {
+    area = boxEdges(style, map.__size, box ?? "padding-box").map(
       (edge, axis) => edge + (axis < 2 ? -margin : +margin),
     ) as Edges;
-  return clipAt(port.map, [
-    clipX ? area[0] : -FAR,
-    clipY ? area[1] : -FAR,
-    clipX ? area[2] : FAR,
-    clipY ? area[3] : FAR,
+  }
+  // An axis that does not clip ends past the bounds.
+  const far = distances(map, [0, 0, 0, 0], bounds);
+  return clipAt(map, [
+    clipX ? area[0] : far[0] - 1,
+    clipY ? area[1] : far[1] - 1,
+    clipX ? area[2] : far[2] + 1,
+    clipY ? area[3] : far[3] + 1,
   ]);
 }

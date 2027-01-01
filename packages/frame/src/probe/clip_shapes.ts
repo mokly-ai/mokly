@@ -125,9 +125,11 @@ export function clipShape(
     const clip = clips.reduce((a, b) => combineEdges(a, b));
     if (clip.some(isNaN)) return null;
     // Rounding can leave a sliver of a shape that has no area.
+    const [a, b, c, d] = map.__linear;
     return clipAt(
       map,
-      clip[2] - clip[0] < 0.01 || clip[3] - clip[1] < 0.01
+      (clip[2] - clip[0]) * Math.hypot(a, b) < 0.01 ||
+        (clip[3] - clip[1]) * Math.hypot(c, d) < 0.01
         ? [clip[0], clip[1], clip[0], clip[1]]
         : clip,
     );

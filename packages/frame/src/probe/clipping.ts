@@ -145,7 +145,13 @@ export function nodeClipper(doc: PageDocument, bounds: Edges) {
       pending.push([clips, entry, escape]);
       if (holds(doc, element, entry.style, escape)) {
         if (entry.overflow === undefined)
-          entry.overflow = overflowBounds(doc, element, entry.style, linearOf);
+          entry.overflow = overflowBounds(
+            doc,
+            element,
+            entry.style,
+            linearOf,
+            bounds,
+          );
         if (entry.overflow) clips.push(entry.overflow);
         escape = escapeOf(entry.style);
       }

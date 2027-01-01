@@ -61,7 +61,8 @@ const moved = ([a, b, c, d]: Linear, [x, y]: Point, [dx, dy]: Point): Point => [
 
 /** Whether a turned rectangle fills less than its bounding rectangle. */
 const oblique = ([a, b, c, d]: Linear): boolean =>
-  Math.abs(a * c) + Math.abs(b * d) > 1e-6;
+  Math.abs(a * c) + Math.abs(b * d) >
+  1e-6 * (Math.abs(a * d) + Math.abs(b * c));
 
 /** The corners of an area in the own pixels of a box. */
 const placed = (
@@ -113,7 +114,12 @@ export function linearChain(
   const known = new Map<PageElement, Linear | null>();
   const own = (element: PageElement, outer: Linear): Linear | null => {
     const style = styleOf(element);
-    if (style.display === "contents" || inlineBox(element, style)) return outer;
+    // An inline image takes its transforms, and only such a box has a size.
+    if (
+      style.display === "contents" ||
+      (inlineBox(element, style) && !propertyOf(element, "clientWidth"))
+    )
+      return outer;
     const { rotate, scale, transform } = style;
     const attribute = (node: PageElement, name: string) =>
       elementMethods(windowOf(node)).getAttribute.call(node, name);
@@ -122,11 +128,16 @@ export function linearChain(
     if (parent && /none/.test(attribute(parent, "preserveAspectRatio") ?? "")) {
       const drawing = parent as PageNode<SVGSVGElement>;
       const box = propertyOf(drawing, "viewBox")?.baseVal;
-      const x = propertyOf(drawing, "clientWidth") / box?.width;
-      const y = propertyOf(drawing, "clientHeight") / box?.height;
-      // Some drawings do not give their stretch.
-      if (!(x * y) || x * y === Infinity) return null;
-      stretch = `scale(${x},${y})`;
+      if (box?.width && box.height) {
+        // A drawing inside another one has no client size.
+        const x =
+          propertyOf(drawing, "clientWidth") ||
+          propertyOf(drawing, "width").baseVal.value;
+        const y =
+          propertyOf(drawing, "clientHeight") ||
+          propertyOf(drawing, "height").baseVal.value;
+        stretch = `scale(${x / box.width},${y / box.height})`;
+      }
     }
     if (
       isSet(style.perspective) ||

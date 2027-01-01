@@ -105,6 +105,22 @@ test("a transformed container cuts a target where the browser stops its paint", 
       </svg>`,
       [20, 150, 140, 170],
     ],
+    [
+      "a drawing stretches a turned container",
+      `<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="200" height="100" style="position:absolute;left:20px;top:50px">
+        <foreignObject width="100" height="100">
+          ${box("position:static;margin-left:50px;width:40px;height:40px;transform:rotate(45deg)", target(80, 20))}
+        </foreignObject>
+      </svg>`,
+      [91.72, 50, 176.57, 92.43],
+    ],
+    [
+      "an inline image takes its own turn",
+      `<div style="${place}transform:rotate(90deg)">
+        <img id="target" alt="" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E" style="width:80px;height:40px;display:inline;transform-origin:top left;transform:rotate(-90deg);clip-path:inset(0 0 0 75%)" />
+      </div>`,
+      [210, 150, 230, 190],
+    ],
   ];
   const boxes: [string, number[] | null][] = [];
   for (const [name, content] of cases) {
@@ -121,6 +137,23 @@ test("a transformed container cuts a target where the browser stops its paint", 
     boxes.push([name, shown.length ? shown : null]);
   }
   expect(boxes).toEqual(cases.map(([name, , paint]) => [name, paint]));
+});
+
+test("a clip margin of the document keeps the visible part of the page", async ({
+  page,
+}) => {
+  await mountLocalFrame(page, fixture);
+  const element = await show(
+    page,
+    `<style>html { overflow: clip; overflow-clip-margin: 1px; }</style>
+    <div style="${place}">${target(20, 20)}</div>`,
+  );
+  const boxes = await page.evaluate(async (element) => {
+    const { mounted } = window as unknown as FrameTestWindow;
+    const [boundary] = await mounted.listElementBoundaries!([element]);
+    return boundary!.boxes;
+  }, element);
+  expect(boxes).toEqual([{ x: 150, y: 150, width: 20, height: 20 }]);
 });
 
 test("a scroll request moves a transformed scroller as far as its target needs", async ({
