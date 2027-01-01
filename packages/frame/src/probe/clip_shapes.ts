@@ -1,11 +1,11 @@
-import { propertyOf, windowOf } from "../dom_methods.js";
+import { windowOf } from "../dom_methods.js";
 import type { PageElement, PageGlobal } from "../page_types.js";
 
+import { boxMap, clipAt, hasOwnSize, type LinearOf } from "./box_maps.js";
+import type { Area } from "./clip_areas.js";
 import { escapeOf, inlineBox } from "./containing_blocks.js";
 import { combineEdges, type Edges } from "./edges.js";
-import { boundsOf, boxEdges, boxScale, rectsOf } from "./reference_boxes.js";
-
-type Size = readonly [width: number, height: number];
+import { boxEdges, rectsOf, type Size } from "./reference_boxes.js";
 
 /** Split CSS arguments outside nested parentheses. */
 function split(text: string, separator: string): string[] {
@@ -86,14 +86,15 @@ function shapeEdges(
 }
 
 /**
- * The bounds of the part that `clip-path` and the legacy `clip` leave of an
+ * The clip at the bounds of the part that `clip-path` and the legacy `clip` leave of an
  * element and all its descendants. `path()`, `shape()`, `url()`, a shape inside
  * an SVG drawing, and a block in several columns give no bounds.
  */
 export function clipShape(
   element: PageElement,
   style: CSSStyleDeclaration,
-): Edges | null {
+  linearOf: LinearOf,
+): Area | null {
   const [path, shape = "inset", args = "0px", box] =
     /^(?:(inset|circle|ellipse|polygon)\((.*)\) ?)?([a-z]+-box)?$/.exec(
       style.clipPath,
@@ -102,23 +103,19 @@ export function clipShape(
   if (
     (!path && !legacy) ||
     style.display === "contents" ||
-    (!("offsetWidth" in element) &&
-      !propertyOf(element, "clientWidth") &&
-      !propertyOf(element, "clientHeight"))
+    !hasOwnSize(element)
   )
     return null;
   // Browsers place the shape of a box in several parts in different ways.
   if (!inlineBox(element, style) && rectsOf(element).length > 1) return null;
 
-  const scale = boxScale(element, boundsOf(element));
+  const map = boxMap(element, style, linearOf(element));
   const place = (shape: string, args: string, box?: string): Edges => {
-    const reference = boxEdges(element, style, box);
-    const size = [0, 1].map(
-      (axis) => (reference[axis + 2]! - reference[axis]!) / scale[axis]!,
-    ) as [number, number];
-    return shapeEdges(windowOf(element), shape, args, size).map(
-      (value, axis) => reference[axis % 2]! + value * scale[axis % 2]!,
-    ) as Edges;
+    const [left, top, right, bottom] = boxEdges(style, map.__size, box);
+    return shapeEdges(windowOf(element), shape, args, [
+      right - left,
+      bottom - top,
+    ]).map((value, axis) => value + (axis % 2 ? top : left)) as Edges;
   };
   try {
     const clips = [
@@ -128,9 +125,12 @@ export function clipShape(
     const clip = clips.reduce((a, b) => combineEdges(a, b));
     if (clip.some(isNaN)) return null;
     // Rounding can leave a sliver of a shape that has no area.
-    return clip[2] - clip[0] < 0.01 || clip[3] - clip[1] < 0.01
-      ? [clip[0], clip[1], clip[0], clip[1]]
-      : clip;
+    return clipAt(
+      map,
+      clip[2] - clip[0] < 0.01 || clip[3] - clip[1] < 0.01
+        ? [clip[0], clip[1], clip[0], clip[1]]
+        : clip,
+    );
   } catch {
     // A value that the matrix does not resolve clips nothing.
     return null;

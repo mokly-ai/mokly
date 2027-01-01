@@ -8,63 +8,20 @@ import {
 import type { Box } from "../frame_adapter.js";
 import type { PageDocument, PageElement, PageNode } from "../page_types.js";
 
+import { linearChain, turnedShape } from "./box_maps.js";
+import { combineAreas, tightArea, type Area } from "./clip_areas.js";
 import { clipShape } from "./clip_shapes.js";
 import {
-  contained,
   escapeOf,
   holds,
-  inlineBox,
   inTopLayer,
-  paintContained,
   skipsContent,
   type Escape,
 } from "./containing_blocks.js";
-import { combineEdges, edges, type Edges } from "./edges.js";
-import { boundsOf, boxEdges, boxScale } from "./reference_boxes.js";
-
-export const viewport = (doc: PageDocument): Edges => {
-  const root = doc.scrollingElement;
-  return root
-    ? [0, 0, propertyOf(root, "clientWidth"), propertyOf(root, "clientHeight")]
-    : [0, 0, doc.defaultView!.innerWidth, doc.defaultView!.innerHeight];
-};
-
-/** The visible client area and the factor from scroll pixels to viewport pixels. */
-export function scrollport(
-  doc: PageDocument,
-  element: PageElement,
-  style: CSSStyleDeclaration,
-): { bounds: Edges; scaleX: number; scaleY: number } | undefined {
-  if (element === doc.scrollingElement)
-    return { bounds: viewport(doc), scaleX: 1, scaleY: 1 };
-
-  if (
-    style.display === "contents" ||
-    style.display === "none" ||
-    inlineBox(element, style)
-  )
-    return undefined;
-
-  const rect = boundsOf(element);
-  const clientWidth = propertyOf(element, "clientWidth");
-  const clientHeight = propertyOf(element, "clientHeight");
-  if (!("offsetWidth" in element) && !clientWidth && !clientHeight)
-    return { bounds: edges(rect), scaleX: 1, scaleY: 1 };
-
-  const [scaleX, scaleY] = boxScale(element, rect);
-  const left = rect.left + propertyOf(element, "clientLeft") * scaleX;
-  const top = rect.top + propertyOf(element, "clientTop") * scaleY;
-  return {
-    bounds: [
-      left,
-      top,
-      left + clientWidth * scaleX,
-      top + clientHeight * scaleY,
-    ],
-    scaleX,
-    scaleY,
-  };
-}
+import type { Edges } from "./edges.js";
+import { inside, visible } from "./pieces.js";
+import { rectsOf } from "./reference_boxes.js";
+import { overflowBounds } from "./scrollports.js";
 
 export const boundedPixel = (value: number, minimum = 0): number => {
   if (!(value >= minimum && value <= 1000000)) throw "limit";
@@ -83,65 +40,13 @@ export const boundedBox = (
   height: boundedPixel(height),
 });
 
-/** Whether the viewport takes the overflow of the body, so the body box does not clip. */
-const propagates = (
-  doc: PageDocument,
-  element: PageElement,
-  style: CSSStyleDeclaration,
-): boolean => {
-  if (element !== doc.body) return false;
-  const root = doc.defaultView!.getComputedStyle(doc.documentElement!);
-  return (
-    root.overflowX === "visible" &&
-    root.overflowY === "visible" &&
-    ![root, style].some(contained)
-  );
-};
-
-/** The edges at which an element clips the boxes that it holds. */
-function overflowBounds(
-  doc: PageDocument,
-  element: PageElement,
-  style: CSSStyleDeclaration,
-  bounds: Edges,
-): Edges | null {
-  const paint = paintContained(element, style);
-  const overflow = /(hidden|clip|scroll|auto)/;
-  const clipX = paint || overflow.test(style.overflowX);
-  const clipY = paint || overflow.test(style.overflowY);
-  if ((!clipX && !clipY) || propagates(doc, element, style)) return null;
-  const port = scrollport(doc, element, style);
-  if (!port) return null;
-  let clip = port.bounds;
-  const [, box, , margin = 0] =
-    /^([a-z]+-box)?( ?([\d.]+)px)?$/.exec(style.overflowClipMargin ?? "") ?? [];
-  // A clip margin applies to a box that clips on both axes and cannot scroll.
-  if (
-    (box || Number(margin)) &&
-    clipX &&
-    clipY &&
-    !/(hidden|scroll|auto)/.test(style.overflowX + style.overflowY)
-  )
-    clip = boxEdges(element, style, box ?? "padding-box").map(
-      (edge, axis) =>
-        edge +
-        (axis < 2 ? -margin : +margin) * (axis % 2 ? port.scaleY : port.scaleX),
-    ) as Edges;
-  return [
-    clipX ? clip[0] : bounds[0],
-    clipY ? clip[1] : bounds[1],
-    clipX ? clip[2] : bounds[2],
-    clipY ? clip[3] : bounds[3],
-  ];
-}
-
 type ClipEntry = {
   readonly style: CSSStyleDeclaration;
   /** The clip of the boxes below that escape in each way. */
-  readonly below: Partial<Record<Escape, Edges>>;
-  overflow?: Edges | null;
-  shape?: Edges | null;
-  own?: Edges;
+  readonly below: Partial<Record<Escape, Area>>;
+  overflow?: Area | null;
+  shape?: Area | null;
+  own?: Area;
   opaque?: boolean;
   paints?: boolean;
 };
@@ -150,7 +55,10 @@ type ClipEntry = {
 export function nodeClipper(doc: PageDocument, bounds: Edges) {
   const win = doc.defaultView!;
   const entries = new Map<PageElement, ClipEntry>();
-  const hidden: Edges = [bounds[0], bounds[1], bounds[0], bounds[1]];
+  const all: Area = { __bounds: bounds };
+  const hidden: Area = {
+    __bounds: [bounds[0], bounds[1], bounds[0], bounds[1]],
+  };
   const entryFor = (element: PageElement): ClipEntry => {
     let entry = entries.get(element);
     if (!entry) {
@@ -159,9 +67,10 @@ export function nodeClipper(doc: PageDocument, bounds: Edges) {
     }
     return entry;
   };
+  const linearOf = linearChain((element) => entryFor(element).style);
   const shapeOf = (element: PageElement, entry: ClipEntry) => {
     if (entry.shape === undefined)
-      entry.shape = clipShape(element, entry.style);
+      entry.shape = clipShape(element, entry.style, linearOf);
     return entry.shape;
   };
 
@@ -217,9 +126,9 @@ export function nodeClipper(doc: PageDocument, bounds: Edges) {
     return element === node ? (entry.paints = read()) : read();
   };
 
-  const ancestorClip = (start: PageElement | null, escape: Escape): Edges => {
-    const pending: [Edges[], ClipEntry, Escape][] = [];
-    let clip = bounds;
+  const ancestorClip = (start: PageElement | null, escape: Escape): Area => {
+    const pending: [Area[], ClipEntry, Escape][] = [];
+    let clip = all;
     for (
       let element = start;
       element;
@@ -236,20 +145,17 @@ export function nodeClipper(doc: PageDocument, bounds: Edges) {
       pending.push([clips, entry, escape]);
       if (holds(doc, element, entry.style, escape)) {
         if (entry.overflow === undefined)
-          entry.overflow = overflowBounds(doc, element, entry.style, bounds);
+          entry.overflow = overflowBounds(doc, element, entry.style, linearOf);
         if (entry.overflow) clips.push(entry.overflow);
         escape = escapeOf(entry.style);
       }
       if (inTopLayer(element, entry.style)) break;
     }
     for (const [clips, entry, escape] of pending.reverse())
-      clip = entry.below[escape] = clips.reduce(
-        (a, b) => combineEdges(a, b),
-        clip,
-      );
+      clip = entry.below[escape] = clips.reduce(combineAreas, clip);
     return clip;
   };
-  const clip = (node: PageNode): Edges => {
+  const clipOf = (node: PageNode): Area => {
     const known = entries.get(node as PageElement)?.own;
     if (known) return known;
     if (isText(node))
@@ -258,18 +164,40 @@ export function nodeClipper(doc: PageDocument, bounds: Edges) {
     const entry = entryFor(element);
     if (!paints(element)) return (entry.own = hidden);
     const outer = inTopLayer(element, entry.style)
-      ? bounds
+      ? all
       : ancestorClip(
           propertyOf(element, "parentElement"),
           escapeOf(entry.style),
         );
     const shape = shapeOf(element, entry);
-    return (entry.own = shape ? combineEdges(outer, shape) : outer);
+    return (entry.own = shape ? combineAreas(outer, shape) : outer);
+  };
+  /** The visible part of a rectangle of a node. */
+  const clip = (node: PageNode, rect: Edges): Area => {
+    const area = clipOf(node);
+    const own: Area = { __bounds: rect };
+    const shown = combineAreas(area, own);
+    // Only a cut can leave less of a turned box than its bounds.
+    if (!area.__shape && inside(rect, shown.__bounds)) return shown;
+    const element = isText(node) ? node.parentElement : (node as PageElement);
+    const __shape =
+      element &&
+      visible(shown.__bounds) &&
+      turnedShape(
+        element,
+        entryFor(element).style,
+        linearOf(element),
+        rect,
+        element === node && rectsOf(element).length === 1,
+      );
+    return tightArea(
+      __shape ? combineAreas(area, { __bounds: rect, __shape }) : shown,
+    );
   };
   return { clip, paints };
 }
 
 /** Clip one node in the host page to its supplied bounds and ancestors. */
-export function clipNode(node: Node, bounds: Edges): Edges {
-  return nodeClipper(pageDocument(node.ownerDocument!), bounds).clip(node);
-}
+export const clipNode = (node: Node, bounds: Edges): Edges =>
+  nodeClipper(pageDocument(node.ownerDocument!), bounds).clip(node, bounds)
+    .__bounds;
