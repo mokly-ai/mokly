@@ -54,6 +54,8 @@ const reached = new WeakMap<Target, { edges: number; targets: Target[] }>();
 let edges = 0;
 /** The change time of each repository file, by its real path, when Node first selected it. */
 const loaded = new Map<string, number>();
+/** The change time of each file, by its real path, at its last use. A plugin can remove it then. */
+const lastUsed = new Map<string, number>();
 let running: Request | undefined;
 /** The uses of the one transform whose plugins run without an async context. */
 let shared: Uses | undefined;
@@ -157,6 +159,10 @@ function use(caller: string, target: Target, starting: boolean): void {
     if (!requested.has(target)) edges += 1;
     requested.add(target);
   }
+  if (target.file !== undefined && !installed(target.file)) {
+    const [source] = firstReads(target.file);
+    if (source) lastUsed.set(source.real, changeTime(source.real));
+  }
   const uses = active.getStore() ?? shared;
   if (!uses) return;
   if (target.file !== undefined) keepFirst(target.file);
@@ -244,6 +250,11 @@ export function targetFiles(
 /** The change time of a file when Node first selected it. */
 export function firstChange(file: string): number {
   return loaded.get(file) ?? 0;
+}
+
+/** The change time of a file now, or at its last use when a plugin removed it since then. */
+export function lastChange(file: string): number {
+  return changeTime(file) || (lastUsed.get(file) ?? 0);
 }
 
 /** The change time also covers a file whose modification time a program set. */
