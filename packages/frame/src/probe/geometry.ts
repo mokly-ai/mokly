@@ -128,10 +128,18 @@ const clippedGeometry = (doc: PageDocument) => {
       const box = area.__bounds;
       if (merge && result.slice(0, 64).some((part) => inside(box, part)))
         continue;
-      const near = new Set<number>();
-      span(box, (cell) => cell.forEach((index) => near.add(index)));
+      // The cells of a wide box repeat each rectangle. When they hold more
+      // entries than the page has rectangles, the whole list is shorter.
+      let near: Iterable<number> = occluders.keys();
+      let entries = 0;
+      span(box, (cell) => (entries += cell.length));
+      if (entries <= occluders.length) {
+        const found = new Set<number>();
+        span(box, (cell) => cell.forEach((index) => found.add(index)));
+        near = [...found].sort((a, b) => a - b);
+      }
       let pieces = [box];
-      for (const index of [...near].sort((a, b) => a - b)) {
+      for (const index of near) {
         const [candidate, rect] = occluders[index]!;
         if (!visible(combineEdges(box, rect)) || !outside(candidate)) continue;
         const cover = (shown[index] ??= clip(candidate, rect));

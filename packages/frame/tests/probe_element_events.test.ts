@@ -117,6 +117,41 @@ test("a click names the clicked element by its session id after the page changes
   assert.deepEqual(runtime.__elementBoxModel(id)!.box, buttonBox);
 });
 
+test("a failed measurement still reports the page change of its frame", (t) => {
+  const fixture = elementEvents(t);
+  const { runtime, events, doc, win, button } = fixture;
+  const many = Array.from(
+    { length: 65 },
+    (_, index) => new win.DOMRect(20 + index * 2, 20, 1, 20),
+  );
+  button.getClientRects = () =>
+    Object.assign(many, { item: (index: number) => many[index] ?? null });
+  const limit = { type: "error", code: "limit" };
+  runtime.__subscribe(["hover", "geometry", "layers"]);
+
+  fixture.changed();
+  fixture.point("pointermove", 25, button);
+  fixture.flush();
+  assert.deepEqual(events, [limit, { type: "geometry" }, { type: "layers" }]);
+
+  // The change goes out once, and the kept error comes with each hover.
+  events.length = 0;
+  fixture.point("pointermove", 25, button);
+  fixture.flush();
+  assert.deepEqual(events, [limit]);
+
+  // A highlight measures in a frame without a pointer.
+  const one = new win.DOMRect(10, 20, 40, 20);
+  button.getClientRects = () => Object.assign([one], { item: () => one });
+  runtime.__highlight([inner], "highlight");
+  button.getClientRects = () =>
+    Object.assign(many, { item: (index: number) => many[index] ?? null });
+  events.length = 0;
+  doc.dispatchEvent(new win.Event("scroll"));
+  fixture.flush();
+  assert.deepEqual(events, [limit, { type: "geometry" }]);
+});
+
 /**
  * Hover an element, let a script remove it, and hover the button: a weak
  * reference to the removed element. No layer list runs, as in Browse. The

@@ -131,3 +131,23 @@ test("a child keeps each visible part that the visible part of its parent does n
     { x: 160, y: 70, width: 20, height: 20 },
   ]);
 });
+
+test("a list reads each rectangle once for a box that fills the viewport", (t) => {
+  const add = t.mock.method(Set.prototype, "add");
+  // Each wrapper fills the 1,024 by 768 pixels of the viewport, and a cover
+  // over the right half cuts them all.
+  const nested = Array.from({ length: 20 }).reduce<string>(
+    (content, _, index) => box(`wrapper-${index}`, [0, 0, 1024, 768], content),
+    "",
+  );
+  const { boxes } = listComponent(
+    t,
+    component(nested) + box("cover", [512, 0, 512, 768]),
+  );
+
+  assert.deepEqual(boxes, [{ x: 0, y: 0, width: 512, height: 768 }]);
+  const indices = add.mock.calls.filter(
+    ({ arguments: [value] }) => typeof value === "number",
+  );
+  assert.equal(indices.length, 0);
+});
