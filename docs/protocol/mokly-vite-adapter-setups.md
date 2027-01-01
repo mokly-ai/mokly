@@ -143,6 +143,31 @@ A config, a module that it loads, and a plugin can call `require.resolve` with
 the folder of the caller has the package. Each supported Node release gives the
 same answer. A call without `paths` starts at the folder of the caller.
 
+## Files That A Setup Finds With `require.resolve`
+
+A setup can find a file with `require.resolve` and read it itself. Mokly does not
+see that read. So each repository file that the call finds while the setup loads is
+an input of the setup, and also each name that the call tried before it. An edit of
+the file, or a new file at such a name, loads the setup again.
+
+Before Node 24.15, a setup can also write such a file:
+
+- A file that the setup writes or removes while it loads is no input.
+- A later write of the file fails no request. In Serve it is a change like [each
+  other write of the setup](./mokly-vite-adapter-inputs.md). In `build` it changes
+  nothing.
+
+From Node 24.15 on, each of these files must keep its state after the call finds
+it. Otherwise, the setup fails as changed during the compile.
+
+A package that only a package root has is found too, such as a PostCSS plugin that
+a config names as text. Before Node 24.15, a resolver that the project installs
+after the start of the setup gets the error of Node first.
+
+Decision: the found file is an input, because a setup normally reads it. Rejected:
+only the files that the setup loads as modules, because Serve and Changes then miss
+an edit of a data file.
+
 ## File URLs
 
 Vite gives some imports the development URL of a file. Examples are

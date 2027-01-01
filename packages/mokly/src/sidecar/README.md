@@ -1199,7 +1199,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-setup-load.ts`](./vite-setup-load.ts) gives the imports of the config
   a record of their own. Then it joins that record to the record of the setup,
   without the files that changed during the load. The files that `tsx` loads for a
-  setup outside that load get such a record too, until the end of the setup.
+  setup outside that load get such a record too, until the end of the setup. So do
+  the files that the hooks record for a `require.resolve` before Node 24.15. They
+  join [`ResolvedFiles`](./vite-resolved-files.ts), which holds them apart from the
+  stamp of the setup, because the setup can write them. A change of such a file
+  loads the setup again and fails no request.
   [`vite-working-env.ts`](./vite-working-env.ts) serves one dotenv byte snapshot
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
@@ -1362,13 +1366,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   too, because a page shares the packages that the setup loaded. `linkedFile`
   tells whether the working tree has a mapped file below `node_modules`, so that
   the file gets the selected React as it does there.
-  Both hooks register through `registerBaseHooks` of
+  Both hooks register through `registerSideHooks` of
   [`base-resolve-hooks.ts`](./base-resolve-hooks.ts). Node before 24.15 runs no
-  hook for `require.resolve`. When a base starts there, `answerResolve`
-  replaces the internal `Module._resolveFilename`. A probe finds such a release.
-  Node still answers first, and an answer inside the base stays. The resolve hooks
-  map a repository file that the base has, and they find a package of the
-  installation for an importer in the base sources. Another caller of
+  hook for `require.resolve`. There, `answerResolve` replaces the internal
+  `Module._resolveFilename` on both sides. A probe finds such a release.
+  Node still answers first. In the working tree its answer stays, and `recordFile`
+  of [`hook-requests.ts`](./hook-requests.ts) runs the hooks only to record the
+  file. Without an answer, the hooks look for the package in the package roots.
+  When they also find none, or when the project replaced the function later, the
+  caller gets the error of Node. On a base, an answer inside the base stays. The
+  resolve hooks map a repository file that the base has, and they find a package of
+  the installation for an importer in the base sources. Another caller of
   `_resolveFilename`, such as an instrumentation of `require`, gets the answer of
   Node.
   A later release runs the hooks for `require.resolve`, and it does not tell them

@@ -4,15 +4,17 @@ import nodeModule, {
   isBuiltin,
   registerHooks,
 } from "node:module";
-import type {
-  LoadHookSync,
-  ResolveFnOutput,
-  ResolveHookContext,
-  ResolveHookSync,
-} from "node:module";
+import type { LoadHookSync } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import {
+  recordFile,
+  requestContext,
+  runHooks,
+  searched,
+} from "./hook-requests.js";
+import type { ActiveHook, Request, ResolveHook } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import {
@@ -25,16 +27,15 @@ import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 import { nodeFile } from "./vite-node-files.js";
 
-/** The paths of the base that a hook serves now, or nothing on another side. */
-type BasePaths = () => ModulePaths | undefined;
+/** The side that a hook serves now, with the paths of a base, or nothing outside its work. */
+type HookSide = () => { base?: ModulePaths | undefined } | undefined;
 
-interface BaseHook {
-  resolve: ResolveHookSync;
-  basePaths: BasePaths;
+interface SideHook {
+  resolve: ResolveHook;
+  side: HookSide;
 }
 
-interface ActiveHook {
-  resolve: ResolveHookSync;
+interface ActiveBase extends ActiveHook {
   paths: ModulePaths;
 }
 
@@ -46,57 +47,47 @@ type FilenameArguments = [
   options?: ResolveOptions,
 ];
 
-interface Request {
-  request: string;
-  importer: string;
-  parent: Parent;
-  options: ResolveOptions | undefined;
-  /** The answer of Node alone. */
-  find: (request: string, options?: ResolveOptions, from?: Parent) => string;
-}
-
 /** The registered hooks, with the newest one first, as Node runs them. */
-const hooks: BaseHook[] = [];
+const hooks: SideHook[] = [];
 let answered = false;
-/** What `resolveConditions` found in this release. */
-let release: { conditions: string[] | undefined } | undefined;
+/** Whether the hooks run now for a call of the working tree. Their own calls get Node. */
+let running = false;
 
-/** Register module hooks, which `answerResolve` also uses on a base. */
-export function registerBaseHooks(
-  basePaths: BasePaths,
-  { resolve, load }: { resolve: ResolveHookSync; load: LoadHookSync },
+/** Register module hooks, which `answerResolve` also uses. */
+export function registerSideHooks(
+  side: HookSide,
+  { resolve, load }: { resolve: ResolveHook; load: LoadHookSync },
 ): void {
   registerHooks({ resolve: chainedHook(resolve), load });
-  hooks.unshift({ resolve, basePaths });
+  hooks.unshift({ resolve, side });
 }
 
 /**
  * Let Mokly answer `require.resolve`. Where that call runs no module hook, Node alone
- * finds no package on a base, because the base sources hold no installation, and the
- * working tree needs nothing. Where it runs the hooks, they do not know its `paths`.
+ * finds no package of the installation on a base and none of the package roots, and Mokly
+ * does not see the file that it finds. Where it runs the hooks, they do not know its `paths`.
  */
-export function answerResolve(base: boolean): void {
+export function answerResolve(): void {
   if (answered) return;
-  release ??= { conditions: resolveConditions() };
-  const { conditions } = release;
-  if (conditions && !base) return;
   answered = true;
   const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
   if (typeof native !== "function") return;
+  const conditions = resolveConditions();
   if (!conditions)
-    return answerPaths(native, () => activeHooks().map(({ paths }) => paths));
-  Reflect.set(nodeModule, "_resolveFilename", (...args: FilenameArguments) => {
-    const active = activeHooks();
+    return answerPaths(native, () => activeBases().map(({ paths }) => paths));
+  const answer = (...args: FilenameArguments) => {
+    const active = hooks.filter(({ side }) => side());
     const [request, parent, isMain, options] = args;
     const importer = parent?.filename;
     if (
+      running ||
       !active.length ||
       !importer ||
       isBuiltin(request) ||
       !publicResolve(args)
     )
       return Reflect.apply(native, nodeModule, args);
-    return baseFile(active, conditions, {
+    const call: Request = {
       request,
       importer,
       parent,
@@ -105,8 +96,16 @@ export function answerResolve(base: boolean): void {
         String(
           Reflect.apply(native, nodeModule, [request, from, isMain, options]),
         ),
-    });
-  });
+    };
+    const bases = activeBases();
+    if (bases.length) return baseFile(bases, conditions, call);
+    // A resolver that the project installed later gets each error of Node first.
+    const last = Reflect.get(nodeModule, "_resolveFilename") === answer;
+    return workingFile(active, conditions, call, last, () =>
+      Reflect.apply(native, nodeModule, args),
+    );
+  };
+  Reflect.set(nodeModule, "_resolveFilename", answer);
 }
 
 /**
@@ -147,11 +146,40 @@ function resolveConditions(): string[] | undefined {
   }
 }
 
-function activeHooks(): ActiveHook[] {
-  return hooks.flatMap(({ resolve, basePaths }) => {
-    const paths = basePaths();
+function activeBases(): ActiveBase[] {
+  return hooks.flatMap(({ resolve, side }) => {
+    const paths = side()?.base;
     return paths ? [{ resolve, paths }] : [];
   });
+}
+
+/**
+ * The file that an importer gets in the working tree. Node answers each call that it can
+ * answer, and `native` gives its exact answer. `fallback` tells whether the hooks can look for
+ * a package that Node does not find.
+ */
+function workingFile(
+  active: readonly ActiveHook[],
+  conditions: string[],
+  call: Request,
+  fallback: boolean,
+  native: () => unknown,
+): unknown {
+  running = true;
+  try {
+    const found = native();
+    if (typeof found === "string") recordFile(active, conditions, call, found);
+    return found;
+  } catch (error) {
+    if (!fallback || searched(call) || !viteMissingImport(error)) throw error;
+    try {
+      return runHooks(active, conditions, call);
+    } catch {
+      throw error;
+    }
+  } finally {
+    running = false;
+  }
 }
 
 /**
@@ -161,16 +189,12 @@ function activeHooks(): ActiveHook[] {
  * base can also have that package, so another answer of Node does not count.
  */
 function baseFile(
-  active: readonly ActiveHook[],
+  active: readonly ActiveBase[],
   conditions: string[],
   call: Request,
 ): string {
   const { request, importer, options, find } = call;
-  // With an option, the caller tells where to search, and the hooks do not know it.
-  // Node looks up a `#` name without `paths`.
-  const chosen =
-    !request.startsWith("#") &&
-    Object.values(options ?? {}).some((value) => value != null);
+  const chosen = searched(call);
   const hooked =
     !chosen && active.some(({ paths }) => baseSource(paths, importer));
   let found: string | undefined;
@@ -194,7 +218,10 @@ function baseFile(
   }
   if (isBuiltin(found)) return found;
   const real = realFile(found);
-  if (active.some(({ paths }) => inside(paths.sourceRoot, real))) return found;
+  if (active.some(({ paths }) => inside(paths.sourceRoot, real))) {
+    recordFile(active, conditions, call, found);
+    return found;
+  }
   const mapped = active.some(({ paths }) => hasBaseFile(paths, real));
   if (!mapped && !hooked) return found;
   try {
@@ -209,7 +236,7 @@ function baseFile(
 
 /** The base file for a file that Node found. The hooks only record it. */
 function mapFile(
-  active: readonly ActiveHook[],
+  active: readonly ActiveBase[],
   conditions: string[],
   call: Request,
   found: string,
@@ -222,38 +249,6 @@ function mapFile(
     request: file,
     find: () => file,
   });
-}
-
-function requestContext(
-  conditions: string[],
-  { importer }: Request,
-): ResolveHookContext {
-  const parentURL = pathToFileURL(importer).href;
-  return { conditions, importAttributes: {}, parentURL };
-}
-
-function runHooks(
-  active: readonly ActiveHook[],
-  conditions: string[],
-  call: Request,
-): string {
-  const { request, options, find } = call;
-  let [name, foundUrl] = ["", ""];
-  const next = (
-    [hook, ...rest]: readonly ActiveHook[],
-    specifier: string,
-    context: ResolveHookContext,
-  ): ResolveFnOutput => {
-    if (hook)
-      return hook.resolve(specifier, context, (specifier, changed) =>
-        next(rest, specifier, { ...context, ...changed }),
-      );
-    name = find(specifier, options);
-    foundUrl = isBuiltin(name) ? `node:${name}` : pathToFileURL(name).href;
-    return { url: foundUrl };
-  };
-  const { url } = next(active, request, requestContext(conditions, call));
-  return url === foundUrl ? name : fileURLToPath(url);
 }
 
 /** The real path of a file without the query of `tsx`, or the name itself without a file. */

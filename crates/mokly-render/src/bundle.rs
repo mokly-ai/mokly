@@ -28,6 +28,7 @@ use crate::render_environment::RenderEnvironment;
 use crate::renderer_copies::RendererRoots;
 use crate::runtime::Runtime;
 use crate::stylesheet_compiler::StylesheetPreparation;
+use crate::stylesheets::StylesheetAttempt;
 use crate::{
     bundle_attempt, bundle_finish, bundle_inputs, bundle_styles, persistent_identity,
     render_environment, repository_loads,
@@ -102,9 +103,7 @@ pub(crate) fn describe(
         })
         .collect();
     candidates.sort_by_key(|state| !state.reuse_evidence.captured());
-    let attempt = stylesheets::attempt(runtime, config, &side);
-    let compiler = attempt.compiler;
-    let context = attempt.context;
+    let StylesheetAttempt { compiler, context } = stylesheets::attempt(runtime, config, &side);
     let story_folders = config.storybook_folders(files);
     let prepare_styles = |params: &Bundle, modules, values, names: GraphNames<'_>| {
         bundle_styles::prepare(
@@ -243,7 +242,8 @@ pub(crate) fn describe(
     };
     let mut values = bundle_attempt::value_imports(&result.modules);
     if let Some(loads) = &definitions.repository_loads {
-        repository_loads::include(loads, &mut values, &mut module_digests, &mut folder_graphs);
+        let loads = repository_loads::authored(loads, tree.as_ref(), &config.repo_root)?;
+        repository_loads::include(&loads, &mut values, &mut module_digests, &mut folder_graphs);
     }
     let state = Arc::new(BundleState {
         persistence_identity: persistent_identity::compilation(&result.compiled),

@@ -40,15 +40,15 @@ text, which Vite looks up with `require.resolve`.
 
 ## Key Inputs
 
-The bytes of the repository files that Node selects during evaluation are inputs
-of the base [document keys](./mokly-shell-delivery.md#document-keys) that hold
+The bytes of the repository files that Node selects during evaluation, for a load
+or for a `require.resolve`, are inputs of the base [document keys](./mokly-shell-delivery.md#document-keys) that hold
 their installed module. The files are no imports of the module graph, so a
 stylesheet among them links to no document. The head keys do not hold them, and
 the comparison renders both sides of such a document.
 
-Before Node 24.15, a base file that `require.resolve` finds for another base file
-is an input only when Node also loads it. A module can create and remove such a
-file while it runs.
+Only a file that the base commit has is such an input. A module can write a file
+while it runs, and find it with `require.resolve`. That file is an output, and its
+bytes can differ in each run.
 
 ## Loads During A Render
 

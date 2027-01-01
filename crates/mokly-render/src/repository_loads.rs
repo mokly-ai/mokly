@@ -2,17 +2,42 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
+use std::path::Path;
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use mokly_source_interface::tree::{FileKind, SourceTree};
 
+use crate::error::{InternalError, Result};
+
+/// The digest of each repository file that Node found behind each installed module.
+type Loads = BTreeMap<String, BTreeMap<String, String>>;
 type Values = BTreeMap<String, BTreeSet<String>>;
 type Digests = BTreeMap<String, Option<String>>;
+
+/// Keep the files that the source tree of a side has. A module can write a file and then find it
+/// with `require.resolve`. Such a file is an output, and its bytes can differ in each run.
+pub(crate) fn authored(loads: &Loads, tree: &dyn SourceTree, root: &Path) -> Result<Loads> {
+    let mut authored = Loads::new();
+    for (installed, files) in loads {
+        for (file, digest) in files {
+            let node = match tree.project(&root.join(file)) {
+                Ok(node) => node,
+                Err(source) => return Err(InternalError::Source { source }.into()),
+            };
+            if node.is_some_and(|node| node.kind == FileKind::File) {
+                let files = authored.entry(installed.clone()).or_default();
+                files.insert(file.clone(), digest.clone());
+            }
+        }
+    }
+    Ok(authored)
+}
 
 /// Add the files of each installed module to the values that it imports, in the whole graph
 /// and in each folder graph that holds the module. A value is a key input and no graph edge,
 /// so a stylesheet that Node reads or only resolves links to no document.
 pub(crate) fn include(
-    loads: &BTreeMap<String, BTreeMap<String, String>>,
+    loads: &Loads,
     values: &mut Values,
     digests: &mut Digests,
     folder_graphs: &mut [JavaScriptFolderGraph],

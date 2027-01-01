@@ -41,6 +41,8 @@ export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 /** Keep server lifetimes and watched events together for one side. */
 export class ViteContexts {
   private readonly contexts = new Map<string, ViteContext>();
+  /** Whether a rebuild can follow the request that runs now. */
+  private rebuilds = false;
 
   constructor(private readonly diagnostic: (line: string) => void) {}
 
@@ -105,6 +107,7 @@ export class ViteContexts {
           install,
         },
       );
+      graph.setup.state.resolved.watched = this.rebuilds;
       const { lookup } = graph.input;
       const root = lookup.paths.sourceRoot;
       if (setup.storybook === undefined)
@@ -157,6 +160,7 @@ export class ViteContexts {
     paths: ModulePaths,
     expected: ExpectedWrites | undefined,
   ): Promise<RequestWrites | undefined> {
+    this.rebuilds = expected !== undefined;
     if (!expected) return undefined;
     const writes = new RequestWrites(paths, expected);
     await writes.start(this.contexts.values());

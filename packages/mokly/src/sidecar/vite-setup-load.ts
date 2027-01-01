@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { missingFile } from "./file-digests.js";
+import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import { loaderImport, nodeFile } from "./vite-node-files.js";
 import { reached, sameProbe, SetupRecord } from "./vite-setup-record.js";
@@ -18,7 +21,7 @@ export class SetupLoad {
 
   /** Without `configs`, the load holds each file that `tsx` loads. */
   constructor(
-    paths: ModulePaths,
+    private readonly paths: ModulePaths,
     private readonly configs?: ReadonlySet<string>,
   ) {
     this.record = new SetupRecord(paths);
@@ -72,6 +75,25 @@ export class SetupLoad {
         setup.links.set(file, target);
   }
 
+  /**
+   * Add what `require.resolve` found to `setup`, apart from the files that changed or went
+   * during the load.
+   */
+  joinResolved({ resolved }: SetupRecord): void {
+    const { files, settings, probes } = this.record;
+    const found = new Map<string, boolean>();
+    for (const [file, digest] of [...settings, ...files])
+      found.set(file, digest !== null);
+    for (const [file, probe] of probes)
+      if (!probe || this.paths.repositoryOwned(probe.real))
+        found.set(file, probe?.kind === "file");
+    for (const [file, present] of found) {
+      const digest = layoutDigest(file);
+      if (digest !== undefined && present === (digest !== null))
+        if (!this.wrote(file, digest)) resolved.add(file, digest);
+    }
+  }
+
   /** A lookup also tries names below a file, such as its `index.js`. They change with the file. */
   private wrote(file: string, digest: string | null = null): boolean {
     const parent = path.dirname(file);
@@ -91,4 +113,34 @@ export class SetupLoad {
       return digest !== null;
     }
   }
+}
+
+/** Record a repository file that Node selected, and for Storybook also an installed one. */
+export function recordLocalModule(
+  record: SetupRecord,
+  paths: ModulePaths,
+  url: string,
+  storybook = false,
+): void {
+  const file = nodeFile(url);
+  if (file === undefined) return;
+  if (
+    !paths.repositoryOwned(file) &&
+    !(storybook && paths.dependencyDirectory(file))
+  )
+    return;
+
+  if (paths.repositoryOwned(file)) record.moduleScope(file);
+  let digest: string | undefined;
+  try {
+    if (fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      const bytes = fs.readFileSync(file, {
+        flag: fs.constants.O_RDONLY | fs.constants.O_NONBLOCK,
+      });
+      digest = createHash("sha256").update(bytes).digest("hex");
+    }
+  } catch (error) {
+    if (!missingFile(error)) throw error;
+  }
+  record.read(file, digest);
 }

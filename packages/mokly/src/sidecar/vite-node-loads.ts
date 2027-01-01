@@ -206,7 +206,13 @@ export function repositoryLoads(
   ]);
   for (const [name, entry] of entries) {
     const files = [...reached([entry])]
-      .filter((file) => paths.repositoryOwned(file) && !fileless.has(file))
+      .filter(
+        (file) =>
+          paths.repositoryOwned(file) &&
+          !fileless.has(file) &&
+          // A module can remove a file that it only resolved.
+          fs.existsSync(file),
+      )
       .sort();
     if (files.length)
       loads[name] = Object.fromEntries(
