@@ -1,4 +1,3 @@
-import type { SentMessage } from "./message-context";
 import { noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 
@@ -10,8 +9,6 @@ export interface BranchTab {
   /** Whether the reader chose a tab, and not the answer to a start. */
   chosen: boolean;
   texts: Readonly<Record<string, string>>;
-  /** The unsent rest of the last retry of each session, by the session's ID. */
-  rests: Readonly<Record<string, readonly SentMessage[] | undefined>>;
 }
 
 export function cleanTab(scope: string): BranchTab {
@@ -20,6 +17,5 @@ export function cleanTab(scope: string): BranchTab {
     choice: noChoice,
     chosen: false,
     texts: {},
-    rests: {},
   };
 }

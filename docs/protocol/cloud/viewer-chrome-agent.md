@@ -199,10 +199,21 @@ Agent tab of the viewer's right panel, and the live stage.
   no text, no file and no refusal. The answer to a message that the reader sent
   before the change can come after the return. The tab then selects the session
   that the message started only while the reader has chosen no tab since the
-  return, and the texts and the files of the return stay. When that answer
-  leaves messages of a failed turn over, the composer keeps them for Try again
-  until the next branch change. Reason: a late answer never moves the reader
-  away from their newer choice, and hides no message that did not go.
+  return, and the texts and the files of the return stay. Reason: a late answer
+  never moves the reader away from their newer choice.
+- [Try again](./agent-sessions-turns.md#ends-of-a-turn) of a failed turn goes on
+  after the reader left for another thread, branch or project. When the reader
+  comes back, the composer of that session offers Try again for the messages
+  that did not go, until they went or met a refusal that the same message meets
+  again. Reason: nothing else then says that a message did not go.
+- While such a Try again still runs for a viewer that the reader left, a press
+  on Try again in the log of its session sends nothing, and the composer sends
+  the reader's own text.
+- The composer offers no message that the log shows as sent after the Try again
+  began, such as from another window. It offers none until the whole log is read.
+- The messages that did not go stay in the page's memory only. They are gone
+  after a reload, after a sign-out and for another reader. The log keeps its
+  Try again.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
   changes the screens. It takes its expanded height only while a notice or a

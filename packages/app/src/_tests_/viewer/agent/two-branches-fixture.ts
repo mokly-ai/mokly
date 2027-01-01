@@ -16,6 +16,8 @@ import type {
   AgentSessionEvent,
 } from "../../../data/agent-sessions";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
+import type { SessionState } from "../../../session/context";
+import { KeptRetriesScope } from "../../../viewer/agent/kept-retries";
 import { agentTabId } from "../../../viewer/agent/tab-id";
 import {
   agentBranch,
@@ -29,10 +31,11 @@ import { building, owner } from "../stage-view-fixtures";
 import { fieldText, reduceMotion, refused } from "./own-session";
 
 /*
- * The Agent tab of one viewer whose reader moves between branches, over an
- * API that keeps the sessions of each branch and holds each message and each
- * start until the test answers it. A test file calls `registerViewerModules`
- * before it draws the tab.
+ * The Agent tab of a reader who moves between branches, in one viewer or from
+ * thread to thread, where each thread has a viewer of its own, over an API that
+ * keeps the sessions of each branch and holds each message and each start until
+ * the test answers it. A test file calls `registerViewerModules` before it draws
+ * the tab.
  */
 
 /** A session that the API holds, with its log. */
@@ -79,6 +82,7 @@ export async function branchesTab(
     answer: (response: Response) => void;
   }[] = [];
   const sent: string[] = [];
+  let [logFails, mounts] = [false, 0];
   const write = (text: string, does: () => unknown) => {
     sent.push(text);
     return new Promise<Response>((answer) =>
@@ -108,6 +112,7 @@ export async function branchesTab(
         case "GET /agent-branches/{branchId}":
           return Response.json(made(name));
         case "GET /agent-sessions/{sessionId}/events": {
+          if (logFails) return refused("unavailable");
           const after = Number(params.query?.["after"] ?? 0);
           return page(
             (one?.events ?? []).filter(({ sequence }) => sequence > after),
@@ -172,32 +177,61 @@ export async function branchesTab(
     openSettings: nothing,
   };
   let move: (branch: string) => void = nothing;
-  function Viewer() {
-    const [branch, setBranch] = useState(Object.keys(branches)[0]!);
+  function Viewer({ first }: { first: string }) {
+    const [branch, setBranch] = useState(first);
     move = setBranch;
     return useViewerAgent({ ...fixed, branch }).hostTab?.content;
+  }
+  let press: (branch: string) => void = nothing;
+  let setSession: (session: SessionState) => void = nothing;
+  /** The app's frame, which stays while a thread replaces the viewer. */
+  function Frame() {
+    const [thread, setThread] = useState({
+      first: Object.keys(branches)[0]!,
+      key: 0,
+    });
+    const [session, set] = useState<SessionState>({ status: "loading" });
+    press = (first) => setThread(({ key }) => ({ first, key: key + 1 }));
+    setSession = set;
+    return createElement(KeptRetriesScope, {
+      session,
+      children: createElement(Viewer, thread),
+    });
   }
   const settle = (work: () => unknown) =>
     act(async () => {
       await work();
       for (let turn = 0; turn < 4; turn += 1) await setImmediate();
     });
-  render(
+  const app = (key: number) =>
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(ConfigurationProvider, {
-        children: createElement(Viewer),
+        children: createElement(Frame, { key }),
       }),
-    }),
-  );
-  await settle(nothing);
+    });
+  const { rerender } = render(app(0));
+  const signIn = (id: string | undefined) =>
+    settle(() =>
+      setSession(
+        id === undefined
+          ? { status: "signed-out" }
+          : {
+              status: "signed-in",
+              session: { ...signedIn, user: { ...signedIn.user, id } },
+            },
+      ),
+    );
+  // A sign-out forgets what an earlier test of the file kept.
+  await signIn(undefined);
+  await signIn(signedIn.user.id);
   const row = () =>
     screen
       .queryAllByRole("listitem")
       .map((item) => item.querySelector("button"))
       .filter((button) => button !== null);
   const field = () => screen.queryByRole("textbox", { name: "Message Claude" });
-  const press = (button: Element | null | undefined) =>
+  const click = (button: Element | null | undefined) =>
     settle(() => button && fireEvent.click(button));
   return {
     sent,
@@ -206,20 +240,33 @@ export async function branchesTab(
     go: async (...names: string[]) => {
       for (const name of names) await settle(() => move(name));
     },
+    /** The reader opens the threads of these branches, one after the other. */
+    openThreads: async (...names: string[]) => {
+      for (const name of names) await settle(() => press(name));
+    },
+    /** These readers sign in, one after the other, or nobody does. */
+    signIn: async (...readers: (string | undefined)[]) => {
+      for (const reader of readers) await signIn(reader);
+    },
+    /** The browser's Back mounts the app again, which reads its session. */
+    goBack: async () => {
+      await settle(() => rerender(app((mounts += 1))));
+      await signIn(signedIn.user.id);
+    },
     choose: (title: string) =>
-      press(row().find(({ textContent }) => textContent === title)),
+      click(row().find(({ textContent }) => textContent === title)),
     openDraft: () =>
-      press(screen.queryByRole("button", { name: "New session" })),
+      click(screen.queryByRole("button", { name: "New session" })),
     /** Press Try again under the failed turn of the log. */
     retryTurn: () =>
-      press(screen.queryAllByRole("button", { name: "Try again" })[0]),
+      click(screen.queryAllByRole("button", { name: "Try again" })[0]),
     /** Write a message in the field, unless a send holds it. */
     async write(value: string) {
       const target = field();
       if (target instanceof HTMLTextAreaElement && !target.readOnly)
         await settle(() => fireEvent.change(target, { target: { value } }));
     },
-    send: () => press(screen.queryByTestId("agent-send")),
+    send: () => click(screen.queryByTestId("agent-send")),
     /** Mokly does the oldest write that waits, and its answer waits on. */
     does() {
       const [write] = waiting;
@@ -232,6 +279,10 @@ export async function branchesTab(
       }),
     refuse: (reason: ApiReason) =>
       settle(() => waiting.shift()?.answer(refused(reason))),
+    /** Mokly refuses each read of a log from now on, or answers it again. */
+    failLog: (fails: boolean) => {
+      logFails = fails;
+    },
     /** Another start of the reader, which the next read finds. */
     add,
     /** The tab reads the branch again. */
