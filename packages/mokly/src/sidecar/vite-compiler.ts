@@ -160,15 +160,13 @@ export class ViteCompiler {
           probes,
           links,
         );
-        const mains = [...main].map(([file, read]) => [
-          path.dirname(file),
-          read,
-        ]);
         importLinks.push(
           ...storybookFileLinks(
             paths,
             compiled.storybookPreviews,
-            Object.fromEntries(mains),
+            Object.fromEntries(
+              [...main].map(([file, read]) => [path.dirname(file), read]),
+            ),
             storybookFolders(params),
           ),
         );
