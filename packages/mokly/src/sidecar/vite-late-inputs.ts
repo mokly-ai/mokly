@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { createRequire } from "node:module";
 
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -12,7 +11,7 @@ import {
   targetFiles,
 } from "./vite-late-loads.js";
 import type { Digest, Uses } from "./vite-late-loads.js";
-import { firstReads } from "./vite-node-loads.js";
+import { firstReads, sharedModule } from "./vite-node-loads.js";
 import type { RequestWrites } from "./vite-request-writes.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -37,7 +36,6 @@ interface SideRequest {
   stale: Set<string>;
 }
 
-const modules = createRequire(import.meta.url);
 /** The state of each late file that is an input. Node keeps the module for the process. */
 const kept = new Map<string, Digest>();
 /** The files that changed in a transform of this request before the transform used them. */
@@ -112,11 +110,11 @@ function keepUses(
 
 /**
  * Whether the next import of a module with a new query loads the bytes of that time. They are an
- * input of the module already. Node shares a CommonJS or JSON module between all queries.
+ * input of the module already.
  */
 function loadsAgain(file: string): boolean {
   return (
-    !modules.cache[file] && firstReads(file)[0]?.digest === layoutDigest(file)
+    !sharedModule(file) && firstReads(file)[0]?.digest === layoutDigest(file)
   );
 }
 

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import type { ResolveHookContext } from "node:module";
 import path from "node:path";
+import { types } from "node:util";
 
 import type { Definitions } from "../generated/sidecar/Definitions.js";
 import type { ViteModuleFetch } from "../generated/sidecar/ViteModuleFetch.js";
@@ -23,6 +25,7 @@ const fileless = new Set<string>();
  * that selects it, or nothing for a file of an installed package.
  */
 const sources = new Map<string, { real: string; digest: string }[]>();
+const modules = createRequire(import.meta.url);
 /** When the process read the first bytes of each file in `sources`. */
 const readTimes = new Map<string, number>();
 /** The addresses whose bytes Node loaded. A lookup alone gives a file without a load. */
@@ -79,12 +82,13 @@ export function recordNodeImport(
 /**
  * Keep the bytes that Node loads now, because the file can differ from its first lookup. Node
  * can ask for a module again: it loads a module again after a failure, and not after a success.
+ * A new query of a CommonJS or JSON module gives the values of the first load.
  * When the bytes differ then, no digest tells which of them a render used.
  */
 export function recordNodeLoad(url: string): void {
   const file = nodeFile(url);
   const known = file === undefined ? undefined : sources.get(file);
-  if (file === undefined || !known) return;
+  if (file === undefined || !known || sharedModule(file)) return;
   sources.delete(file);
   recordSource(file);
   const now = sources.get(file)!;
@@ -96,6 +100,12 @@ export function recordNodeLoad(url: string): void {
     );
   if (!equal) changes += 1;
   loaded.add(url);
+}
+
+/** Whether Node holds a module that all queries of the file share, as no ES module is. */
+export function sharedModule(file: string): boolean {
+  const module = modules.cache[file];
+  return !!module?.loaded && !types.isModuleNamespaceObject(module.exports);
 }
 
 /** Whether a path leads through the packages of an installation. */

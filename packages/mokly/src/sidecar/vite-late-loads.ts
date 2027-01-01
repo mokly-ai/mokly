@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import type { ResolveHookContext } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -162,9 +163,17 @@ function use(caller: string, target: Target, starting: boolean): void {
   uses.set(target, Date.now());
 }
 
-/** Whether an import names the place of its file, and no package. */
-function placedImport(specifier: string): boolean {
-  return pathImport(specifier) || specifier.startsWith("file:");
+/** The path that a request without a file names. Nothing for a package and for a bad address. */
+function requestedPath({ specifier, context }: Lookup): string | undefined {
+  const named = pathImport(specifier);
+  if (required(context.conditions)) return named ? specifier : undefined;
+  if (!named && !specifier.startsWith("file:")) return;
+  try {
+    const file = fileURLToPath(new URL(specifier, context.parentURL));
+    return named && !path.isAbsolute(specifier) ? specifier : file;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Run a hook of a module, and add the targets that its plugins use. */
@@ -181,7 +190,7 @@ export function reachedTargets(target: Target): readonly Target[] {
     for (const next of (file && imports.get(file)) || []) all.add(next);
   const targets = [...all].filter(({ file, failed }) =>
     file === undefined
-      ? failed.some(({ specifier }) => placedImport(specifier))
+      ? failed.some((lookup) => requestedPath(lookup) !== undefined)
       : firstReads(file).length > 0,
   );
   reached.set(target, { edges, targets });
@@ -221,15 +230,12 @@ export function targetFiles(
       }));
   }
   const record = new SetupRecord(paths);
-  for (const { specifier, context } of failed)
-    if (placedImport(specifier))
-      probeNodeImport(
-        record,
-        paths,
-        specifier,
-        context.parentURL,
-        new Set(context.conditions),
-      );
+  for (const lookup of failed) {
+    const requested = requestedPath(lookup);
+    const { parentURL, conditions } = lookup.context;
+    if (requested !== undefined)
+      probeNodeImport(record, paths, requested, parentURL, new Set(conditions));
+  }
   return [...record.probes].flatMap(([file, probe]) =>
     probe ? [] : [{ file, digest: null, read: Date.now() }],
   );

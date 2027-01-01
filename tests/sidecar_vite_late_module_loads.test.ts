@@ -77,20 +77,24 @@ test("a late require of a module plugin that finds no file makes its candidates 
   await shutdown();
 });
 
-test("a late import of a file address that finds no file makes the file an absent input", async (context) => {
-  const { bundle, shutdown } = await lateModules(context, {
-    "vite.config.mjs": config(
-      transform(
-        '(await import(new URL("./tools/none.mjs", import.meta.url).href).catch(() => ({ color: "navy" }))).color',
+for (const [name, file, input] of [
+  ["a file address", "tools/none.mjs", "tools/none.mjs"],
+  ["an address with a query", "tools/none.mjs?t=1", "tools/none.mjs"],
+  ["an address that names no path", "tools%2Fnone.mjs", undefined],
+] as const)
+  test(`a plugin can handle a late import of ${name} that finds no file`, async (context) => {
+    const { bundle, render, shutdown } = await lateModules(context, {
+      "vite.config.mjs": config(
+        transform(
+          `(await import(new URL("./${file}", import.meta.url).href).catch(() => ({ color: "navy" }))).color`,
+        ),
       ),
-    ),
+    });
+    const built = await bundle();
+    assert.match((await render(built)).html!, /navy/u);
+    if (input) assert.equal(built.compiled.metadataInputs[input], null);
+    await shutdown();
   });
-  assert.equal(
-    (await bundle()).compiled.metadataInputs["tools/none.mjs"],
-    null,
-  );
-  await shutdown();
-});
 
 test("a file whose address a module plugin only resolves is no input", async (context) => {
   const { bundle, shutdown } = await lateModules(context, {
@@ -209,6 +213,21 @@ const selfImport = (query: string) => ({
   }`),
   [entry]: reviewPage("loaded", 'import { loaded } from "./part.mjs";'),
   [part]: source("navy"),
+});
+
+test("a new query of a late CommonJS file keeps the state that Node shares", async (context) => {
+  const { bundle, digest, shutdown } = await lateModules(context, {
+    "vite.config.mjs": config(
+      transform(
+        `(load("./${made}"), write('exports.color = "maroon";'), (await import(new URL("./${made}?t=1", import.meta.url).href)).default.color)`,
+      ),
+    ),
+    [made]: 'exports.color = "navy";',
+  });
+  const first = await digest(made);
+  const { metadataInputs } = (await bundle()).compiled;
+  assert.equal(metadataInputs[made], first);
+  await shutdown();
 });
 
 test("a module that its plugin imports with a new query needs no fresh worker", async (context) => {
