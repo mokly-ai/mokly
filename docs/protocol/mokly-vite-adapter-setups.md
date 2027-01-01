@@ -135,14 +135,6 @@ setup, because an edit would then load the setup again for every stylesheet.
 Rejected: a protected source like a file that a plugin reports, because a document
 can then no longer link to a file that only a plugin loads.
 
-## Folders That A Setup Searches
-
-A config, a module that it loads, and a plugin can call `require.resolve` with
-`paths`. The call then gives the answer of Node for these folders, as in
-`vite build`. So a folder without the package gives the error of Node, also when
-the folder of the caller has the package. Each supported Node release gives the
-same answer. A call without `paths` starts at the folder of the caller.
-
 ## Files That A Setup Finds With `require.resolve`
 
 A setup can find a file with `require.resolve` and read it itself. Mokly does not
@@ -172,6 +164,14 @@ renders each page again. A setup that needs only the path can use `path.resolve`
 Rejected: only the files that the setup loads as modules, because Serve and Changes
 then miss an edit of a data file. Rejected: no input when a page imports the file,
 because the setup can read its text too, and the page is then out of date.
+
+## Folders That A Setup Searches
+
+A config, a module that it loads, and a plugin can call `require.resolve` with
+`paths`. The call then gives the answer of Node for these folders, as in
+`vite build`. So a folder without the package gives the error of Node, also when
+the folder of the caller has the package. Each supported Node release gives the
+same answer. A call without `paths` starts at the folder of the caller.
 
 ## File URLs
 
