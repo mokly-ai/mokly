@@ -8,7 +8,7 @@ import type {
 import { fileURLToPath } from "node:url";
 
 import { answerResolve, registerSideHooks } from "./base-resolve-hooks.js";
-import { requireResolves } from "./hook-requests.js";
+import { hookResolves } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
@@ -48,6 +48,8 @@ interface Scope {
   compiled?: SetupLoad;
   /** What `require.resolve` finds. */
   resolved?: SetupLoad;
+  /** The record of a module that a hook of the project loads while Node answers that call. */
+  nested?: SetupRecord;
 }
 
 /** Include installed preset modules in a Storybook setup's input record. */
@@ -132,19 +134,22 @@ function registerSetupHooks(): void {
   registerSideHooks(() => active.getStore() && { base: basePaths() }, {
     resolve(specifier, context, nextResolve, resolving = false) {
       const scope = active.getStore();
-      const setup = scope?.record;
+      const outer = scope?.record;
+      const nested = scope?.nested;
       // Only a newer release of Node runs this hook for the call itself.
-      const finds =
-        resolving ||
-        (!!setup && required(context.conditions) && requireResolves());
+      const found =
+        !!outer && !resolving && required(context.conditions) && hookResolves();
+      const finds = resolving || found;
+      const setup = finds ? outer : (nested ?? outer);
       const load =
-        setup &&
+        outer &&
         (finds
           ? scope.resolved
           : [scope.postcss, scope.compiled].find((load) =>
               load?.imports(specifier, context.parentURL),
             ));
-      if (load) scope.record = load.record;
+      if (outer) scope.record = load?.record ?? nested ?? outer;
+      if (found) scope.nested = nested ?? outer;
       let selected: string | undefined;
       try {
         const select = () => selectModule(specifier, context, nextResolve);
@@ -168,7 +173,7 @@ function registerSetupHooks(): void {
         return result;
       } finally {
         if (!resolving) recordSelection(specifier, context, selected);
-        if (scope && setup) scope.record = setup;
+        if (outer) Object.assign(scope, { record: outer, nested });
       }
     },
     load(url, context, nextLoad) {

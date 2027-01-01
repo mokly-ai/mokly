@@ -142,8 +142,8 @@ because Serve and Changes then miss an edit when another module gets the value f
 
 A setup can find a file with `require.resolve` and read it itself. Mokly does not
 see that read. So each repository file that the call finds while the setup loads is
-an input of the setup, and also each name that the call tried before it. An edit of
-the file, or a new file at such a name, loads the setup again.
+an input of the setup, and also each name that the call tried before it. An edit of the
+file, a new target of a link to it, or a new file at such a name loads the setup again.
 
 A setup can also write such a file:
 

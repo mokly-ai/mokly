@@ -1,5 +1,6 @@
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
+import { realPath } from "./package-copies.js";
 import type { SetupInput } from "./vite-setup-input.js";
 
 type Digest = string | null;
@@ -14,6 +15,8 @@ export class ResolvedFiles {
   private readonly loaded = new Map<string, Digest>();
   /** The state whose change loads the setup again. */
   private readonly kept = new Map<string, Digest>();
+  /** The real path of each file. The setup can use it, also when two files have equal bytes. */
+  private readonly places = new Map<string, string | undefined>();
 
   /**
    * Whether a later request compares the files. Without one, a plugin that writes a file would
@@ -29,7 +32,7 @@ export class ResolvedFiles {
    */
   add(file: string, digest: Digest, wrote: boolean): void {
     if (!wrote) this.loaded.set(file, digest);
-    this.kept.set(file, digest);
+    this.keep(file, digest);
   }
 
   has(file: string): boolean {
@@ -63,7 +66,8 @@ export class ResolvedFiles {
   get changed(): string[] {
     return [...this.kept].flatMap(([file, digest]) => {
       const now = layoutDigest(file);
-      return now === undefined || now === digest ? [] : [file];
+      const moved = this.places.get(file) !== realPath(file);
+      return (now === undefined || now === digest) && !moved ? [] : [file];
     });
   }
 
@@ -71,12 +75,17 @@ export class ResolvedFiles {
   settle(expects?: (file: string) => boolean): void {
     for (const file of this.changed)
       if (!expects || expects(file))
-        this.kept.set(file, layoutDigest(file) ?? null);
+        this.keep(file, layoutDigest(file) ?? null);
   }
 
   /** Take the state now of each file that appeared after the setup looked for it. */
   settleNew(): void {
     this.settle((file) => this.kept.get(file) === null);
+  }
+
+  private keep(file: string, digest: Digest): void {
+    this.kept.set(file, digest);
+    this.places.set(file, realPath(file));
   }
 
   private named(states: ReadonlyMap<string, Digest>): SetupInput[] {

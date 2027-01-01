@@ -1215,7 +1215,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   file that an installed tool, such as Vite, imports by its path. The files that
   `tsx` loads for a setup outside that load get such a record too, until the end of
   the setup. So do
-  the files that the hooks record for a `require.resolve`. `requireResolves` of
+  the files that the hooks record for a `require.resolve`. `hookResolves` of
   [`hook-requests.ts`](./hook-requests.ts) tells that call from a `require` in a
   release where Node itself runs the hooks for both. The files of the call
   join [`ResolvedFiles`](./vite-resolved-files.ts), which holds them apart from the

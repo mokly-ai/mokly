@@ -10,7 +10,7 @@ import type { ExpectedWrites } from "../packages/mokly/src/generated/sidecar/Exp
 
 import { baseFixture } from "./fixtures/vite_base_packages.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
-import { write } from "./helpers/native_resolution.js";
+import { link, write } from "./helpers/native_resolution.js";
 
 const sha256 = (text: string) =>
   createHash("sha256").update(text).digest("hex");
@@ -64,6 +64,30 @@ test("a file that a Vite setup finds with `require.resolve`, and each name befor
     digests.add(vite?.setupDigest);
   }
   assert.equal(digests.size, edits.length);
+  await site.end();
+});
+
+test("a link that a Vite setup finds is an input, also when its new target has the same text", async (context) => {
+  const site = await setup(
+    context,
+    'const value = resolve("./data.json").split(/[\\\\/]/).at(-2);',
+  );
+  const point = async (folder: string) => {
+    await site.write(`${folder}/data.json`, "{}");
+    await fs.rm(path.join(site.root, "data.json"), { force: true });
+    await link(
+      path.join(site.root, folder, "data.json"),
+      path.join(site.root, "data.json"),
+      "file",
+    );
+  };
+  await point("first");
+  assert.equal(await site.body(await site.bundle()), "first");
+  await site.bundle();
+  await point("second");
+  await assert.rejects(site.bundle(), { code: "fresh-worker-required" });
+  await site.replaceWorker();
+  assert.equal(await site.body(await site.bundle()), "second");
   await site.end();
 });
 
