@@ -59,6 +59,8 @@ test("A look at the paths of a request names each change there and no other path
   const kept = { "ruled/a.txt": "a", "ruled/b.txt": "b", "ruled/c.txt": "c" };
   const root = await fs.realpath(await consumer(context, kept));
   const at = (name: string) => path.join(root, name);
+  // The link leads to the folder that all test files share, and this test writes there.
+  await fs.unlink(at("node_modules"));
   const changed = async (paths: string[], change: () => Promise<unknown>) => {
     // The clock of another computer can be ahead.
     const later = new Date(Date.now() + 60_000);
