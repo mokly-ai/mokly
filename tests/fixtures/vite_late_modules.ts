@@ -4,6 +4,7 @@ import type { TestContext } from "node:test";
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { ExpectedWrites } from "../../packages/mokly/src/generated/sidecar/ExpectedWrites.js";
 import { fileDigest } from "../../packages/mokly/src/sidecar/file-digests.js";
+import { link } from "../helpers/native_resolution.js";
 
 import { reviewFixture, reviewPage } from "./vite_review.js";
 import type { ReviewFixture } from "./vite_review.js";
@@ -46,8 +47,9 @@ export async function lateModules(
   context: TestContext,
   sources: Record<string, string>,
   side: "head" | "base" = "head",
+  env?: NodeJS.ProcessEnv,
 ): Promise<LateModules> {
-  const fixture = await reviewFixture(context, side);
+  const fixture = await reviewFixture(context, side, "vite", env);
   const dependencies = fixture.params.repositoryRoots[0]!;
   for (const [file, text] of Object.entries({ ...files, ...sources }))
     await fixture.write(file, text);
@@ -62,4 +64,34 @@ export async function lateModules(
       }),
     shutdown: () => fixture.sidecar.call("shutdown"),
   };
+}
+
+/** What a plugin loads, and how a file or a link selects it. */
+export interface Choice {
+  load: string;
+  files?: Record<string, string> | undefined;
+  /** The target of each link. */
+  links?: Record<string, string>;
+  env?: NodeJS.ProcessEnv;
+}
+
+export const late = "tools/late.cjs";
+export const navy = 'exports.color = "navy";';
+export const at = (file: string) => `import.meta.dirname + "/${file}"`;
+
+/** A plugin that gives each page the color of `load`, after `before`. */
+export async function chosen(
+  context: TestContext,
+  { load, files = {}, links = {}, env }: Choice,
+  before = "",
+) {
+  const sources = {
+    "vite.config.mjs": config(transform(`(${before} ${load})`)),
+    [late]: navy,
+    ...files,
+  };
+  const fixture = await lateModules(context, sources, "head", env);
+  for (const [file, target] of Object.entries(links))
+    await link(path.join(fixture.root, target), path.join(fixture.root, file));
+  return fixture;
 }

@@ -140,6 +140,8 @@ function registerSetupHooks(): void {
             ));
       if (load) scope.record = load.record;
       let selected: string | undefined;
+      // The lookup of a package changes the importer.
+      const asked = { ...context };
       try {
         const select = () => selectModule(specifier, context, nextResolve);
         const result =
@@ -161,7 +163,8 @@ function registerSetupHooks(): void {
         if (setup && !resolving) load?.add(result.url, setup);
         return result;
       } finally {
-        if (!resolving) recordSelection(specifier, context, selected);
+        if (!resolving)
+          recordSelection(specifier, asked, selected, scope?.lookup.paths);
         if (scope && setup) scope.record = setup;
       }
     },

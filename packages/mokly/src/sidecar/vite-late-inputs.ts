@@ -62,28 +62,28 @@ export async function recordLateLoads<T>(
   paths: () => ModulePaths,
   run: () => Promise<T>,
 ): Promise<T> {
-  const uses: Uses = new Map();
+  const uses: Uses = { paths, times: new Map() };
   const started = Date.now() - clockTick;
   try {
     return await recordUses(uses, run);
   } finally {
-    if (uses.size) keepUses(uses, started, paths(), id);
+    if (uses.times.size) keepUses(uses, started, id);
   }
 }
 
 function keepUses(
-  uses: Uses,
+  { paths: side, times }: Uses,
   started: number,
-  paths: ModulePaths,
   id: string,
 ): void {
+  const paths = side();
   const source = viteFile(id);
   const stylesheet = viteStylesheetRequest(id);
   const request = requests.get(paths.sourceRoot);
   const start = Math.min(started, request?.started ?? started);
-  for (const [used, time] of uses)
+  for (const [used, time] of times)
     for (const target of reachedTargets(used)) {
-      if (target !== used && uses.has(target)) continue;
+      if (target !== used && times.has(target)) continue;
       if (
         source &&
         target.file === source &&
@@ -135,7 +135,7 @@ function isInput(
 ): boolean {
   let input = inputs.get(file);
   if (input === undefined) {
-    const changed = writes ? lastChange(file) : firstChange(file);
+    const changed = writes ? lastChange(file, started) : firstChange(file);
     input = writes ? changed < started || changed > used : changed < first;
     inputs.set(file, input);
   }

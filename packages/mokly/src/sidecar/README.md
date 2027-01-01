@@ -1551,7 +1551,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the lightningcss transformer carry no async context, so `shareLateLoads` names the
   one transform that runs.
 - [`vite-late-files.ts`](./vite-late-files.ts) gives the repository files of such a target
-  with their first states, or the places where a lookup found no file.
+  with their first states, or the places where a lookup found no file. It also keeps the
+  change time of each file at its first and its last use. So a file that the request wrote
+  stays an output, also when the plugin removed it after the use.
+- [`vite-late-choices.ts`](./vite-late-choices.ts) tells what made Node take a file for a path
+  or a `#` name: the `package.json` whose `main` or `imports` names it, and each path through a
+  link. It repeats the lookup, and only for a request that does not name the file itself. Node
+  keeps a `package.json` that it read. So when the repeated lookup gives another file,
+  `firstManifest` of `vite-node-loads.ts` gives the bytes that the process saw first, and
+  `lateInputs` asks for a fresh worker.
 - [`vite-late-inputs.ts`](./vite-late-inputs.ts) decides which of these files are
   inputs of the request that runs. `startLateLoads` starts a request, and
   `recordLateLoads` runs each load and transform hook and puts the files in the lookups
@@ -2062,7 +2070,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
 - [`src/sidecar/link-routes.ts`](./link-routes.ts) holds `LinkRoutes`, which
   finds the paths through a symbolic link by which imports reach their modules,
-  for the same warning. A compiler gives only the real path of a module, so
+  for the same warning. Its `linkedPaths` gives each path on the way of one
+  file. A compiler gives only the real path of a module, so
   `LinkRoutes` follows the files that the compiler tries, in its order, to the
   selected module. An import whose way it cannot tell gives no path.
   `bundleImportLinks` in
