@@ -26,7 +26,9 @@ let evaluations = 0;
  *
  * The client classes are not exported, so this takes them from a live page.
  * `Page` and `Locator` evaluate through the methods of `Frame` and the
- * handles. A value that is no promise still takes one protocol call.
+ * handles. A value that is no promise still takes one protocol call. The load
+ * that `addScriptTag` and `addStyleTag` await is inside Playwright, so nothing
+ * here holds it.
  */
 export async function holdEvaluations(browser: Browser): Promise<void> {
   const page = await browser.newPage();

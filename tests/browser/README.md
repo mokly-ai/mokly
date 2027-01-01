@@ -1,5 +1,7 @@
 # Browser fixtures
 
+Status: `addScriptTag` and `addStyleTag` still wait for their load through a promise that Chromium can drop, until the browser evaluate promise item (`plans/follow-ups/browser-evaluate-promise-collected.md`) removes the cause.
+
 `npm run test:browser` builds the workspace and runs the selected browser
 specs. Select a spec file, and optionally a test name with `-g`:
 
