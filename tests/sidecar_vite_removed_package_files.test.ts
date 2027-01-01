@@ -102,6 +102,11 @@ testViteVersions(
       (await fixture.render(await fixture.compile())).html;
     assert.match(await html(), /file/u);
     await fs.rm(path.join(fixture.root, folder, "dir.js"));
+    await fixture.write("src/moved.ts", 'export { default } from "ui/dir";');
+    await fixture.write(
+      "src/review.mockup.ts",
+      reviewPage("dir", 'import dir from "./moved.js";'),
+    );
     await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
     await fixture.replaceWorker();
     for (const build of ["first", "second"])

@@ -9,7 +9,7 @@ import { FreshViteWorker } from "./vite-errors.js";
  */
 export class VitePackageFiles {
   private readonly found = new Set<string>();
-  private readonly imports = new Set<string>();
+  private readonly imports = new Map<string, Set<string>>();
   /** Whether an earlier request used the setup of this request. */
   kept = false;
   /** Whether Vite gave a file that is gone. A plugin can catch the error of `check`. */
@@ -24,27 +24,26 @@ export class VitePackageFiles {
     else if (this.kept && this.found.has(file)) this.refuse();
   }
 
-  /** Vite gave Node a file for the import `source` of `importer`. */
-  gave(source: string, importer: string | undefined): void {
-    this.imports.add(importKey(source, importer));
+  /** Vite gave Node `file` for the import `source`. */
+  gave(source: string, file: string): void {
+    const files = this.imports.get(source) ?? new Set();
+    this.imports.set(source, files.add(file));
   }
 
   /**
-   * Whether an import had a file for Node in an earlier request. Vite keeps, by
-   * the text of the import, that Node loads it.
+   * Whether an earlier request gave Node a file for the import `source` that is
+   * gone. Vite keeps that Node loads the import by its text alone, so another
+   * module can import it now.
    */
-  had(source: string, importer: string | undefined): boolean {
-    return this.kept && this.imports.has(importKey(source, importer));
+  lost(source: string): boolean {
+    const files = this.imports.get(source) ?? [];
+    return this.kept && [...files].some((file) => !isFile(file));
   }
 
   refuse(): never {
     this.stale = true;
     throw new FreshViteWorker();
   }
-}
-
-function importKey(source: string, importer: string | undefined): string {
-  return JSON.stringify([source, importer]);
 }
 
 function isFile(file: string): boolean {

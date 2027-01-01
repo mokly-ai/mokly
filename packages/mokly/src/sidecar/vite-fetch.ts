@@ -68,7 +68,7 @@ async function fetchViteImport(
   const result = await lookup.resolve(source, importer);
   if (!result) return fetch(...args);
   if (
-    lookup.packageFiles.had(source, importer) &&
+    lookup.packageFiles.lost(source) &&
     (await external(result.resolved.id, result.importer))
   )
     lookup.packageFiles.refuse();
@@ -128,7 +128,7 @@ export function createViteFetch(
         requested === viteUrl(url) && importer !== viteEntry
           ? await input.external(id, importer)
           : undefined;
-      if (native) input.lookup.packageFiles.gave(requested, importer);
+      if (native) input.lookup.packageFiles.gave(requested, native);
       let result = native
         ? {
             externalize: pathToFileURL(native).href,
