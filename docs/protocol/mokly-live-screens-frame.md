@@ -121,8 +121,14 @@ a start.
 
 The live runtime renders each catalogue link as the static build renders the
 same link: the same portable `href`, and the same path, fragment, and target.
-This holds also for a link that shows only after a state change. The probe
-reports the activation of such a link as `navigation`, under the
+This holds also for a link that shows only after a state change. A
+`MockLink asChild` control becomes the
+[one adapted element](./mokly-link-controls.md#adaptation) that the static
+build makes of the native root of the child's output. An output with no one
+native root, such as a list or an unsupported element after a state change,
+fails the static build. The live runtime then keeps that output in one anchor
+whose content is inert. The probe reports the activation of such a link as
+`navigation`, under the
 [navigation rules](./mokly-frame-probe-wire.md#wire-protocol-v3) and their
 grammar. A link whose path, fragment, or target fails that grammar keeps its
 portable `href`. The probe of a live session takes the identity of a link from

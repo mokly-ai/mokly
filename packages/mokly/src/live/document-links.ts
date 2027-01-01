@@ -1,6 +1,6 @@
 import { replaceAssetTokens } from "./asset-urls.js";
+import { linkControls } from "./link-controls.js";
 import type { LinkAddress } from "./link-values.js";
-import { linkControls } from "./links.js";
 
 const marker = "data-mokly-link";
 const targetMarker = "data-mokly-target";
