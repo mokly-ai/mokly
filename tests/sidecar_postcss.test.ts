@@ -71,6 +71,43 @@ test("PostCSS factories run once per explicit context and keep helper locations"
   await sidecar.call("shutdown");
 });
 
+test("PostCSS modules import computed names beside their own require", async (context) => {
+  const { root, base } = await sidecarSources(context);
+  const files = {
+    "data/own.cjs": 'module.exports = "own";',
+    "data/module.mjs": 'export default "module";',
+    "data/plugin.mjs": 'export default "plugin";',
+    "postcss.mjs": `import { createRequire } from "node:module";
+      const require = createRequire(import.meta.url);
+      const name = "./data/module.mjs";
+      const { default: value } = await import(name);
+      export default { plugins: { "./plugin.mjs": { value: require("./data/own.cjs") + "-" + value } } };`,
+    "plugin.mjs": `import { createRequire } from "node:module";
+      function require(name) { return createRequire(import.meta.url)(name); }
+      const name = "./data/plugin.mjs";
+      export default ({ value }) => ({ postcssPlugin: "values", async Once(root) {
+        const { default: own } = await import(name);
+        root.append({ prop: "selected", value: [value, require("./data/own.cjs"), own].join("-") });
+      } });`,
+  };
+  await fs.mkdir(path.join(base, "data"));
+  for (const [file, source] of Object.entries(files))
+    await fs.writeFile(path.join(base, file), source);
+  const sidecar = startSidecar(context);
+  await sidecar.call("hello");
+  const result = await sidecar.call<CssResult>(
+    "processCss",
+    cssParams({
+      sourceRoot: base,
+      repositoryRoots: [root],
+      postcss: "postcss.mjs",
+      text: "",
+    }),
+  );
+  assert.equal(result.text.trim(), "selected: own-module-own-plugin");
+  await sidecar.call("shutdown");
+});
+
 test("CSS-only contexts reuse their own workers and dispose independently", async (context) => {
   const sidecar = startSidecar(context);
   await sidecar.call("hello");

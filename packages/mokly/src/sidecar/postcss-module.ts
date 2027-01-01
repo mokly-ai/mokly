@@ -17,6 +17,7 @@ import { bareSpecifier } from "./specifier.js";
 
 type Entry = { kind: "configured" } | { kind: "import"; specifier: string };
 
+const runtime = new URL("./postcss-resolution.js", import.meta.url).href;
 const importedInputs = new Map<string, PostcssDependencySource>();
 
 /** Classify a dependency already recorded by a PostCSS bundle. */
@@ -48,10 +49,9 @@ export async function importPostcssModule(
       {
         name: "consumer-postcss",
         setup(builder) {
-          builder.onResolve({ filter: /^mokly:postcss-context$/ }, () => ({
-            path: fileURLToPath(
-              new URL("./postcss-resolution.js", import.meta.url),
-            ),
+          builder.onResolve({ filter: /^mokly:postcss-context$/ }, (args) => ({
+            path:
+              args.kind === "require-call" ? fileURLToPath(runtime) : runtime,
             external: true,
           }));
           builder.onResolve({ filter: /.*/ }, async (args) => {

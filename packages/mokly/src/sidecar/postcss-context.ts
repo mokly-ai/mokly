@@ -44,8 +44,10 @@ export function moduleContext(
   const replacements = new Map<number, { end: number; text: string }>();
   let binding = "";
   let factory = "";
+  let ownRequire = false;
   traverse(ast, {
     Program(program) {
+      ownRequire = program.scope.hasOwnBinding("require");
       binding = program.scope.generateUidIdentifier("moklyContext").name;
       factory = program.scope.generateUidIdentifier("moklyContextFactory").name;
       program.traverse({
@@ -109,8 +111,14 @@ export function moduleContext(
   ))
     source =
       source.slice(0, start) + replacement.text + source.slice(replacement.end);
-  const initializer = root
-    ? `\nimport { context as ${factory} } from ${JSON.stringify(new URL("./postcss-resolution.js", import.meta.url).href)}; const ${binding} = ${factory}(${JSON.stringify(file)});\n`
-    : `\nconst ${binding} = require("mokly:postcss-context").context(${JSON.stringify(file)}${vite ? `, ${JSON.stringify(vite)}` : ""});\n`;
+  const target = root
+    ? new URL("./postcss-resolution.js", import.meta.url).href
+    : "mokly:postcss-context";
+  const options = `${JSON.stringify(file)}${vite ? `, ${JSON.stringify(vite)}` : ""}`;
+  // A module that declares its own `require` cannot load the context with it.
+  const initializer =
+    root || ownRequire
+      ? `\nimport { context as ${factory} } from ${JSON.stringify(target)}; const ${binding} = ${factory}(${options});\n`
+      : `\nconst ${binding} = require(${JSON.stringify(target)}).context(${options});\n`;
   return source.slice(0, at) + initializer + source.slice(at);
 }
