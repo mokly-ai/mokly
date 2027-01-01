@@ -183,16 +183,18 @@ export function useBranchRetries(
     const retry = all.get(place);
     const sequence = retry && lostAnswer(retry, log.state.value);
     if (!retry?.refusal || sequence === undefined) return;
-    if ((kept.stops.get(place) ?? 0) > (retry.taken[0] ?? sequence)) {
-      endedByStop.add(retry.refusal);
-      kept.set(place, undefined);
-    } else if (settled?.events.some((event) => event.sequence === sequence))
+    if ((kept.stops.get(place) ?? 0) < (retry.taken[0] ?? sequence))
       kept.set(place, {
         ...retry,
         rest: retry.rest.slice(1),
         taken: [...retry.taken, sequence],
         refusal: undefined,
       });
+    // The rest of a log that is not whole yet can show a later send.
+    else if (settled?.events.some((event) => event.sequence === sequence)) {
+      endedByStop.add(retry.refusal);
+      kept.set(place, undefined);
+    }
   }, [kept, key, all, log, settled]);
 
   const run = useCallback<BranchRetries["run"]>(

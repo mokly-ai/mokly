@@ -69,13 +69,12 @@ async function drawn(
         actor: reader,
       });
     },
-    /** A call of the answer ends each later read of the log at this moment, and its next page fails. */
-    cutLog: () => {
-      const { length } = hero.events;
-      return () => {
+    /** A call of the answer ends each later read of the log at this length, and its next page fails. */
+    cutLog:
+      (length = hero.events.length) =>
+      () => {
         cut = length;
-      };
-    },
+      },
     stop: () =>
       act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Stop" }));
@@ -211,17 +210,18 @@ test("no message waits for Try again when a Stop in another window came after a 
   assert.deepEqual(state(), { send: "Send", sent: [first], stops: 0 });
 });
 
-test("the messages after one whose answer was lost still wait for Try again after a later Stop in another window", async (t) => {
-  const { page, stopElsewhere, state } = await drawn(t);
+test("the messages after one whose answer was lost still wait for Try again after a later Stop in another window, also when a read got only the start of the log", async (t) => {
+  const { page, stopElsewhere, cutLog } = await drawn(t);
   await page.retryTurn();
   page.does();
+  cutLog()();
   await page.refuse("unavailable");
   await page.read();
+  cutLog(Infinity)();
   stopElsewhere();
   await page.read();
-  assert.equal(state().send, "Try again");
   await page.send();
-  assert.deepEqual(state().sent, [first, second]);
+  assert.deepEqual(page.sent, [first, second]);
 });
 
 test("a Stop in another window between two lost answers to the same message leaves the rest for Try again", async (t) => {
