@@ -7,6 +7,7 @@ import { FreshViteWorker } from "./vite-errors.js";
 import {
   changeTime,
   firstChange,
+  lastChange,
   reachedTargets,
   recordUses,
   targetFiles,
@@ -129,7 +130,7 @@ function isInput(
 ): boolean {
   let input = inputs.get(file);
   if (input === undefined) {
-    const changed = writes ? changeTime(file) : firstChange(file);
+    const changed = writes ? lastChange(file) : firstChange(file);
     input = writes ? changed < started || changed > used : changed < first;
     inputs.set(file, input);
   }
