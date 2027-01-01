@@ -4,7 +4,7 @@ import { lookupPlace } from "./lookup-places.js";
 import { MissingImports } from "./missing-imports.js";
 import type { LookupOrder } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
-import { cameSince, realPath } from "./package-copies.js";
+import { cameSince, realPath, recordPassedFile } from "./package-copies.js";
 import { packageDirectories } from "./package-lookup.js";
 import { namedPackage } from "./specifier.js";
 
@@ -24,8 +24,13 @@ interface Suppliers {
 interface SearchedCopy {
   /** The start of the lookup for which the copy was read. */
   readonly since: bigint;
-  /** The absent files before the selected one, or nothing when it came from elsewhere. */
-  readonly better: readonly string[] | undefined;
+  /** The files before the selected one, or nothing when it came from elsewhere. */
+  readonly better: BetterPlaces | undefined;
+}
+
+interface BetterPlaces {
+  readonly absent: readonly string[];
+  readonly present: readonly string[];
 }
 
 const requests = new WeakMap<ModulePaths, Suppliers>();
@@ -85,12 +90,13 @@ export function recordSupplyingCopy(
       }
       if (!searched.better) continue;
       // Each module of Vite keeps the places of its own lookups.
-      for (const file of searched.better) {
+      for (const file of searched.better.absent) {
         if (!paths.lookups.vacancies.has(file))
           request.bytes += Buffer.byteLength(file);
         if (request.bytes > PLACES_LIMIT) return;
         paths.lookups.vacancy(file);
       }
+      for (const file of searched.better.present) recordPassedFile(paths, file);
       return;
     }
   } catch {
@@ -98,30 +104,32 @@ export function recordSupplyingCopy(
   }
 }
 
-/** The absent files before the selected one, or nothing when `copy` did not supply it. */
+/** The files before the selected one, or nothing when `copy` did not supply it. */
 function betterPlaces(
   paths: ModulePaths,
   imports: MissingImports,
   copy: string,
   { target, selected, order, since }: SuppliedImport,
-): readonly string[] | undefined {
+): BetterPlaces | undefined {
   if (lookupPlace(paths, copy)?.missing !== false) return;
   const { remapped } = paths.workspace;
   const supplies = (file: string) =>
     [file, realPath(file) ?? file].some(
       (built) => built === selected || remapped.get(built) === selected,
     );
-  const better: string[] = [];
+  const better = { absent: [] as string[], present: [] as string[] };
   let supplier = false;
   for (const files of imports.copyOrders(copy, target, order)) {
     const absent: string[] = [];
+    const present: string[] = [];
     for (const file of files) {
       const place = lookupPlace(paths, file);
       if (!place) continue;
       // The selected file can also be newer than the start of the lookup.
       if (!place.missing && supplies(file)) {
         supplier = true;
-        better.push(...absent);
+        better.absent.push(...absent);
+        better.present.push(...present);
         break;
       }
       // A base can hold a file that the installation lacks.
@@ -129,6 +137,7 @@ function betterPlaces(
         place.missing ? !existsSync(place.file) : cameSince(file, copy, since)
       )
         absent.push(place.file);
+      else if (!place.missing) present.push(file);
     }
   }
   return supplier ? better : undefined;
