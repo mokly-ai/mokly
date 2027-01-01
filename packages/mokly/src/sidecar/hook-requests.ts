@@ -5,9 +5,11 @@ import type {
   ResolveHookSync,
 } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { getCallSites } from "node:util";
 
 import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { pathImport } from "./vite-import-probes.js";
+import { viteMissingImport } from "./vite-lookup-paths.js";
 
 /**
  * A resolve hook of Mokly. `resolving` tells that Mokly runs it for a `require.resolve`, in a
@@ -17,8 +19,14 @@ export type ResolveHook = (
   ...args: [...Parameters<ResolveHookSync>, resolving?: boolean]
 ) => ResolveFnOutput;
 
+/** More frames than Mokly has above the call of Node. */
+const callSites = 6;
+let selecting = false;
+
 export interface ActiveHook {
   resolve: ResolveHook;
+  /** Whether the hook selects the module for the file `importer`, whatever Node finds. */
+  selects?: (specifier: string, importer: string) => boolean;
 }
 
 /** A `require.resolve` that runs no module hook of Node. */
@@ -59,6 +67,50 @@ export function recordFile(
   } catch {
     // A file that no hook can take is no input.
   }
+}
+
+/**
+ * The file that a hook selects for a `require.resolve`, or the one that `find` gives for this
+ * side when no hook selects one. `find` runs first, so each error stays that does not say that
+ * there is no file. Its hooks do nothing then, because the caller does not get its file. A
+ * resolver of the project can make requests of its own meanwhile, and they get no selected file.
+ */
+export function selectedFile<T extends ActiveHook>(
+  active: readonly T[],
+  conditions: string[],
+  call: Request,
+  find: (active: readonly T[]) => unknown,
+): unknown {
+  const { request, importer } = call;
+  if (
+    selecting ||
+    !active.some(({ selects }) => selects?.(request, importer)) ||
+    !requireResolves()
+  )
+    return find(active);
+  selecting = true;
+  try {
+    find(active.map((hook) => ({ ...hook, resolve: unchanged })));
+  } catch (error) {
+    if (!viteMissingImport(error)) throw error;
+  } finally {
+    selecting = false;
+  }
+  return runHooks(active, conditions, call);
+}
+
+const unchanged: ResolveHook = (specifier, context, next) =>
+  next(specifier, context);
+
+/** Whether `require.resolve` of Node made the request. A tool can give the same arguments. */
+function requireResolves(): boolean {
+  const caller = getCallSites(callSites).find(({ scriptName }) =>
+    scriptName.startsWith("node:"),
+  );
+  return (
+    caller?.functionName === "resolve" &&
+    caller.scriptName === "node:internal/modules/helpers"
+  );
 }
 
 export function requestContext(

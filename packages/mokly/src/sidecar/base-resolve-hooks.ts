@@ -13,8 +13,9 @@ import {
   requestContext,
   runHooks,
   searched,
+  selectedFile,
 } from "./hook-requests.js";
-import type { ActiveHook, Request, ResolveHook } from "./hook-requests.js";
+import type { ActiveHook, Request } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import {
@@ -30,8 +31,7 @@ import { nodeFile } from "./vite-node-files.js";
 /** The side that a hook serves now, with the paths of a base, or nothing outside its work. */
 type HookSide = () => { base?: ModulePaths | undefined } | undefined;
 
-interface SideHook {
-  resolve: ResolveHook;
+interface SideHook extends ActiveHook {
   side: HookSide;
 }
 
@@ -56,10 +56,10 @@ let running = false;
 /** Register module hooks, which `answerResolve` also uses. */
 export function registerSideHooks(
   side: HookSide,
-  { resolve, load }: { resolve: ResolveHook; load: LoadHookSync },
+  { load, ...hook }: ActiveHook & { load: LoadHookSync },
 ): void {
-  registerHooks({ resolve: chainedHook(resolve), load });
-  hooks.unshift({ resolve, side });
+  registerHooks({ resolve: chainedHook(hook.resolve), load });
+  hooks.unshift({ ...hook, side });
 }
 
 /**
@@ -97,13 +97,17 @@ export function answerResolve(): void {
           Reflect.apply(native, nodeModule, [request, from, isMain, options]),
         ),
     };
-    const bases = activeBases();
-    if (bases.length) return baseFile(bases, conditions, call);
-    // A resolver that the project installed later gets each error of Node first.
+    // A resolver that the project installed later gets each error of Node first, and it can
+    // change the name of a request, so that this name is not the one that the file asks for.
     const last = Reflect.get(nodeModule, "_resolveFilename") === answer;
-    return workingFile(active, conditions, call, last, () =>
-      Reflect.apply(native, nodeModule, args),
-    );
+    const find = (active: readonly SideHook[]) => {
+      const bases = activeBases(active);
+      if (bases.length) return baseFile(bases, conditions, call);
+      return workingFile(active, conditions, call, last, () =>
+        Reflect.apply(native, nodeModule, args),
+      );
+    };
+    return last ? selectedFile(active, conditions, call, find) : find(active);
   };
   Reflect.set(nodeModule, "_resolveFilename", answer);
 }
@@ -146,8 +150,8 @@ function resolveConditions(): string[] | undefined {
   }
 }
 
-function activeBases(): ActiveBase[] {
-  return hooks.flatMap(({ resolve, side }) => {
+function activeBases(from: readonly SideHook[] = hooks): ActiveBase[] {
+  return from.flatMap(({ resolve, side }) => {
     const paths = side()?.base;
     return paths ? [{ resolve, paths }] : [];
   });
