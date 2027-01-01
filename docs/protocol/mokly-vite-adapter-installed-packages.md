@@ -1,5 +1,7 @@
 # Installed Packages Under The Vite Adapter
 
+Status: A setup that loads TypeScript with the `tsImport` function of `tsx` can still fail on the base, because it finds no repository package or misses an export name, until the `tsImport` item (`plans/follow-ups/vite-base-tsimport-loses-packages-and-names.md`) gives the base both.
+
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines which repository files an installed package gets on each
 [comparison side](./mokly-comparison.md#sides).

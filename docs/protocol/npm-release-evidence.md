@@ -1,5 +1,7 @@
 # Npm Release Verification Evidence
 
+Status: Preparation can still stop its wait for an unfinished push run when GitHub's listings no longer show that run, until the known run item (`plans/follow-ups/release-wait-forgets-a-known-run.md`) makes it follow the run to its end.
+
 ## Verification Requirement
 
 Release preparation requires applicable CI evidence for the exact Git tree at

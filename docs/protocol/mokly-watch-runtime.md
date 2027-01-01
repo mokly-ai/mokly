@@ -1,6 +1,6 @@
 # Watch Runtime And Recovery
 
-Status: A new file at the target of a link that leads nowhere starts no fresh attempt during a failed build, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) fixes it.
+Status: A new file at the target of a link that leads nowhere starts no fresh attempt during a failed build, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) fixes it. Under the Vite adapter, a new file at the `exports` target of the Storybook framework package starts none either, until the framework target item (`plans/follow-ups/vite-framework-export-target-not-watched.md`) adds its watch. On Linux and macOS, a child process that started its own session can survive the clean exit of its sidecar, until the detached child item (`plans/follow-ups/detached-child-survives-clean-sidecar-exit.md`) decides how Mokly ends it.
 
 Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
