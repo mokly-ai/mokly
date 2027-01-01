@@ -1,6 +1,6 @@
 # Watch Runtime And Recovery
 
-Status: A new file at the target of a link that leads nowhere starts no fresh attempt during a failed build, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) fixes it. Under the Vite adapter, a new file at the `exports` target of the Storybook framework package starts none either, until the framework target item (`plans/follow-ups/vite-framework-export-target-not-watched.md`) adds its watch. On Linux and macOS, a child process that started its own session can survive the clean exit of its sidecar, until the detached child item (`plans/follow-ups/detached-child-survives-clean-sidecar-exit.md`) decides how Mokly ends it.
+Status: Under the Vite adapter, a new file at the `exports` target of the Storybook framework package starts none either, until the framework target item (`plans/follow-ups/vite-framework-export-target-not-watched.md`) adds its watch. On Linux and macOS, a child process that started its own session can survive the clean exit of its sidecar, until the detached child item (`plans/follow-ups/detached-child-survives-clean-sidecar-exit.md`) decides how Mokly ends it.
 
 Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
@@ -47,7 +47,7 @@ looked for:
   watches each existing folder that the plugins reported, with the pattern of the report.
 - A [required read of `main.*`](./mokly-storybook-main.md#failures) or a framework lookup fails. The files are the [inputs](./mokly-storybook-main.md#inputs) of that read.
 - A setting names a file, a package root, or its `package.json`, and nothing exists
-  at that path. The file is that path, and its real path behind a linked folder.
+  at that path. The file is that path, and its real path behind a linked folder. The target of a [link that leads nowhere](./mokly-watch-denial.md#links-without-a-target) counts too.
 
 So a new target starts a fresh attempt also in a folder that did not exist, in an unwatched
 folder, and in a package that was not installed, and so does a repair of a file that no good

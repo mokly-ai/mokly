@@ -766,6 +766,10 @@ changed.
   the present way to the folder of a template import, or to a linked file of one,
   with the one of the last bundle, and follows these ways again after a failed
   rebuild. Its `MovedWays` stops a module that moves such a link in each run.
+  [`src/serve_watch_dangling.rs`](./src/serve_watch_dangling.rs) finds the missing
+  files of a build behind a
+  [link without a target](../../docs/protocol/mokly-watch-denial.md#links-without-a-target),
+  and gives each one such a way.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

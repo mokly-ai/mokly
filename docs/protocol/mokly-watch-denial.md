@@ -1,6 +1,6 @@
 # Watch Denial Rules
 
-Status: After Serve attaches its watcher, it checks for changes that the watcher missed. That check can read the modification time of a linked file outside the watched folders and start a rebuild. The linked file time item (`plans/follow-ups/linked-file-time-read-leaves-watch-bounds.md`) decides which file the check reads.
+Status: After Serve attaches its watcher, it checks for changes that the watcher missed. That check can read the modification time of a linked file outside the watched folders and start a rebuild. The linked file time item (`plans/follow-ups/linked-file-time-read-leaves-watch-bounds.md`) decides which file the check reads. Serve stays on the farther copy of a package when a linked folder of a nearer copy gets another target and a stylesheet of the Vite adapter imports the package, until the moved package folder item (`plans/follow-ups/vite-stylesheet-misses-a-moved-package-folder-link.md`) adds the watch.
 
 This page continues the [watched catalogue contract](./mokly-watch.md). It
 defines the directories that watch traversal prunes, the exact inputs that it
@@ -48,6 +48,29 @@ directory is outside the repository and never watched.
   watches no such input outside the repository.
 - Package source under `node_modules` or an npx cache is never consumer
   source.
+
+## Links Without A Target
+
+An import can name a link whose target does not exist, or a path behind such a
+link. The place of the missing file then has another name than the import. So for
+each file that a build looked for and did not find, Serve watches each link in the
+repository on the way to it, and the first missing entry. This holds for a failed
+build, and for a good build that took another file. A rebuild starts when the entry
+appears or when a link gets another target, also when that happened before the watch
+began. A circle of links has no missing entry, so only a change of its links counts.
+A place outside the repository gets no watch, so a new file there shows with the
+next rebuild.
+
+An import of a package can pass a nearer copy that lacks the file. Serve then also
+follows each linked folder on the way to the missing file, because another target
+can hold it.
+
+These watches follow the rules for the
+[links of a template import](./mokly-sidecar-template-imports.md#watched-folders).
+At the limit of the platform, Serve gives them up first. A plugin can write the
+missing file, or make a link again, in each build. So of the changes of one such
+way during rebuilds, only the first one starts another rebuild, and each later one
+waits for the next rebuild. A change after a rebuild always counts.
 
 ## Resource Discovery
 

@@ -17,6 +17,8 @@ export interface PackageCopy {
   readonly folder: string;
   /** The absent files of the copy that can each supply the import. */
   readonly absent: readonly string[];
+  /** The linked folders on the way to these files, with their real paths. */
+  readonly folders: ReadonlyMap<string, string>;
   /** The files and folders that are at these places. */
   readonly present: readonly string[];
 }
@@ -82,13 +84,22 @@ function packageCopy(
 ): PackageCopy {
   const absent: string[] = [];
   const present: string[] = [];
+  const folders = new Map<string, string>();
   for (const file of missingImports(paths).copyPlaces(folder, target, lookup)) {
     const place = lookupPlace(paths, file);
     if (!place?.missing) present.push(file);
     // A base can hold a file that the installation lacks.
-    else if (!existsSync(place.file)) absent.push(place.file);
+    else if (!existsSync(place.file)) {
+      absent.push(place.file);
+      let at = path.dirname(file);
+      while (at !== folder && lookupPlace(paths, at)?.missing !== false)
+        at = path.dirname(at);
+      const real = lookupPlace(paths, at)?.file;
+      if (real && real !== at) folders.set(at, real);
+    }
   }
-  return { place: folder, folder: realpathSync(folder), absent, present };
+  const real = realpathSync(folder);
+  return { place: folder, folder: real, absent, folders, present };
 }
 
 /** Whether `selected` is a file of a copy, which can be a link that leads out of it. */
@@ -110,10 +121,11 @@ export function recordPassedCopies(
   let supplier = copies.findIndex((copy) => supplies(copy, selected));
   if (supplier < 0)
     supplier = copies.findIndex(({ folder }) => inside(folder, selected));
-  for (const { place, absent, present } of copies.slice(
+  for (const { place, absent, folders, present } of copies.slice(
     0,
     Math.max(supplier, 0),
   )) {
+    for (const [link, real] of folders) paths.lookups.folder(link, real);
     if (!bundle) {
       for (const file of absent) paths.lookups.vacancy(file);
       for (const file of present) recordPassedFile(paths, file);

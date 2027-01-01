@@ -883,7 +883,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   file, with one `BundleCopies` for all its lookups. That object holds the start
   time of the bundle. A file that came later counts as absent, and the next check
   finds it. It also stops the record at 8 MiB of paths, so that a bundle still
-  fits the frame limit.
+  fits the frame limit. Each linked folder on the way to an absent file goes to
+  `LookupRecord.folders` with its real path, and the recipe adds it to
+  `templateStarts`. Vite keeps its module graph only while each folder still leads there.
 - [`src/sidecar/package-supplier.ts`](./package-supplier.ts) holds
   `recordSupplyingCopy`, which records the better absent files of the copy that
   supplied an import: those that the compiler tries before the selected file. It

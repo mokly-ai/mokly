@@ -112,6 +112,7 @@ fn events(disk: Disk, observed: &'static [&'static str]) -> Vec<(PathBuf, Kind)>
                     .get(relative(path))
                     .map(|real| Path::new("/repo").join(real)))
             })),
+        ObserversMock::link.each_call(matching!(_)).returns(None),
         ObserversMock::names
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path: &Path| {

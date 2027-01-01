@@ -288,3 +288,13 @@ fn a_membership_holds_a_special_file_and_no_folder_or_submodule() {
         assert_eq!(stamp.matches(&checked), expected, "{kind:?}");
     }
 }
+
+#[test]
+fn a_link_that_reaches_a_file_is_no_missing_file() {
+    let mut checked = tree([Missing; ENTRIES]);
+    let stamp = stamp_of(&checked);
+    let mut link = node("/repo/part.js");
+    link.lexical_kind = FileKind::Symlink;
+    checked.nodes.insert(FILES[0].into(), link);
+    assert!(!stamp.matches(&checked));
+}

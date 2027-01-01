@@ -64,7 +64,8 @@ impl InputStamp {
     }
 
     /// Whether `tree` still gives the recorded value of every entry. A failed read gives
-    /// `None`, so an entry that stays unreadable still matches. The check reads repository
+    /// `None`, so an entry that stays unreadable still matches. A link that reaches a file does not
+    /// match `None`, because the tree of an installation reads no link. The check reads repository
     /// preview selections first, then repository files, files below `node_modules`, the
     /// memberships, the lookups of the template imports, the assets, the identities, and the
     /// directory scans. It stops at the first entry that differs, so the order changes only the
@@ -88,7 +89,8 @@ impl InputStamp {
         } = self;
         let file = |(path, digest): (&PathBuf, &Option<String>)| {
             let selected = previews.get(path).and_then(Option::as_ref).unwrap_or(path);
-            file_digest(tree, selected) == *digest
+            let now = file_digest(tree, selected);
+            now == *digest && (now.is_some() || !links_to_file(tree, selected))
         };
         let mut scan = Scan::default();
         selections_current(previews, |path| selected_file(tree, path))
@@ -147,6 +149,12 @@ fn selected_file(tree: &dyn SourceTree, path: &Path) -> Result<Option<PathBuf>> 
 fn dependency(path: &Path) -> bool {
     path.components()
         .any(|component| component.as_os_str() == "node_modules")
+}
+
+fn links_to_file(tree: &dyn SourceTree, path: &Path) -> bool {
+    let linked = |node: Node| node.lexical_kind == FileKind::Symlink && node.kind == FileKind::File;
+    tree.project(path)
+        .is_ok_and(|node| node.is_some_and(linked))
 }
 
 fn file_digest(tree: &dyn SourceTree, path: &Path) -> Option<String> {

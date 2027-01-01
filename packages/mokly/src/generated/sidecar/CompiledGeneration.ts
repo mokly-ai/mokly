@@ -101,6 +101,7 @@ importLinks?: Array<string>,
 templateImports?: Array<TemplateImport>,
 /**
  * Physical folder where each template import starts, as the import writes it, with its real
- * path. A folder outside the source and dependency roots counts too.
+ * path. A folder outside the source and dependency roots counts too. So does a linked folder of
+ * a package copy that a lookup passed, because another target can give the copy the import.
  */
 templateStarts?: { [key in string]: string }, };

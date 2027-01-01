@@ -215,7 +215,8 @@ pub struct CompiledGeneration {
     #[ts(optional, as = "Option<Vec<TemplateImport>>")]
     pub template_imports: Vec<TemplateImport>,
     /// Physical folder where each template import starts, as the import writes it, with its real
-    /// path. A folder outside the source and dependency roots counts too.
+    /// path. A folder outside the source and dependency roots counts too. So does a linked folder of
+    /// a package copy that a lookup passed, because another target can give the copy the import.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, String>>")]
     pub template_starts: BTreeMap<String, String>,

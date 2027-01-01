@@ -39,6 +39,11 @@ export class LookupRecord {
    * before the file that the lookup gave.
    */
   readonly passed = new Set<string>();
+  /**
+   * The linked folders of the package copies that a lookup passed, with their
+   * real paths. Another target can give a passed copy the missing file.
+   */
+  readonly folders = new Map<string, string>();
   /** The digest, or `null` for no file, of each manifest that decided a lookup. */
   readonly manifests = new Map<string, string | null>();
   /** The links that esbuild can follow and the operating system cannot, or loops. */
@@ -76,6 +81,10 @@ export class LookupRecord {
     for (const { vacancies } of this.targets()) vacancies.add(file);
   }
 
+  folder(link: string, real: string): void {
+    for (const { folders } of this.targets()) folders.set(link, real);
+  }
+
   loop(file: string): void {
     for (const { loops } of this.targets()) loops.add(file);
   }
@@ -104,6 +113,7 @@ export class LookupRecord {
     for (const [key, lookup] of other.open) this.open.set(key, lookup);
     for (const file of other.absences) this.absences.add(file);
     for (const file of other.vacancies) this.vacancies.add(file);
+    for (const [link, real] of other.folders) this.folders.set(link, real);
     for (const file of other.loops) this.loops.add(file);
     for (const [key, fact] of other.layouts) this.layouts.set(key, fact);
     for (const [link, file] of other.links) this.links.set(link, file);

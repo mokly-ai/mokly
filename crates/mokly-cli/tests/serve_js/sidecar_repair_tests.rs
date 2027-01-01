@@ -17,7 +17,7 @@ pub(super) struct Repair {
 }
 
 /// A screen that shows `label` of the module `specifier`.
-fn labelled(specifier: &str) -> String {
+pub(super) fn labelled(specifier: &str) -> String {
     format!(
         "import {{ label }} from '{specifier}';\n{}",
         source("Home").replace("Home</h1>", "Home {label}</h1>")

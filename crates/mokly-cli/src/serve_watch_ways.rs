@@ -217,8 +217,8 @@ pub(super) fn present_ways(plan: &Plan, files: &dyn Observers) -> TemplateWays {
 /// So the first way that changed since its begin gives an event.
 pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
     let lock = || state.lock().unwrap_or_else(|error| error.into_inner());
-    let active = lock().active_plan();
-    let mut ways = present_ways(&active, files);
+    let adopted = lock().plan.clone();
+    let mut ways = present_ways(&adopted, files);
     let mut repaired = BTreeSet::new();
     let (plan, observer) = {
         let mut state = lock();
@@ -226,7 +226,7 @@ pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
             let Some(way) = ways.get_mut(&written).filter(|way| **way != before) else {
                 continue;
             };
-            let place = place(&written, &way.directory, &active);
+            let place = place(&written, &way.directory, &adopted);
             if !state.moves.counted(Way::Template, &place) {
                 let now = std::mem::replace(way, before);
                 for (place, target) in now.places {
@@ -266,7 +266,7 @@ fn present(written: &Path, files: &dyn Observers) -> TemplateWay {
 
 #[cfg(all(test, unix))]
 #[path = "_tests_/serve_watch_ways_tests.rs"]
-mod serve_watch_ways_tests;
+pub(crate) mod serve_watch_ways_tests;
 
 #[cfg(all(test, unix))]
 #[path = "_tests_/serve_watch_file_links_tests.rs"]
