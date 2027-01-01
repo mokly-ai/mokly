@@ -210,7 +210,7 @@ Agent tab of the viewer's right panel, and the live stage.
   on Try again in the log of its session sends nothing, and the composer sends
   the reader's own text.
 - The composer offers no message that the log shows as sent after the Try again
-  began, such as from another window.
+  began, such as from another window. It offers none until the log is read.
 - The messages that did not go stay in the page's memory only. They are gone
   after a reload, after a sign-out and for another reader. The log keeps its
   Try again.

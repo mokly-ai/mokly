@@ -24,11 +24,11 @@ interface KeptRetry {
   /** Whether the retry runs, also after its viewer went. */
   runs: boolean;
   /**
-   * The sequence of the session's newest event as the retry began. A message
-   * of `rest` after it went from elsewhere, or its answer was lost.
+   * The sequence of the newest event that the log showed as the retry began. A
+   * message of `rest` after it went from elsewhere, or its answer was lost.
    */
-  after: number | undefined;
-  /** The sequences of the messages that Mokly took from it, also before a refusal. */
+  after: number;
+  /** The sequences of the messages that Mokly took from it. */
   taken: readonly number[];
 }
 
@@ -61,7 +61,7 @@ function keptRetries(): KeptRetries {
 
 /**
  * The retries of each reader. They live outside React, because the browser's
- * Back mounts the whole app again, with its root layout.
+ * Back can mount the whole app again, with its root layout.
  */
 const byReader = new Map<string, KeptRetries>();
 
@@ -117,7 +117,6 @@ function unsent(
   { rest, after, taken }: KeptRetry,
   events: readonly AgentSessionEvent[],
 ): readonly SentMessage[] {
-  if (after === undefined) return rest;
   const went = events
     .filter((event) => event.kind === "message")
     .filter(({ sequence }) => sequence > after && !taken.includes(sequence))
@@ -134,14 +133,11 @@ export interface BranchRetries {
   /** Whether a retry of the session runs now, in this viewer or an earlier one. */
   runs: (sessionId: string) => boolean;
   /**
-   * The messages that the session's retry has still to send, or nothing.
-   * `sending` says whether this viewer's own send works: a retry that runs
-   * without it belongs to an earlier viewer, and the composer stays free.
+   * The messages that the session's retry left to send, or nothing: while it
+   * runs, so that the composer of a later viewer stays free, and until the log
+   * is read, because only the log says which of them went since.
    */
-  rest: (
-    sessionId: string,
-    sending: boolean,
-  ) => readonly SentMessage[] | undefined;
+  rest: (sessionId: string) => readonly SentMessage[] | undefined;
   /**
    * Run a retry of `messages`. `send` calls `taken` after each message that
    * Mokly took, with those after it and the sequence of its event. A refusal
@@ -183,12 +179,11 @@ export function useBranchRetries(
   const run = useCallback<BranchRetries["run"]>(
     async (sessionId, messages, send) => {
       const place = key(sessionId);
-      const before = kept.all().get(place);
       let retry: KeptRetry = {
         rest: messages,
         runs: true,
-        after: eventsOf(sessionId)?.at(-1)?.sequence ?? before?.after,
-        taken: before?.taken ?? [],
+        after: eventsOf(sessionId)?.at(-1)?.sequence ?? 0,
+        taken: [],
       };
       kept.set(place, retry);
       try {
@@ -209,11 +204,11 @@ export function useBranchRetries(
   return useMemo(
     () => ({
       runs: (sessionId) => kept.all().get(key(sessionId))?.runs === true,
-      rest: (sessionId, sending) => {
+      rest: (sessionId) => {
         const retry = all.get(key(sessionId));
-        if (!retry) return undefined;
-        if (retry.runs) return sending ? retry.rest : undefined;
-        const rest = unsent(retry, eventsOf(sessionId) ?? []);
+        const events = eventsOf(sessionId);
+        if (!retry || retry.runs || !events) return undefined;
+        const rest = unsent(retry, events);
         return rest.length > 0 ? rest : undefined;
       },
       run,

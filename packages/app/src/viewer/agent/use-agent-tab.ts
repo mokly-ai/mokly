@@ -60,7 +60,7 @@ export interface AgentTabState {
    * send, the first of them refused when a refusal stopped it, or nothing.
    * They stay until they went or met a refusal that no retry can pass, also
    * through a notice, a pause, a send from another place and a move to another
-   * thread. While a retry runs that an earlier viewer started, it gives nothing.
+   * thread. While a retry runs, and until the log is read, it gives nothing.
    */
   rest: (session: AgentSession) => readonly SentMessage[] | undefined;
   /** The context that each send of the composer gives, and its chip. */
@@ -253,7 +253,7 @@ export function useAgentTab(input: {
     send,
     sendFrom,
     sendAgain,
-    rest: (session) => retries.rest(session.id, send.pending),
+    rest: (session) => retries.rest(session.id),
     context,
     refusals,
     forgetNoLogin,

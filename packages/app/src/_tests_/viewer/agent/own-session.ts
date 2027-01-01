@@ -190,6 +190,7 @@ export async function drawOwnSession(
       onStarted: nothing,
       onSpent: setSpent,
       context: noContext,
+      log: follow.events,
     });
     around.timeBack = () => act(() => setSpent(null));
     around.settingsClosed = () => act(() => tab.forgetNoLogin());

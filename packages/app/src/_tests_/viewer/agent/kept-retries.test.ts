@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 
+import type { AgentAttachment } from "../../../data/agent-attachments";
 import type { AgentSessionEvent } from "../../../data/agent-sessions";
 import { agentMessage } from "../../data/agent-fixtures";
 import { signedIn } from "../../session/signed-in-doubles";
@@ -35,14 +36,21 @@ async function drawn(t: TestContext, change?: Parameters<typeof branches>[0]) {
   const { one, two, hero } = branches(change);
   const page = await branchesTab(t, { one, two });
   /** The session's log gets a message of the reader from another window. */
-  const elsewhere = (body: string) => {
+  const elsewhere = (body: string, attachments: AgentAttachment[] = []) => {
     const sequence = hero.events.length + 1;
-    const event = { ...agentMessage(sequence), body };
+    const event = { ...agentMessage(sequence), body, attachments };
     hero.events.push(event);
     hero.session = { ...hero.session, lastSequence: sequence };
   };
   return { page, hero, elsewhere };
 }
+
+const file: AgentAttachment = {
+  attachmentId: "page",
+  name: "page.html",
+  mediaType: "text/plain; charset=utf-8",
+  sizeBytes: 184_000,
+};
 
 /** What the composer says and what went so far. */
 const state = (page: Page) => ({ send: page.shown().send, sent: page.sent });
@@ -188,23 +196,40 @@ test("the second of two messages with the same text waits for Try again after th
   assert.deepEqual(state(page), { send: "Try again", sent: [first, first] });
 });
 
-test("a retry that the reader pressed while the log did not load still knows what went before it", async (t) => {
+test("one message that went from another window takes one of two kept messages with the same text", async (t) => {
   const { page, elsewhere } = await drawn(t, sameText);
   await page.retryTurn();
-  await page.openThreads("two");
+  await page.refuse("unavailable");
+  elsewhere(first);
+  await page.openThreads("two", "one");
+  await page.send();
+  await page.take();
+  assert.deepEqual(state(page), { send: "Send", sent: [first, first] });
+});
+
+test("a kept message still waits after the same text went from another window with other files", async (t) => {
+  const { page, elsewhere } = await drawn(t);
+  await page.retryTurn();
   await page.take();
   await page.refuse("unavailable");
-  page.failLog(true);
-  await page.openThreads("one");
-  await page.send();
+  elsewhere(second, [file]);
+  await page.openThreads("two", "one");
+  assert.equal(page.shown().send, "Try again");
+});
+
+test("no kept message is offered until the log is read, which says what went", async (t) => {
+  const { page, elsewhere } = await drawn(t);
+  await page.retryTurn();
   await page.refuse("unavailable");
-  assert.deepEqual(page.sent, [first, first, first]);
+  elsewhere(first);
+  page.failLog(true);
+  await page.openThreads("two", "one");
+  await page.send();
+  assert.deepEqual(state(page), { send: "Send", sent: [first] });
   page.failLog(false);
   await page.openThreads("two", "one");
-  assert.equal(page.shown().send, "Try again", "its own first message went");
-  elsewhere(first);
-  await page.read();
-  assert.equal(page.shown().send, "Send");
+  await page.send();
+  assert.deepEqual(page.sent, [first, second]);
 });
 
 test("the log's Try again sends the messages again after a retry whose messages all went behind another thread", async (t) => {

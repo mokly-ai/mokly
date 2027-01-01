@@ -9,6 +9,7 @@ import { act, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import type { ReactNode } from "react";
 
+import type { AgentFollowState } from "../../../data/agent-follow-state";
 import {
   ConfigurationProvider,
   useAgentMessagesPaused,
@@ -62,16 +63,19 @@ const tabInput = {
 function agentTab(t: TestContext, ...answers: Response[]) {
   const requests = agentRequests(t, ...answers);
   const facts: Spent[] = [];
+  /** The log that the tab shows from the next render on. */
+  const shown: { log?: AgentFollowState["events"] } = {};
   const hook = renderHook(
     (branchName: string) =>
       useAgentTab({
         ...tabInput,
         branchName,
+        log: shown.log,
         onSpent: (fact) => facts.push(fact),
       }),
     { initialProps: tabInput.branchName, wrapper: ConfiguredPage },
   );
-  return { ...hook, facts, requests };
+  return { ...hook, facts, requests, shown };
 }
 
 /** Send a place's text and wait for the API's answer. */
@@ -232,7 +236,7 @@ test("a send from another place leaves the rest of a session's retry as its refu
     refusal(400, reason, undefined),
     Response.json(agentSession({ id: "new" }), { status: 201 }),
   ];
-  const { result } = agentTab(
+  const { result, rerender, shown } = agentTab(
     t,
     ...answers("agent-messages-paused"),
     ...answers("permission-denied"),
@@ -243,6 +247,8 @@ test("a send from another place leaves the rest of a session's retry as its refu
     ["denied", undefined],
   ] as const) {
     const own = agentSession({ id });
+    shown.log = { sessionId: id, state: { status: "ready", value: [] } };
+    rerender(tabInput.branchName);
     await act(async () => {
       result.current.sendAgain(own, messages);
       await setImmediate();
