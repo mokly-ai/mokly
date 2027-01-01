@@ -9,6 +9,7 @@ import type { Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
 import { storybookTitle } from "./story-ids.js";
+import { followLoaders } from "./story-loaders.js";
 import { composeMoklyParameter } from "./story-parameter-merge.js";
 import { previewSetupHooks } from "./story-setup.js";
 import { storybookFolder, storybookPeer } from "./storybook-folders.js";
@@ -20,6 +21,7 @@ type ProjectAnnotations = ReturnType<typeof Storybook.setProjectAnnotations>;
 type StoryInput = Parameters<typeof Storybook.composeStory>[0];
 type StoryMeta = Parameters<typeof Storybook.composeStory>[1];
 type BeforeEach = NonNullable<ProjectAnnotations["beforeEach"]>;
+type Loaders = NonNullable<ProjectAnnotations["loaders"]>;
 type CaptureContext = (
   context: Csf.StoryContext<Storybook.ReactRenderer>,
 ) => void;
@@ -133,7 +135,8 @@ export function readStories(
         // The combined project hooks include core and addon hooks.
         if (beforeEach)
           project.beforeEach = wrapBeforeEach(beforeEach, render.cleanups);
-        project.loaders = [render.captureContext, ...(loaders ?? [])];
+        const followed = followLoaders(loaders ?? []);
+        project.loaders = [render.captureContext, ...followed];
       }
       const story = wrap(authored) as StoryInput;
       const composedMeta = wrap({ ...meta }) as StoryMeta;
@@ -200,7 +203,8 @@ function enumerableStoryMeta(meta: Record<string, unknown>): StoryMeta {
 
 interface HookAnnotations {
   beforeEach?: BeforeEach;
-  story?: Pick<HookAnnotations, "beforeEach">;
+  loaders?: Loaders;
+  story?: Pick<HookAnnotations, "beforeEach" | "loaders">;
 }
 
 function wrapStoryHooks(
@@ -208,18 +212,19 @@ function wrapStoryHooks(
   cleanups: Csf.CleanupCallback[],
 ): unknown {
   if (!isRecord(value)) return value;
-  const { beforeEach, story } = value as HookAnnotations;
-  if (!beforeEach && !story?.beforeEach) return value;
-
-  const overrides = {
+  const annotations = value as HookAnnotations;
+  const wrap = ({ beforeEach, loaders }: HookAnnotations) => ({
     ...(beforeEach && { beforeEach: wrapBeforeEach(beforeEach, cleanups) }),
-    ...(story?.beforeEach && {
-      story: {
-        ...story,
-        beforeEach: wrapBeforeEach(story.beforeEach, cleanups),
-      },
-    }),
+    ...(loaders && { loaders: followLoaders(loaders) }),
+  });
+  const { story } = annotations;
+  const nested = wrap(story ?? {});
+  const overrides = {
+    ...wrap(annotations),
+    ...(Object.keys(nested).length && { story: { ...story, ...nested } }),
   };
+  if (!Object.keys(overrides).length) return value;
+
   const descriptors = {
     ...Object.getOwnPropertyDescriptors(value),
     ...Object.getOwnPropertyDescriptors(overrides),

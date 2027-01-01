@@ -114,9 +114,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the folder, and the `beforeAll` hooks that `previewSetupHooks` reads. It
   passes the cache from `describeStoryFile` to `orderedExports`. For a render,
   it wraps the `beforeEach` hooks of the project, the meta, and the story, so
-  that each returned cleanup goes to the cleanup list of that render. It also
-  adds a first project loader that gives the render the context that `load()`
-  prepares.
+  that each returned cleanup goes to the cleanup list of that render. It wraps
+  the loaders of these levels with `followLoaders`. It also adds a first project
+  loader that gives the render the context that `load()` prepares.
+- [`src/sidecar/story-loaders.ts`](./story-loaders.ts) holds
+  `followLoaders`, which keeps each loader in a set of the process until it ends.
+  `refuseLateLoaders` sends `fresh-worker-required` while a loader of an earlier
+  story still runs. `Session` calls it before `describe` and before each render
+  but a story. `withoutLateLoaders` renders a story, and beside such a loader it
+  keeps only a result with the reason of the story that left the loader.
 - [`src/sidecar/story-ids.ts`](./story-ids.ts) caches published IDs from
   Storybook's source indexer and the first matching stories entry.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,

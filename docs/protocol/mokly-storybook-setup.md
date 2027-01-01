@@ -20,6 +20,22 @@ that loaded data and hook state match the props of the render. Running loaders
 and hooks with saved args was rejected, because an edited or unset prop then
 keeps its saved value in what they prepare.
 
+Storybook starts the loaders of one level together. When one of them throws, the
+story fails at once, and another loader can still run. No later story, screen,
+component, or page renders beside that loader. When it still runs at the next
+render, a fresh sidecar makes that render. Exception: a story that fails for the
+same reason as the story that left the loader keeps its failed view. A loader
+that ended before the next render needs no fresh sidecar, so a change that it
+made stays, as the change of any other loader does.
+
+Decision: the failed story does not wait, and only work that is left costs a
+process. Waiting for each loader was rejected, because a loader that waits for a
+stopped server then stops the build at the
+[render deadline](./mokly-sidecar-lifecycle.md#cancellation-and-timeouts) with
+another error. A fresh sidecar after each failed loader was rejected, because
+most of them leave no work. The exception keeps the build short when many stories
+need one server that is down.
+
 Each story render runs the cleanups that its own `beforeEach` hooks return. The
 sidecar runs them in the reverse order of their hooks, after the markup of the
 render is complete. It runs them also when a loader, a `beforeEach` hook, or
