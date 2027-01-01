@@ -1,5 +1,7 @@
 # Viewer Address State
 
+Status: Back and Forward can change the address while the page still shows the earlier selection, and they can mount the app again, until the Back and Forward item (`plans/follow-ups/back-to-a-screen-mounts-the-app-again.md`) repairs both.
+
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 reference addresses, the address of a reference at one commit, alias
