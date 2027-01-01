@@ -165,6 +165,7 @@ test("modified and explicit targets open only canonical parent-owned contexts", 
 
   for (const selector of ["#top-link", "#parent-link"]) {
     await page.goto(`${suiteState.navigation.url}/view/fixture/nested/home/`);
+    await expectFrameTakesInput(page.locator(canvasFrame("mobile")));
     await page.frameLocator(canvasFrame("mobile")).locator(selector).click();
     await expectDestination(page);
   }
