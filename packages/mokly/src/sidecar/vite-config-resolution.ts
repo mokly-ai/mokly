@@ -1,16 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash } from "node:crypto";
-import fs from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
 import type {
   ResolveFnOutput,
   ResolveHookContext,
   ResolveHookSync,
 } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
-import { answerResolve, registerBaseHooks } from "./base-resolve-hooks.js";
-import { missingFile } from "./file-digests.js";
+import { answerResolve, registerSideHooks } from "./base-resolve-hooks.js";
 import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
@@ -21,16 +18,16 @@ import { probeNodeImport } from "./vite-import-probes.js";
 import { recordSelection } from "./vite-late-loads.js";
 import {
   mappedSide,
+  moduleUrl,
   nameQuery,
   nativeRequire,
-  nodeFile,
   resolveNodeFile,
   sideModule,
 } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport, recordNodeLoad } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
-import { SetupLoad } from "./vite-setup-load.js";
+import { recordLocalModule, SetupLoad } from "./vite-setup-load.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 import {
   compilePackages,
@@ -45,6 +42,8 @@ interface Scope {
   postcss?: SetupLoad;
   /** The files that `tsx` loads for a config itself. */
   compiled?: SetupLoad;
+  /** What `require.resolve` finds, where Node runs no hook for it. */
+  resolved?: SetupLoad;
 }
 
 /** Include installed preset modules in a Storybook setup's input record. */
@@ -89,11 +88,13 @@ async function recordSetup<T>(
 ): Promise<T> {
   installHooks(scope.lookup);
   const compiled = new SetupLoad(scope.lookup.paths);
-  Object.assign(scope, { record, compiled });
+  const resolved = new SetupLoad(scope.lookup.paths);
+  Object.assign(scope, { record, compiled, resolved });
   try {
     return await active.run(scope, run);
   } finally {
     compiled.join(record);
+    resolved.joinResolved(record);
     delete scope.record;
   }
 }
@@ -116,21 +117,23 @@ export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
 
 function installHooks(lookup: ViteLookup | undefined): void {
   registerSetupHooks();
-  if (lookup) answerResolve(mappedSide(lookup.paths));
+  if (lookup) answerResolve();
 }
 
 function registerSetupHooks(): void {
   if (installed) return;
   compilePackages(() => viteConfigLookup() !== undefined);
-  registerBaseHooks(basePaths, {
-    resolve(specifier, context, nextResolve) {
+  registerSideHooks(() => active.getStore() && { base: basePaths() }, {
+    resolve(specifier, context, nextResolve, resolving = false) {
       const scope = active.getStore();
       const setup = scope?.record;
       const load =
         setup &&
-        [scope.postcss, scope.compiled].find((load) =>
-          load?.imports(specifier, context.parentURL),
-        );
+        (resolving
+          ? scope.resolved
+          : [scope.postcss, scope.compiled].find((load) =>
+              load?.imports(specifier, context.parentURL),
+            ));
       if (load) scope.record = load.record;
       let selected: string | undefined;
       try {
@@ -143,11 +146,17 @@ function registerSetupHooks(): void {
           select();
         selected = result.url;
         if (scope) recordNodeImport(context, result.url);
-        recordLocalModule(result.url);
-        if (setup) load?.add(result.url, setup);
+        if (scope?.record)
+          recordLocalModule(
+            scope.record,
+            scope.lookup.paths,
+            result.url,
+            scope.storybook,
+          );
+        if (setup && !resolving) load?.add(result.url, setup);
         return result;
       } finally {
-        recordSelection(specifier, context, selected);
+        if (!resolving) recordSelection(specifier, context, selected);
         if (scope && setup) scope.record = setup;
       }
     },
@@ -243,40 +252,14 @@ function resolveConfigModule(
     scope.lookup.sync(source, importer, (_, parentURL) =>
       active.exit(() =>
         Array.from(context.conditions).includes("require")
-          ? pathToFileURL(
+          ? moduleUrl(
               createRequire(fileURLToPath(parentURL) + query).resolve(
                 specifier,
               ),
-            ).href
+            )
           : nextResolve(specifier, { ...context, parentURL }).url,
       ),
     ),
   );
   return { url, shortCircuit: true };
-}
-
-function recordLocalModule(url: string): void {
-  const scope = active.getStore();
-  const file = nodeFile(url);
-  if (!scope?.record || file === undefined) return;
-  const { paths } = scope.lookup;
-  if (
-    !paths.repositoryOwned(file) &&
-    !(scope.storybook && paths.dependencyDirectory(file))
-  )
-    return;
-
-  if (paths.repositoryOwned(file)) scope.record.moduleScope(file);
-  let digest: string | undefined;
-  try {
-    if (fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
-      const bytes = fs.readFileSync(file, {
-        flag: fs.constants.O_RDONLY | fs.constants.O_NONBLOCK,
-      });
-      digest = createHash("sha256").update(bytes).digest("hex");
-    }
-  } catch (error) {
-    if (!missingFile(error)) throw error;
-  }
-  scope.record.read(file, digest);
 }

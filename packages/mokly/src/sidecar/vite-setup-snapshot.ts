@@ -10,6 +10,7 @@ import { directorySnapshots, metadataPath } from "./resolution-inputs.js";
 import { INSTALLED_INPUT_PREFIX } from "./source-dependencies.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import type { VitePostcssLookup } from "./vite-postcss-lookup.js";
+import type { ResolvedFiles } from "./vite-resolved-files.js";
 import { setupCandidate, setupChanged } from "./vite-setup-input.js";
 import type { SetupInput } from "./vite-setup-input.js";
 import { reached, sameProbe } from "./vite-setup-record.js";
@@ -38,6 +39,8 @@ interface SetupObservations {
   postcss: SetupInput[];
   rebuild: SetupInput[];
   lookupDirectories: Map<string, string[]>;
+  /** The files that the setup can also write, so their change is no failure. */
+  resolved: ResolvedFiles;
 }
 
 /** A changed list fails the compile, so a new socket or FIFO stays out of it. */
@@ -72,6 +75,7 @@ export async function setupSnapshot(
     postcss: await files.postcss.snapshot(),
     rebuild: await rebuildInputs(files.rebuild, paths),
     lookupDirectories,
+    resolved: record.resolved,
   });
 }
 
@@ -112,6 +116,7 @@ export async function recordedSetup(
     postcss: await files.postcss.initial,
     rebuild,
     lookupDirectories: current.lookupDirectories,
+    resolved: record.resolved,
   });
   if (record.changed !== undefined) setupChanged(record.changed);
   if (record.appeared) throw new FreshViteWorker();
@@ -120,7 +125,7 @@ export async function recordedSetup(
 }
 
 export function setupEvidence(observed: SetupObservations) {
-  const { probes, env, lookupDirectories } = observed;
+  const { probes, env, lookupDirectories, resolved } = observed;
   // A FIFO at an absent candidate gives the setup nothing to read.
   const settings = [...observed.settings.values()].map(({ name, digest }) => ({
     name,
@@ -141,6 +146,7 @@ export function setupEvidence(observed: SetupObservations) {
   ]);
   const canonical = new Map<string, Set<string | null>>();
   for (const { name, digest } of [
+    ...resolved.reads,
     ...inputs,
     ...settings,
     ...envInputs.filter((input) => input.render),
@@ -162,7 +168,16 @@ export function setupEvidence(observed: SetupObservations) {
       ),
     )
     .digest("hex");
-  return { ...observed, stamp, inputs, envInputs, digest };
+  return {
+    ...observed,
+    stamp,
+    /** An input that a loader read has the last place, because its state decides. */
+    get inputs(): SetupInput[] {
+      return [...resolved.inputs, ...inputs];
+    },
+    envInputs,
+    digest,
+  };
 }
 
 export type SetupSnapshot = ReturnType<typeof setupEvidence>;

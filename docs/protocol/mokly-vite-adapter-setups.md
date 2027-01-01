@@ -107,46 +107,69 @@ effects.
 
 ## Files That A Plugin Loads Through Node
 
-A plugin of the setup, such as a PostCSS plugin, can load a repository module with
-`require` or `import()` while it handles a stylesheet, a JavaScript module, or a
-generated module, after the config loaded. These files are then inputs:
+A plugin of the setup can load a repository module with `require` or `import()` while it handles a
+stylesheet, a JavaScript module, or a generated module. These files are then inputs:
 
 - the module, and each repository module that it loads while it starts;
-- for a workspace package that a name selects, also the `package.json` that selects
-  the module;
+- for a workspace package that a name selects, also the `package.json` that selects the module;
 - for a path that gives no file, each candidate of the lookup, as an absent file.
 
-A file that a plugin loads for a stylesheet is an input of each stylesheet whose
-transform used it, also when Node keeps the module from an earlier stylesheet. A file
-that a plugin loads for a JavaScript module or a generated module is an input of each
-entry, like a file that a plugin reports for one. It stays an input until the sidecar
-process ends, because a plugin can keep the module in a variable and use it again
-without a load.
+A file that a plugin loads for a stylesheet is an input of each stylesheet whose transform used it,
+also when Node keeps the module from an earlier stylesheet. A file that a plugin loads for a module
+is an input of each entry, like a file that a plugin reports for one. It stays an input until the
+sidecar process ends, because a plugin can keep the value in a variable.
 
-Node keeps a module for the life of the process. So in Serve, an edit of such a file
-replaces the sidecar process, as the [input
-rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) say. An edit does not load
-the setup again for a stylesheet that did not use the file. A document can still
-link to such a file, because it is no protected source.
+Node keeps a module for the life of the process. So in Serve, an edit of such a file replaces the
+sidecar process, as the [input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) say. An edit
+does not load the setup again for a stylesheet that did not use the file. A document can still link
+to such a file, because it is no protected source.
 
-A plugin or the config can write the module itself. A file that one of them writes
-during the request, before a plugin loads it, is an output and no input. When a plugin
-writes the file after its use, `build` keeps the state that Node loaded first as the
-input, and the write does not fail the build.
+A file that a plugin or the config writes during the request, before a plugin loads it, is an output
+and no input. When a plugin writes the file after its use, `build` keeps the state that Node loaded
+first as the input, and the write does not fail the build.
 
-A plugin can load the module that it transforms again with a new query, such as
-`import(id + "?t=1")`. An edit of that module then keeps the process, because the new
-query loads the new bytes. A file that the plugin reads in another way, such as with
-`readFileSync` at a path from `require.resolve`, is an input only when the plugin
-reports it.
+A plugin can load the module that it transforms again with a new query, as in `import(id + "?t=1")`.
+An edit of that module then keeps the process, because the new query loads the new bytes. A file that
+a plugin reads itself while it handles a module is an input only when the plugin reports it.
 
-Decision: the file is an input of the stylesheet. Rejected: an input of the whole
-setup, because an edit would then load the setup again for every stylesheet.
-Rejected: a protected source like a file that a plugin reports, because a document
-can then no longer link to a file that only a plugin loads. Decision: for modules, the
-file is an input of each entry. Rejected: an input of only the modules whose transform
-loaded it, because Serve and Changes then miss an edit when another module gets the
-value from a variable of the plugin.
+Decision: the file is an input of the stylesheet. Rejected: an input of the whole setup, because an
+edit would then load the setup again for every stylesheet. Rejected: a protected source like a file
+that a plugin reports, because a document can then no longer link to it. Decision: for modules, the
+file is an input of each entry. Rejected: an input of only the modules whose transform loaded it,
+because Serve and Changes then miss an edit when another module gets the value from a variable.
+
+## Files That A Setup Finds With `require.resolve`
+
+A setup can find a file with `require.resolve` and read it itself. Mokly does not
+see that read. So each repository file that the call finds while the setup loads is
+an input of the setup, and also each name that the call tried before it. An edit of
+the file, or a new file at such a name, loads the setup again.
+
+Before Node 24.15, a setup can also write such a file:
+
+- A file that is gone when the setup has loaded is no input.
+- A write after the call fails no request, and neither does a new file at a name that
+  the call tried. In Serve it follows the [rule for a change during a
+  request](./mokly-watch-runtime.md#changes-during-a-vite-request), because Mokly
+  cannot tell it from a save of the author. In `build` it changes nothing.
+- After a request that changed a file, a new file at a tried name starts no rebuild,
+  because a setup can create another name in each load.
+- A file that changes while the setup loads moves no render input key, because a
+  setup can write another text in each load.
+
+From Node 24.15 on, each of these files must keep its state after the call finds
+it. Otherwise, the setup fails as changed during the compile.
+
+A package that only a package root has is found too, such as a PostCSS plugin that
+a config names as text. Before Node 24.15, a resolver that the project installs
+after the start of the setup gets the error of Node first.
+
+Decision: the found file is an input, because a setup normally reads it. This also
+applies to a module of a page, such as the target of an alias, so an edit of it
+renders each page again. A setup that needs only the path can use `path.resolve`.
+Rejected: only the files that the setup loads as modules, because Serve and Changes
+then miss an edit of a data file. Rejected: no input when a page imports the file,
+because the setup can read its text too, and the page is then out of date.
 
 ## Folders That A Setup Searches
 
@@ -155,6 +178,11 @@ A config, a module that it loads, and a plugin can call `require.resolve` with
 `vite build`. So a folder without the package gives the error of Node, also when
 the folder of the caller has the package. Each supported Node release gives the
 same answer. A call without `paths` starts at the folder of the caller.
+
+A project can replace the resolver of Node, for example for an alias. Its resolver
+can answer `require` and `require.resolve` with the name of a builtin module, such
+as `fs`, or with another name that is no file. The setup then gets that module or
+that name, as in `vite build`.
 
 ## File URLs
 

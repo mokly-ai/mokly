@@ -42,6 +42,10 @@ export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 /** Keep server lifetimes and watched events together for one side. */
 export class ViteContexts {
   private readonly contexts = new Map<string, ViteContext>();
+  /** Whether a rebuild can follow the request that runs now. */
+  private rebuilds = false;
+  /** Whether the last equal request changed a file that a setup can keep. */
+  private repeats = false;
 
   constructor(private readonly diagnostic: (line: string) => void) {}
 
@@ -106,6 +110,10 @@ export class ViteContexts {
           install,
         },
       );
+      const { resolved } = graph.setup.state;
+      resolved.watched = this.rebuilds;
+      // A setup can create another new file in each load, which no earlier request names.
+      if (this.repeats) resolved.settleNew();
       const { lookup } = graph.input;
       const root = lookup.paths.sourceRoot;
       if (setup.storybook === undefined)
@@ -170,6 +178,8 @@ export class ViteContexts {
     expected: ExpectedWrites | undefined,
     bundle = false,
   ): Promise<RequestWrites | undefined> {
+    this.rebuilds = expected !== undefined;
+    this.repeats = !!expected?.files.length;
     const writes = expected && new RequestWrites(paths, expected);
     startLateLoads(paths.sourceRoot, bundle, writes);
     if (!writes) return undefined;
@@ -185,22 +195,28 @@ export class ViteContexts {
   async settleWrites(
     writes: RequestWrites | undefined,
     nested = true,
+    written: readonly string[] = [],
   ): Promise<Record<string, string | null>> {
     const contexts = [...this.contexts.values()];
     for (const context of contexts) context.keepOptions();
-    if (writes) return writes.settle(contexts);
+    if (writes) return writes.settle(contexts, written);
     for (const context of contexts) await context.settle(undefined, nested);
     return {};
   }
 
-  /** End a failed request. A file that cannot be read now does not hide the failure. */
+  /**
+   * End a failed request, which `started` these graphs. A file that cannot be read now does
+   * not hide the failure.
+   */
   async settleFailure(
     writes: RequestWrites | undefined,
+    started: readonly ViteInputs[],
   ): Promise<Record<string, string | null> | undefined> {
     if (writes)
       for (const context of this.contexts.values())
         context.keepLoaded((file) => writes.wrote(file));
-    return this.settleWrites(writes).catch(() => undefined);
+    const written = started.flatMap(({ setupWrites }) => setupWrites?.() ?? []);
+    return this.settleWrites(writes, true, written).catch(() => undefined);
   }
 
   /**

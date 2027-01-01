@@ -235,16 +235,13 @@ export class ViteCssTransform {
         setup.state,
         new Set([file, ...inputs, ...nested.rewritten]),
       );
-      const sourceDigest = await metadataDigest(
-        file,
-        {},
-        input.files.get(file),
-      );
-      if (!sourceDigest || active.text === undefined)
+      const ownDigest = await metadataDigest(file, {}, input.files.get(file));
+      if (!ownDigest || active.text === undefined)
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
         const { vacancies, loads } = input.paths.lookups;
-        if (vacancies.has(name) || loads.has(name)) continue;
+        const unchecked = [vacancies, loads, setup.state.resolved];
+        if (unchecked.some((files) => files.has(name))) continue;
         // An install that ends now starts a rebuild. It is no reason to fail.
         if (input.install.files.has(name)) continue;
         if (nested.replaced.has(name) || nested.rewritten.has(name)) continue;
@@ -262,7 +259,7 @@ export class ViteCssTransform {
       return {
         snapshot: {
           file,
-          digest: sourceDigest,
+          digest: ownDigest,
           dependencies: dependencyDigests,
           ownerAliasManifests: input.paths.lookups.manifests,
           layouts: input.paths.lookups.layouts,
@@ -270,7 +267,7 @@ export class ViteCssTransform {
         result: {
           text: active.text,
           ...active.bindings,
-          sourceDigest,
+          sourceDigest: ownDigest,
           dependencies,
           importedBy,
           ...(importLinks.length && { importLinks }),

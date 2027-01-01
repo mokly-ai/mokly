@@ -75,6 +75,8 @@ export interface ViteInputs {
    * absence of each. A request that keeps an earlier setup has none.
    */
   setupReads?: () => Iterable<[string, string | null | undefined]>;
+  /** The files of `setupReads` that somebody wrote while the setup loaded. */
+  setupWrites?: () => string[];
   install: ViteInstallState;
   diagnostic: (line: string) => void;
   cssModules: Set<string>;

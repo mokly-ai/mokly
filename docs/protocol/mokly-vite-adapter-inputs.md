@@ -44,6 +44,8 @@ These files are inputs of a Vite compile, present or absent:
   under the [watch rules](./mokly-watch.md#watch-inputs), except the sources,
   modules, and stylesheet inputs that Mokly already classifies;
 - the [state files of the installation](./mokly-vite-adapter-packages.md);
+- each file that a setup [finds with
+  `require.resolve`](./mokly-vite-adapter-setups.md#files-that-a-setup-finds-with-requireresolve);
 - each file that a plugin of the setup loads with `this.load` or reports with
   `this.addWatchFile` while Vite transforms a module, also when an import
   makes the file a module of the graph.
@@ -169,11 +171,10 @@ file outside these roots, and the sidecar reports such a file with a
 are inputs too.
 
 Decision: the PostCSS config candidates are inputs without a watch rule, and a
-`rebuild` rule makes each other file that the setup reads an input. Rejected:
-a record of every file that the setup reads, because Vite reads some files in
-native code, and the record then misses them. Rejected: inputs for the PostCSS
-config only, because an edit to another file that the setup reads then shows
-only after Serve restarts.
+`rebuild` rule makes an input of a file that the setup reads and that is not in the
+list above. Rejected: a record of every file that the setup reads, because Vite reads
+some files in native code, and the record then misses them. Rejected: inputs for the
+PostCSS config only, because Serve then misses an edit of another file.
 
 A plugin's report of a file outside the source root and the selected dependency
 roots is skipped with a sidecar [`diagnostic`
@@ -189,9 +190,8 @@ of the [source
 inventory](./mokly-source-protection.md#complete-source-inventory).
 
 Each file that a `composes` of a CSS Module reads is an input of that CSS
-Module, also when no plugin reports the file. A change to the file has the
-same effect as an edit of that CSS Module. Such a file is also a protected
-input under the
+Module, also when no plugin reports the file. A change to the file has the same
+effect as an edit of that CSS Module. Such a file is also a protected input under the
 [stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms).
 
 A file that a plugin of the setup writes is a watched change like any other

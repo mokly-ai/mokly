@@ -28,7 +28,7 @@ const sources = new Map<string, { real: string; digest: string }[]>();
 const modules = createRequire(import.meta.url);
 /** When the process read the first bytes of each file in `sources`. */
 const readTimes = new Map<string, number>();
-/** The addresses whose bytes Node loaded. A lookup alone gives a file without a load. */
+/** The addresses and files whose bytes Node loaded. A lookup alone gives a file without a load. */
 const loaded = new Set<string>();
 /**
  * The files that Node selected for a repository file that it did not load itself: a source
@@ -99,7 +99,7 @@ export function recordNodeLoad(url: string): void {
       equal ? known : now.map(({ real }) => ({ real, digest: "" })),
     );
   if (!equal) changes += 1;
-  loaded.add(url);
+  loaded.add(url).add(file);
 }
 
 /** Whether Node holds a module that all queries of the file share, as no ES module is. */
@@ -119,7 +119,7 @@ function recordSource(file: string): void {
   readTimes.set(file, Date.now());
   try {
     const real = fs.realpathSync.native(file);
-    if (installed(real)) return;
+    if (installed(real) || !fs.statSync(real).isFile()) return;
     repositoryFile = true;
     const files = [real, ...manifest(path.dirname(real))];
     sources.set(
@@ -184,8 +184,14 @@ export function loadedFiles(
     .flatMap(([, files]) => [...files]);
   for (const file of reached([...starts, ...callerless]))
     for (const { real, digest } of sources.get(file) ?? [])
-      if (paths.repositoryOwned(real)) loads[paths.name(real)] = digest;
+      if (paths.repositoryOwned(real) && (loaded.has(file) || present(real)))
+        loads[paths.name(real)] = digest;
   return loads;
+}
+
+/** Whether a file is there now. A module can remove a file that it only resolved. */
+function present(file: string): boolean {
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
 /** The file of each installed module of a graph, by its graph name. */
@@ -225,7 +231,10 @@ export function repositoryLoads(
   ]);
   for (const [name, entry] of entries) {
     const files = [...reached([entry])]
-      .filter((file) => paths.repositoryOwned(file) && !fileless.has(file))
+      .filter(
+        (file) =>
+          paths.repositoryOwned(file) && !fileless.has(file) && present(file),
+      )
       .sort();
     if (files.length)
       loads[name] = Object.fromEntries(
