@@ -9,6 +9,7 @@ import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
+import { recordLateInputs } from "./vite-late-inputs.js";
 import { shareLateLoads } from "./vite-late-loads.js";
 import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
@@ -274,7 +275,7 @@ export class ViteCssTransform {
           importedBy,
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
-          ...(metadata.lateNames.length && { lateInputs: metadata.lateNames }),
+          ...recordLateInputs(metadata, metadata.inputs),
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),

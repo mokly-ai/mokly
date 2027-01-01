@@ -6,7 +6,6 @@ import { recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { recordStorybookInputs } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
-import { lateInputs } from "./vite-late-loads.js";
 import { layoutInputs } from "./vite-layout-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { ViteInputs } from "./vite-plugin.js";
@@ -81,18 +80,10 @@ export async function viteMetadata(
   ))
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
   input.install.record(inputs, metadataInputs);
-  const lateNames: string[] = [];
-  for (const [file, digest] of lateInputs(paths)) {
-    if (Object.hasOwn(inputs, file)) continue;
-    const name = paths.metadataName(file);
-    metadataInputs[name] = inputs[file] = digest;
-    lateNames.push(name);
-  }
   const layouts = layoutInputs(input, setup);
   return {
     inputs,
     metadataInputs,
-    lateNames,
     paths,
     layouts,
     modules: input.files,

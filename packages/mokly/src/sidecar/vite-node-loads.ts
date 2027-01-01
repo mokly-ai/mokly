@@ -23,6 +23,8 @@ const fileless = new Set<string>();
  * that selects it, or nothing for a file of an installed package.
  */
 const sources = new Map<string, { real: string; digest: string }[]>();
+/** When the process read the first bytes of each file in `sources`. */
+const readTimes = new Map<string, number>();
 /** The addresses whose bytes Node loaded. A lookup alone gives a file without a load. */
 const loaded = new Set<string>();
 /**
@@ -96,13 +98,15 @@ export function recordNodeLoad(url: string): void {
   loaded.add(url);
 }
 
-function installed(file: string): boolean {
+/** Whether a path leads through the packages of an installation. */
+export function installed(file: string): boolean {
   return file.split(path.sep).includes("node_modules");
 }
 
 function recordSource(file: string): void {
   if (sources.has(file)) return;
   sources.set(file, []);
+  readTimes.set(file, Date.now());
   try {
     const real = fs.realpathSync.native(file);
     if (installed(real)) return;
@@ -126,6 +130,11 @@ export function firstReads(
 ): readonly { real: string; digest: string }[] {
   recordSource(file);
   return sources.get(file) ?? [];
+}
+
+/** When the process read the bytes that `firstReads` gives. */
+export function firstReadTime(file: string): number {
+  return readTimes.get(file) ?? Date.now();
 }
 
 /** The nearest manifest, which selects the file of a package. */

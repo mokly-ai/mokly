@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  config,
+  entry,
+  lateModules,
+  made,
+  transform,
+  unexpected,
+} from "./fixtures/vite_late_modules.js";
+import { reviewPage } from "./fixtures/vite_review.js";
+
+const virtual = (color: string) => `
+  resolveId: (id) => id === "virtual:color" ? "\\0color" : undefined,
+  load: (id) => id === "\\0color"
+    ? "export const color = " + JSON.stringify(${color}) : undefined,`;
+
+const late = 'load("./tools/color.cjs").color';
+const lateFiles = ["tools/color.cjs", "tools/inner.cjs"];
+
+for (const [name, sources, inputs] of [
+  ["requires", { "vite.config.mjs": config(transform(late)) }, lateFiles],
+  [
+    "imports",
+    {
+      "vite.config.mjs": config(
+        transform(
+          '(await import(new URL("./tools/color.mjs", import.meta.url).href)).color',
+        ),
+      ),
+      "tools/color.mjs":
+        'import color from "./inner.cjs"; await 0; export { color };',
+    },
+    ["tools/color.mjs", "tools/inner.cjs"],
+  ],
+  [
+    "requires for a virtual module",
+    {
+      "vite.config.mjs": config(virtual(late)),
+      [entry]: reviewPage("color", 'import { color } from "virtual:color";'),
+    },
+    lateFiles,
+  ],
+] as const)
+  for (const side of ["head", "base"] as const)
+    test(`a file that a module plugin of the ${side} ${name} is an input of the bundle`, async (context) => {
+      const { bundle, digest, render, shutdown } = await lateModules(
+        context,
+        sources,
+        side,
+      );
+      for (let request = 0; request < 2; request++) {
+        const built = await bundle();
+        for (const input of inputs)
+          assert.equal(
+            built.compiled.metadataInputs[input],
+            await digest(input),
+            input,
+          );
+        assert.match((await render(built)).html!, /navy/u);
+      }
+      await shutdown();
+    });
+
+test("a late require of a module plugin that finds no file makes its candidates absent inputs", async (context) => {
+  const { bundle, shutdown } = await lateModules(context, {
+    "vite.config.mjs": config(
+      transform(
+        '(() => { try { return load("./tools/none"); } catch { return "navy"; } })()',
+      ),
+    ),
+  });
+  const { metadataInputs } = (await bundle()).compiled;
+  for (const candidate of ["tools/none", "tools/none.js", "tools/none.json"])
+    assert.equal(metadataInputs[candidate], null);
+  await shutdown();
+});
+
+test("a late file that a module plugin keeps in a variable stays an input of later bundles", async (context) => {
+  const { bundle, digest, write, shutdown } = await lateModules(context, {
+    "vite.config.mjs": config(transform(`(kept ??= ${late})`), "let kept;"),
+  });
+  await bundle(unexpected);
+  await write(entry, reviewPage('__COLOR__ + "edited"'));
+  const { metadataInputs } = (await bundle(unexpected)).compiled;
+  for (const input of lateFiles)
+    assert.equal(metadataInputs[input], await digest(input));
+  await write("tools/inner.cjs", 'module.exports = "maroon";');
+  await assert.rejects(bundle(unexpected), { code: "fresh-worker-required" });
+  await shutdown();
+});
+
+test("a late file that one setup loaded is an input of another one that shares the plugin", async (context) => {
+  const other = "other/src/review.mockup.ts";
+  const setup = (folder: string) => `import { late } from "${folder}/late.mjs";
+    export default { plugins: [late] };`;
+  const { bundle, digest, params, write, shutdown } = await lateModules(
+    context,
+    {
+      "vite.config.mjs": setup("./tools"),
+      "other/vite.config.mjs": setup("../tools"),
+      [other]: reviewPage("__COLOR__"),
+      "tools/late.mjs": `import { createRequire } from "node:module";
+        const load = createRequire(import.meta.url);
+        let kept;
+        export const late = { name: "late", enforce: "pre",
+          ${transform('(kept ??= load("./color.cjs").color)')} };`,
+    },
+  );
+  params.parts = [{}, { dir: "other" }];
+  params.fileParts = { [entry]: 0, [other]: 1 };
+  await bundle();
+  params.entryFiles = [other];
+  await write(other, reviewPage('__COLOR__ + "edited"'));
+  const { metadataInputs } = (await bundle()).compiled;
+  for (const input of lateFiles)
+    assert.equal(metadataInputs[input], await digest(input));
+  await shutdown();
+});
+
+for (const expectedWrites of [undefined, unexpected])
+  for (const [name, source] of [
+    [
+      "the plugin",
+      config(
+        transform(
+          `(write('exports.color = "navy";'), load("./${made}").color)`,
+        ),
+      ),
+    ],
+    [
+      "the Vite config",
+      config(
+        transform(`load("./${made}").color`),
+        `write('exports.color = "navy";');`,
+      ),
+    ],
+  ] as const)
+    test(`a late file that ${name} writes first is no input of a bundle ${expectedWrites ? "in Serve" : "in a build"}`, async (context) => {
+      const { bundle, render, shutdown } = await lateModules(context, {
+        "vite.config.mjs": source,
+      });
+      const built = await bundle(expectedWrites);
+      assert.match((await render(built)).html!, /navy/u);
+      assert.ok(!(made in built.compiled.metadataInputs));
+      await shutdown();
+    });
+
+test("a build keeps the first state of a late file that a module plugin writes after its use", async (context) => {
+  const { bundle, digest, write, shutdown } = await lateModules(context, {
+    "vite.config.mjs": config(
+      transform(
+        `((color) => (write('exports.color = "maroon";'), color))(load("./${made}").color)`,
+      ),
+    ),
+    [made]: 'exports.color = "navy";',
+  });
+  const first = await digest(made);
+  assert.equal((await bundle()).compiled.metadataInputs[made], first);
+  await write(entry, reviewPage('__COLOR__ + "edited"'));
+  assert.equal((await bundle()).compiled.metadataInputs[made], first);
+  await shutdown();
+});
+
+test("a module that its plugin imports with a new query needs no fresh worker", async (context) => {
+  const part = "src/part.mjs";
+  const source = (color: string) => `export const color = "${color}";`;
+  const { bundle, render, write, shutdown } = await lateModules(context, {
+    "vite.config.mjs": config(`async transform(code, id) {
+      if (!id.endsWith("/part.mjs")) return;
+      const { color } = await import("file://" + id + "?t=" + process.hrtime.bigint());
+      return code + "export const loaded = " + JSON.stringify(color);
+    }`),
+    [entry]: reviewPage("loaded", 'import { loaded } from "./part.mjs";'),
+    [part]: source("navy"),
+  });
+  for (const color of ["navy", "maroon"]) {
+    await write(part, source(color));
+    const built = await bundle(unexpected);
+    assert.match((await render(built)).html!, new RegExp(color, "u"));
+  }
+  await shutdown();
+});
+
+test("a module of the page that a plugin also requires is an input of the other pages", async (context) => {
+  const data = "src/data.json";
+  const { bundle, digest, params, write, shutdown } = await lateModules(
+    context,
+    {
+      "vite.config.mjs": config(transform(`load("./${data}").color`)),
+      [data]: '{ "color": "navy" }',
+    },
+  );
+  await write(
+    "src/other.mockup.ts",
+    reviewPage("data.color", 'import data from "./data.json";'),
+  );
+  params.entryFiles.push("src/other.mockup.ts");
+  const { compiled } = await bundle();
+  assert.equal(compiled.metadataInputs[data], await digest(data));
+  await shutdown();
+});

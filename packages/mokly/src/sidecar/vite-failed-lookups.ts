@@ -8,7 +8,7 @@ import type { FailedLookups } from "./failed-lookups.js";
 import { pathState } from "./file-states.js";
 import type { ModulePaths } from "./module-paths.js";
 import { storybookLinks } from "./storybook-links.js";
-import { lateInputs } from "./vite-late-loads.js";
+import { lateInputs } from "./vite-late-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { partStorybookFolders } from "./vite-setups.js";
 

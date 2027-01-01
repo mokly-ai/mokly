@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { outdatedLateInputs, settleLateInputs } from "./vite-late-loads.js";
+import { outdatedLateInputs, settleLateInputs } from "./vite-late-inputs.js";
 import { currentViteReportDigest } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { RequestWrites } from "./vite-request-writes.js";

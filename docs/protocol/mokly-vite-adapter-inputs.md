@@ -61,8 +61,8 @@ transform of older bytes than the bytes that the graph reports.
 In Serve, a change to an input that reloads a setup, such as `main.*`, a preset
 module, a Vite config file, or an env file, replaces the sidecar process before the
 setup loads again. So does a change to a file that a plugin transforms with
-`transformRequest`, to a [module that a stylesheet plugin
-loads](./mokly-vite-adapter-setups.md#modules-that-a-stylesheet-plugin-loads), or to
+`transformRequest`, to a [file that a plugin loads through
+Node](./mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node), or to
 a compiler option, or a field that selects one, in a file that decides the layout of
 an imported workspace package. There, the [rule for a change during a
 request](./mokly-watch-runtime.md#changes-during-a-vite-request) also applies. A
@@ -195,8 +195,8 @@ input under the
 [stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms).
 
 A file that a plugin of the setup writes is a watched change like any other
-edit. Decision: no exception for these writes, apart from a module that a
-stylesheet plugin writes and then loads. Plugins keep the consumer build's trust.
+edit. Decision: no exception for these writes, apart from a file that a plugin
+writes and then loads through Node. Plugins keep the consumer build's trust.
 
 ## The Base Side
 

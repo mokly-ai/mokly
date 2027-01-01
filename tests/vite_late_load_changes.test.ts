@@ -57,6 +57,30 @@ test("Changes shows an edit of a module that a PostCSS plugin requires for a sty
   );
 });
 
+test("Changes shows an edit of a module that a plugin requires for a JavaScript module", async (context) => {
+  const root = await site(context, {
+    "mokly.config.json": stylesheetConfig([], review),
+    "vite.config.mjs": `import { createRequire } from "node:module";
+      const load = createRequire(import.meta.url);
+      export default { plugins: [{ name: "late", transform(code, id) {
+        if (id.endsWith("/color.ts"))
+          return code.replace("__COLOR__", load("./tools/color.cjs").color);
+      } }] };`,
+    "src/color.ts": 'export const color = "__COLOR__";',
+    "src/card.mockup.tsx": component(
+      'import { color } from "./color";',
+      "<p>{color}</p>",
+    ),
+  });
+  await write(root, "tools/color.cjs", 'exports.color = "maroon";');
+  const built = await build(root, ["--sidecars=1"]);
+  assert.equal(built.index.changesStatus, "ready", built.stderr);
+  assert.deepEqual(
+    built.index.components.map(({ path, changes }) => ({ path, ...changes })),
+    [{ path: "card", status: "ready", included: true, kind: "changed" }],
+  );
+});
+
 test("a build ends when one stylesheet writes the module that another one required", async (context) => {
   const root = await site(context, {
     "mokly.config.json": stylesheetConfig(

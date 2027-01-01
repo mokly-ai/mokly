@@ -6,7 +6,7 @@ import type { ExpectedWrites } from "../generated/sidecar/ExpectedWrites.js";
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { ViteContext } from "./vite-context.js";
-import { changedLateFiles, startLateLoads } from "./vite-late-loads.js";
+import { changedLateFiles } from "./vite-late-inputs.js";
 import { currentViteReportDigest } from "./vite-plugin-inputs.js";
 
 /** The state of each file by its logical name, or `null` for an absent file. */
@@ -29,7 +29,6 @@ export class RequestWrites {
     this.expected = new Map(
       writes.files.map((name) => [name, this.digest(name)]),
     );
-    startLateLoads(paths.sourceRoot, (file) => this.expects(file));
   }
 
   /**
