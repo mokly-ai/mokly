@@ -88,19 +88,19 @@ export function overflowBounds(
   if ((!clipX && !clipY) || propagates(doc, element, style)) return null;
   const port = scrollport(doc, element, style, linearOf);
   if (!port) return null;
-  const { map } = port;
-  let { area } = port;
+  let { area, map } = port;
   const [, box, , margin = 0] =
     /^([a-z]+-box)?( ?([\d.]+)px)?$/.exec(style.overflowClipMargin ?? "") ?? [];
   // A clip margin applies to a box that clips on both axes and cannot scroll.
-  // The viewport takes the overflow of the root, but not its margin.
+  // The viewport takes the overflow of the root, but not its paint containment.
   if (
-    map !== viewportMap &&
+    (paint || map !== viewportMap) &&
     (box || Number(margin)) &&
     clipX &&
     clipY &&
     !/(hidden|scroll|auto)/.test(style.overflowX + style.overflowY)
   ) {
+    if (map === viewportMap) map = boxMap(element, style, linearOf(element));
     area = boxEdges(style, map.__size, box ?? "padding-box").map(
       (edge, axis) => edge + (axis < 2 ? -margin : +margin),
     ) as Edges;

@@ -62,7 +62,7 @@ const moved = ([a, b, c, d]: Linear, [x, y]: Point, [dx, dy]: Point): Point => [
 /** Whether a turned rectangle fills less than its bounding rectangle. */
 const oblique = ([a, b, c, d]: Linear): boolean =>
   Math.abs(a * c) + Math.abs(b * d) >
-  1e-6 * (Math.abs(a * d) + Math.abs(b * c));
+  1e-9 * (Math.abs(a * d) + Math.abs(b * c));
 
 /** The corners of an area in the own pixels of a box. */
 const placed = (
@@ -114,11 +114,10 @@ export function linearChain(
   const known = new Map<PageElement, Linear | null>();
   const own = (element: PageElement, outer: Linear): Linear | null => {
     const style = styleOf(element);
-    // An inline image takes its transforms, and only such a box has a size.
-    if (
-      style.display === "contents" ||
-      (inlineBox(element, style) && !propertyOf(element, "clientWidth"))
-    )
+    // An inline image takes its transforms, and only such a box has these sizes.
+    const sized =
+      propertyOf(element, "clientWidth") || propertyOf(element, "clientLeft");
+    if (style.display === "contents" || (inlineBox(element, style) && !sized))
       return outer;
     const { rotate, scale, transform } = style;
     const attribute = (node: PageElement, name: string) =>
@@ -127,15 +126,15 @@ export function linearChain(
     let stretch = "";
     if (parent && /none/.test(attribute(parent, "preserveAspectRatio") ?? "")) {
       const drawing = parent as PageNode<SVGSVGElement>;
-      const box = propertyOf(drawing, "viewBox")?.baseVal;
+      const box = propertyOf(drawing, "viewBox")?.animVal;
       if (box?.width && box.height) {
         // A drawing inside another one has no client size.
         const x =
           propertyOf(drawing, "clientWidth") ||
-          propertyOf(drawing, "width").baseVal.value;
+          propertyOf(drawing, "width").animVal.value;
         const y =
           propertyOf(drawing, "clientHeight") ||
-          propertyOf(drawing, "height").baseVal.value;
+          propertyOf(drawing, "height").animVal.value;
         stretch = `scale(${x / box.width},${y / box.height})`;
       }
     }
