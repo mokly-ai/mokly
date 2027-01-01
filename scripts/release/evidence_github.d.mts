@@ -24,6 +24,8 @@ export interface EvidenceGithub {
     event: string,
     headSha: string,
   ): Promise<GithubResult<WorkflowRun[]>>;
+  /** One run in any status, also when no listing shows it. */
+  readRun(runId: number): Promise<GithubResult<WorkflowRun>>;
   listJobs(runId: number): Promise<GithubResult<WorkflowJob[]>>;
   listArtifacts(runId: number): Promise<GithubResult<VerificationArtifact[]>>;
   readCommitTree(commit: string): Promise<GithubResult<string>>;

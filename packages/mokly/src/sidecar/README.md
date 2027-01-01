@@ -1373,7 +1373,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   imports such a module, and that module or one behind it holds another React than
   the generation selects, `checkSelectedReact` sends `fresh-worker-required`. A file
   that only passes the selected React on holds no other React. A lookup that loads
-  nothing, such as `import.meta.resolve`, asks for no worker. `withSelectedReact`
+  nothing, such as `import.meta.resolve`, asks for no worker. `recordReactPath`
+  keeps each React whose path an installed module asked for, so that a later load by
+  that path in the same module counts as an import of React. `withSelectedReact`
   sends the code also when the page handles the error, and when a module that the
   page reached gets its React later in the request. Node runs no hook for a
   `require` of a folder and a name that it knows, so `requireWithReact` runs in the

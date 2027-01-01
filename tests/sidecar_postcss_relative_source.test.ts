@@ -161,6 +161,41 @@ test("a computed PostCSS require of another missing file keeps Node's error", as
   assert.equal(selected(result), Array(3).fill("MODULE_NOT_FOUND").join("_"));
 });
 
+test("a module of a computed PostCSS require imports its own files and packages", async (context) => {
+  const root = await nativeRoot(context);
+  for (const [file, source] of Object.entries({
+    "lib/plugin.cjs": `module.exports = async () => [
+      await import("./module.mjs"),
+      await import("./common.cjs"),
+      await import("./errors.js"),
+      await import("./typed.ts", {}),
+      await import("installed"),
+      await import("./absent.mjs").catch((error) => ({ label: error.code })),
+      await import("./broken.mjs").catch((error) => ({ label: error.code })),
+    ].map(({ label }) => label).join("_");`,
+    "lib/module.mjs": 'export const label = "module";',
+    "lib/common.cjs": 'exports.label = "common";',
+    "lib/errors.js": 'exports.label = "errors";',
+    "lib/typed.ts": label("typed"),
+    "lib/broken.mjs": 'import "absent-package";',
+    "node_modules/installed/package.json":
+      '{ "name": "installed", "type": "module", "exports": { "import": "./index.js" } }',
+    "node_modules/installed/index.js": 'export const label = "installed";',
+  }))
+    await write(path.join(root, file), source);
+
+  const result = await moduleValue(
+    context,
+    root,
+    'const name = "./lib/plugin.cjs"; const value = await require(name)();',
+  );
+
+  assert.equal(
+    selected(result),
+    "module_common_errors_typed_installed_ERR_MODULE_NOT_FOUND_ERR_MODULE_NOT_FOUND",
+  );
+});
+
 test("a computed PostCSS require finds a source beside a linked installed folder", async (context) => {
   const root = await nativeRoot(context);
   const installed = path.join(root, "node_modules/installed");

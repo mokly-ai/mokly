@@ -1,7 +1,5 @@
 # Npm Release Verification Evidence
 
-Status: Preparation can still stop its wait for an unfinished push run when GitHub's listings no longer show that run, until the known run item (`plans/follow-ups/release-wait-forgets-a-known-run.md`) makes it follow the run to its end.
-
 ## Verification Requirement
 
 Release preparation requires applicable CI evidence for the exact Git tree at
@@ -23,6 +21,8 @@ treated as proof. The client uses these endpoints:
 - `actions/runs`, one page of the newest runs of all workflows, while the
   listing above shows no run of the commit, because GitHub's filtered listings
   can lag behind the runs that exist;
+- `actions/runs/{id}` for an unfinished push run that the wait saw and that the
+  listings no longer show;
 - `commits/{sha}/pulls` for merged pull requests associated with the tag commit;
 - `actions/runs/{id}/jobs` for the exact `Required CI` job result;
 - `actions/runs/{id}/artifacts` and `actions/artifacts/{id}/zip` for the
@@ -56,6 +56,10 @@ the merge, because its reports name a merge onto the earlier `main`.
 When no candidate applies, preparation waits while a push run of `ci.yml` on
 the tagged commit has not completed. It reads the state of that run each
 minute, for at most 120 minutes, and five failed reads in a row end the wait.
+When the listings no longer show a run that the wait saw, preparation reads
+that run by its ID. A failed read of it, or an answer that names another run, is
+a failed read of the state. Such a run is no candidate by itself. So when it
+passed, preparation waits in the same limit until the listing of passed runs shows it.
 Then it selects the candidates once more. Decision: wait inside preparation.
 Rejected: start the Release workflow on CI completion, which would run Release
 Please only after CI and change the event that every Release job reads.
@@ -98,8 +102,8 @@ Evidence selection produces one of three outcomes:
 - `absent`: no candidate exists, a listing or download has a transport failure,
   the required job is unavailable, artifacts are missing or expired, the
   evidence commit cannot be resolved, its tree differs from the tag, or the
-  push run of the tagged commit did not complete within the wait or its state
-  could not be read. The
+  push run of the tagged commit did not complete within the wait, no listing
+  showed it after it passed, or its state could not be read. The
   workflow stops with one error that tells the operator to re-run CI on the
   release commit and retry the release after CI passes.
 - `invalid`: an otherwise available report set is malformed, reports disagree on

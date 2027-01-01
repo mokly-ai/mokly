@@ -12,7 +12,9 @@ const near = "src/parts/node_modules/ui";
 /**
  * A page whose module imports `source` of the package `ui` after another module.
  * While `arrives` is there, the transform of that other module writes its files,
- * and a text with `link:` makes a link to another path of the project.
+ * and a text with `link:` makes a link to another path of the project. The transform
+ * ends when the clock is past the change time of each file that it writes. A lookup in
+ * the same millisecond counts the file as absent, and then asks for no fresh worker.
  */
 async function arriving(
   context: TestContext,
@@ -43,8 +45,10 @@ async function arriving(
       for (const [name, text] of Object.entries(files)) {
         const file = path.join(import.meta.dirname, name);
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        if (!text.startsWith("link:")) fs.writeFileSync(file, text);
-        else if (!fs.existsSync(file))
+        if (!text.startsWith("link:")) {
+          fs.writeFileSync(file, text);
+          while (Date.now() <= fs.statSync(file).ctimeMs);
+        } else if (!fs.existsSync(file))
           fs.symlinkSync(path.join(import.meta.dirname, text.slice(5)), file);
       }
     } }] };`,

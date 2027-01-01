@@ -10,6 +10,7 @@ import { resolveRecorded } from "./missing-imports.js";
 import { ModulePaths } from "./module-paths.js";
 import type { ModuleSources } from "./module-paths.js";
 import { moduleBytes } from "./postcss-evidence.js";
+import { localModule } from "./postcss-local-imports.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
 import { postcssRequireTarget } from "./postcss-require-target.js";
 import { postcssScriptLoaders } from "./postcss-source.js";
@@ -19,6 +20,7 @@ import { bareSpecifier } from "./specifier.js";
 let sources: ModulePaths;
 const dynamicFiles = new Set<string>();
 const commonJs = new Map<string, { exports: unknown }>();
+const namespaces = new WeakMap<object, Record<string, unknown>>();
 const requiredFiles = new Map<
   string,
   { named: Set<string>; byPackage: boolean }
@@ -126,19 +128,72 @@ function requireLocal(file: string): unknown {
         "import.meta.filename": JSON.stringify(file),
       },
     }).code;
-    new Function(
-      "module",
-      "exports",
-      "require",
-      "__dirname",
-      "__filename",
-      code,
+    localModule(code, (name, options, missing) =>
+      importProject(file, name, options, missing),
     )(module, module.exports, context(file).require, path.dirname(file), file);
     return module.exports;
   } catch (error) {
     commonJs.delete(file);
     throw error;
   }
+}
+
+/** An `import()` of a module that `requireLocal` runs, for a name that starts at this module. */
+async function importProject(
+  file: string,
+  name: string,
+  options: ImportCallOptions | undefined,
+  missing: unknown,
+): Promise<unknown> {
+  // Node gives the error that a plugin can expect for a missing file.
+  const absent = () => {
+    if (!/^\.\.?\//.test(name)) throw missing;
+    return import(new URL(name, pathToFileURL(file)).href, options);
+  };
+  let target;
+  try {
+    target = await resolvePlugin(name, file);
+  } catch {
+    return absent();
+  }
+  if (path.isAbsolute(target)) dynamicFiles.add(target);
+  if (Object.keys(options?.with ?? {}).length) {
+    const url = pathToFileURL(target).href;
+    return postcssNativeImport(url, () => import(url, options));
+  }
+  if (!path.isAbsolute(target) || !sources.repositoryOwned(target))
+    return importPlugin(target, name);
+  const { importPostcssModule, unbuilt } = await import("./postcss-module.js");
+  let loaded;
+  try {
+    loaded = await importPostcssModule(target, sources, {
+      kind: "import",
+      specifier: name,
+    });
+  } catch (error) {
+    if (unbuilt.has(error as object)) return absent();
+    throw error;
+  }
+  loaded.modules.forEach((file) => dynamicFiles.add(file));
+  return loaded.commonJs ? commonJsNames(loaded.module) : loaded.module;
+}
+
+/** The names that Node gives to a CommonJS module. The bundle has only the default export. */
+function commonJsNames(
+  module: Record<string, unknown>,
+): Record<string, unknown> {
+  let names = namespaces.get(module);
+  if (!names) {
+    names = Object.defineProperties(
+      {},
+      {
+        ...Object.getOwnPropertyDescriptors(Object(module.default)),
+        default: { value: module.default, enumerable: true },
+      },
+    ) as Record<string, unknown>;
+    namespaces.set(module, names);
+  }
+  return names;
 }
 
 /** Keep synchronous requires and asynchronous imports rooted at the mapped module. */

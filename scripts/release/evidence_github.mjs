@@ -108,6 +108,7 @@ export function createEvidenceGithub({
       };
     },
     listRunsInAnyStatus: (event, headSha) => listCommitRuns(event, headSha),
+    readRun: (runId) => requestJson(`actions/runs/${runId}`),
     listJobs: (runId) => requestListing(`actions/runs/${runId}/jobs`, "jobs"),
     listArtifacts: (runId) =>
       requestListing(`actions/runs/${runId}/artifacts`, "artifacts"),

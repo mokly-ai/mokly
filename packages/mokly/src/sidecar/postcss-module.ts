@@ -18,6 +18,8 @@ import { bareSpecifier } from "./specifier.js";
 type Entry = { kind: "configured" } | { kind: "import"; specifier: string };
 
 const runtime = new URL("./postcss-resolution.js", import.meta.url).href;
+/** The errors of a bundle that esbuild could not build, before any module ran. */
+export const unbuilt = new WeakSet<object>();
 const importedInputs = new Map<string, PostcssDependencySource>();
 
 /** Classify a dependency already recorded by a PostCSS bundle. */
@@ -32,7 +34,11 @@ export async function importPostcssModule(
   file: string,
   paths: ModulePaths,
   entry: Entry,
-): Promise<{ module: Record<string, unknown>; modules: string[] }> {
+): Promise<{
+  module: Record<string, unknown>;
+  modules: string[];
+  commonJs: boolean;
+}> {
   const compiled = await build({
     absWorkingDir: path.dirname(file),
     entryPoints: [file],
@@ -88,6 +94,9 @@ export async function importPostcssModule(
         },
       },
     ],
+  }).catch((error: unknown) => {
+    unbuilt.add(error as object);
+    throw error;
   });
   const code = moduleContext(compiled.outputFiles![0]!.text, file, {
     root: true,
@@ -114,5 +123,9 @@ export async function importPostcssModule(
         byPackage ? "bundled-package-import" : "bundled-import",
       );
   }
-  return { module, modules };
+  const commonJs = Object.entries(compiled.metafile!.inputs).some(
+    ([input, { format }]) =>
+      format === "cjs" && path.resolve(path.dirname(file), input) === file,
+  );
+  return { module, modules, commonJs };
 }

@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { getCallSites } from "node:util";
 
 import { FreshViteWorker } from "./vite-errors.js";
+import { pathImport } from "./vite-import-probes.js";
 import { nodeFile, required } from "./vite-node-files.js";
 
 /** The URL of the selected React for an import of a module, or nothing where no rule selects it. */
@@ -29,6 +30,8 @@ interface Import {
   specifier: string;
   from: string;
   url: string;
+  /** The folder of a React whose path the module asked for, when it loaded another file there. */
+  folder?: string;
 }
 
 /** One `require` that runs now. */
@@ -41,6 +44,8 @@ interface Request {
 /** More frames than one call of Node and its hooks has. */
 const callSites = 60;
 const own = new URL(".", import.meta.url).href;
+/** A request for React, for React DOM, or for an entry of one of them. */
+export const reactImport = /^(react|react-dom)(?:\/|$)/;
 const { cache } = createRequire(import.meta.url);
 const active = new AsyncLocalStorage<Evaluation | undefined>();
 /** The modules that Node loaded for a setup. Node keeps them for the life of the process. */
@@ -49,6 +54,8 @@ const setupModules = new Set<string>();
 const imports = new Map<string, Map<string, Import>>();
 /** What each `require` selected. Node runs no hook again for a folder and a name that it knows. */
 const requires = new Map<string, string>();
+/** The React paths that each installed module asked for, by the found file. */
+const found = new Map<string, Map<string, Import>>();
 /** The modules of the setups that hold another React than the one of `select`. */
 let others: { select: SelectReact; modules: Set<string> } | undefined;
 let running: Request | undefined;
@@ -118,16 +125,19 @@ function record(
 ): boolean {
   if (!parentURL?.startsWith("file:")) return false;
   if (!required(conditions)) {
-    if (setupModules.has(parentURL) && !finds())
-      recordImport(parentURL, { specifier, from: parentURL, url });
+    if (setupModules.has(parentURL))
+      if (finds()) recordReactPath(specifier, parentURL, url);
+      else recordImport(parentURL, { specifier, from: parentURL, url });
     return true;
   }
   // No `require` runs for a `require.resolve`.
   if (
     running?.specifier !== specifier ||
     running.caller !== fileURLToPath(parentURL)
-  )
+  ) {
+    recordReactPath(specifier, parentURL, url);
     return false;
+  }
   if (url.startsWith("file:")) requires.set(running.key, url);
   return true;
 }
@@ -184,8 +194,47 @@ function sameModule(one: string, two: string): boolean {
   return first !== undefined && first.exports === second?.exports;
 }
 
-function recordImport(owner: string, found: Import): void {
+/** Keep that an installed module asked for the path of a React. */
+export function recordReactPath(
+  specifier: string,
+  from: string,
+  url: string,
+): void {
+  if (!packageFolder(from) || !reactImport.test(specifier)) return;
+  let paths = found.get(from);
+  if (!paths) found.set(from, (paths = new Map()));
+  paths.set(url, { specifier, from, url });
+}
+
+function packageFolder(url: string): string | undefined {
+  return /^file:.*\/node_modules\/(?:@[^/]+\/)?[^/]+/.exec(url)?.[0];
+}
+
+/** The import of a React by its name, for a load by a path that `owner` asked for. */
+function namedImport(owner: string, got: Import): Import {
+  const { specifier, url } = got;
+  if (!pathImport(specifier) && !specifier.startsWith("file:")) return got;
+  // The manifest of a React is no React.
+  if (nodeFile(url)?.endsWith(".json")) return got;
+  const paths = found.get(owner);
+  const exact = paths?.get(url);
+  if (exact) return exact;
+  for (const { specifier, from, url: file } of paths?.values() ?? []) {
+    const folder = file.slice(0, file.lastIndexOf("/") + 1);
+    const [, name] = reactImport.exec(specifier) ?? [];
+    if (
+      name &&
+      url.startsWith(folder) &&
+      packageFolder(url) === packageFolder(file)
+    )
+      return { specifier: name, from, url, folder };
+  }
+  return got;
+}
+
+function recordImport(owner: string, got: Import): void {
   if (!setupModules.has(owner)) return;
+  const found = namedImport(owner, got);
   const key = `${found.specifier}\0${found.from}\0${found.url}`;
   const known = imports.get(owner);
   if (known?.has(key)) return;
@@ -215,10 +264,15 @@ function otherReact(select: SelectReact): Set<string> {
   const modules = new Set<string>();
   const importers = new Map<string, string[]>();
   for (const parent of setupModules)
-    for (const { specifier, from, url } of imports.get(parent)?.values() ??
-      []) {
+    for (const { specifier, from, url, folder } of imports
+      .get(parent)
+      ?.values() ?? []) {
       const selected = select(specifier, from);
-      if (selected !== undefined && !sameModule(selected, url))
+      if (
+        selected !== undefined &&
+        !sameModule(selected, url) &&
+        (folder === undefined || !selected.startsWith(folder))
+      )
         modules.add(parent);
       const known = importers.get(url);
       if (known) known.push(parent);
