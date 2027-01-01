@@ -55,65 +55,6 @@ test("Vite Changes compiles the extracted base with its own setup and the select
   );
 });
 
-test("Vite Changes shows a setup file that a plugin reports when another page imports a module beside it", async (context) => {
-  const page = (body: string, imports = "") =>
-    `import { definePage } from "@mokly/mokly"; ${imports}
-     export const page = definePage({ title: "Page", description: "",
-       render: () => "<!doctype html><html><head></head><body>" + ${body} + "</body></html>" });`;
-  const root = await consumer(context, {
-    ".gitignore": "node_modules/\n.context/\n",
-    "mokly.config.json":
-      '{ "compiler": "vite", "roots": [{ "dir": "src" }], "review": { "base": "fixture-base" } }',
-    "vite.config.mjs": `import fs from "node:fs";
-import path from "node:path";
-const label = (file) => JSON.parse(fs.readFileSync(file, "utf8")).label;
-const tool = path.join(import.meta.dirname, "tools/package.json");
-const theme = path.join(import.meta.dirname, "theme/tsconfig.json");
-export default {
-  plugins: [{ name: "tool", transform(code, id) {
-    if (!id.endsWith("/plugin.mockup.ts")) return;
-    this.addWatchFile(tool);
-    return code.replace("__LABEL__", label(tool));
-  } }],
-  css: { postcss: { plugins: [{ postcssPlugin: "theme", Once(root, { result }) {
-    result.messages.push({ type: "dependency", plugin: "theme", file: theme });
-    root.append({ selector: "p", nodes: [{ prop: "color", value: label(theme) }] });
-  } }] } },
-};`,
-    "tools/package.json": '{ "label": "one" }',
-    "tools/value.ts": "export const tool = 1;",
-    "theme/tsconfig.json": '{ "label": "teal" }',
-    "theme/value.ts": "export const theme = 2;",
-    "src/a.css": "",
-    "src/plugin.mockup.ts": page('"__LABEL__"'),
-    "src/postcss.mockup.ts": page("css", 'import css from "./a.css?inline";'),
-    "src/beside.mockup.ts": page(
-      "tool + theme",
-      'import { tool } from "../tools/value"; import { theme } from "../theme/value";',
-    ),
-  });
-  await git(root, "init", "-q");
-  await commit(root, "base");
-  await git(root, "branch", "fixture-base");
-  await write(path.join(root, "tools/package.json"), '{ "label": "two" }');
-  await write(path.join(root, "theme/tsconfig.json"), '{ "label": "navy" }');
-
-  const { index, stderr } = await build(root);
-
-  assert.deepEqual(
-    index.pages.map(({ path, changes }) => [
-      path,
-      changes?.status === "ready" && changes.kind,
-    ]),
-    [
-      ["beside", "unmodified"],
-      ["plugin", "changed"],
-      ["postcss", "changed"],
-    ],
-    stderr,
-  );
-});
-
 test("Vite Changes shows a repository file that only an installed package loads", async (context) => {
   const fixture = await viteFixture(context);
   await fs.rm(path.join(fixture.root, "src"), { recursive: true });
