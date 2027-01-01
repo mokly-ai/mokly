@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
@@ -28,37 +30,52 @@ async function setup(
   const root = await consumer(context, {
     ".storybook/preview.tsx": `${preview}; export const tags = [];`,
     [stories]: `
+      import { ran } from "./ran";
       const fail = async () => { throw new Error("down"); };
       const never = () => new Promise(() => {});
-      export default { ${meta} render: (args, { loaded }) => <p>{JSON.stringify(loaded)}</p> };
+      export default { ${meta} render: (args, { loaded }) => ran(<p>{JSON.stringify(loaded)}</p>) };
       export const Good = {};
       ${source}`,
     [entry]: `
+      import { ran } from "./ran";
       import { defineComponent, definePage, defineScreen } from "@mokly/mokly";
       const text = { title: "Entry", description: "" };
-      export const screen = defineScreen({ ...text, path: "screen", render: () => <p>screen</p> });
+      export const screen = defineScreen({ ...text, path: "screen", render: () => ran(<p>screen</p>) });
       export const component = defineComponent({
         ...text, path: "component", element: "test-entry",
-        propSchema: { type: "object", additionalProperties: false, properties: {} }, props: {}, render: () => <p>component</p>,
+        propSchema: { type: "object", additionalProperties: false, properties: {} }, props: {}, render: () => ran(<p>component</p>),
       });
       export const page = definePage({
-        ...text, path: "page", render: () => "<!doctype html><html><head></head><body></body></html>",
+        ...text, path: "page", render: () => ran("<!doctype html><html><head></head><body></body></html>"),
       });`,
   });
+  const log = path.join(root, "ran.txt");
   const sidecar = startSidecar(context);
+  const bundle = async (version: number) => {
+    await fs.writeFile(
+      path.join(root, "ran.ts"),
+      `import fs from "node:fs";
+       export function ran(value) { fs.appendFileSync(${JSON.stringify(log)}, "ran ${version},"); return value; }
+       ran();`,
+    );
+    const { generation } = await sidecar.call<BundleResult>(
+      "bundle",
+      bundleParams({
+        sourceRoot: root,
+        entryFiles: [entry],
+        parts: [{ storybook: ".storybook" }],
+        storiesFiles: [stories],
+      }),
+    );
+    await sidecar.call("cssModules", { generation, classMaps: {} });
+    return generation;
+  };
   await sidecar.call("hello");
-  const { generation } = await sidecar.call<BundleResult>(
-    "bundle",
-    bundleParams({
-      sourceRoot: root,
-      entryFiles: [entry],
-      parts: [{ storybook: ".storybook" }],
-      storiesFiles: [stories],
-    }),
-  );
-  await sidecar.call("cssModules", { generation, classMaps: {} });
+  const generation = await bundle(1);
   await installBindings(sidecar, generation);
   return {
+    bundle,
+    ran: () => fs.readFile(log, "utf8"),
     call: (method: string, params: object) =>
       sidecar.call(method, { generation, ...params }),
     story: (name: string, edits: object = {}) =>
@@ -81,7 +98,7 @@ const loaded = (result: RenderStoryResult) =>
     .replace(/^<p>(.*)<\/p>$/, "$1");
 
 test("no request renders or evaluates beside a loader of a failed story", async (context) => {
-  const { call, story, close } = await setup(
+  const { bundle, call, ran, story, close } = await setup(
     context,
     "export const Down = { loaders: [fail, never] };",
   );
@@ -99,12 +116,17 @@ test("no request renders or evaluates beside a loader of a failed story", async 
     story("Good", { props: { label: "Edited" } }),
   ];
   for (const request of entries()) await request;
+  const before = await ran();
+  assert.equal(before.split(",").length, 7, before);
   assert.deepEqual(await story("Down"), down);
-  for (const result of await Promise.allSettled(entries()))
+  const edited = await bundle(2);
+  const requests = [...entries(), call("describe", { generation: edited })];
+  for (const result of await Promise.allSettled(requests))
     assert.equal(
       result.status === "rejected" && (result.reason as { code?: string }).code,
       fresh.code,
     );
+  assert.equal(await ran(), before);
   await close();
 });
 
@@ -117,7 +139,6 @@ test("a loader that ended before the next request needs no fresh process", async
   );
   assert.deepEqual(await story("Down"), down);
   assert.equal(markup(await story("Good")), "<p>{}</p>");
-  await call("renderPage", { handle: `${entry}#page` });
   await call("describe", {});
   await close();
 });
@@ -161,6 +182,11 @@ for (const [name, source, preview, meta] of [
     "export const Down = () => <p />; Down.story = { loaders: [fail, never] };",
   ],
   [
+    "the old story field with a hidden setting",
+    `export const Down = () => <p />;
+     Down.story = Object.defineProperty({ loaders: [fail, never] }, "decorators", { value: [] });`,
+  ],
+  [
     "a level where a later loader throws at once",
     'export const Down = { loaders: [never, () => { throw new Error("down"); }] };',
   ],
@@ -187,6 +213,24 @@ test("loaders keep their order, their values, and one call of each", async (cont
   await close();
 });
 
+test("a loader can replace the next one, and a list can have its own iterator", async (context) => {
+  const { story, close } = await setup(
+    context,
+    `export const Next = {};
+     const own = [() => ({ own: "index" })];
+     own[Symbol.iterator] = () => [() => ({ own: "iterator" })].values();
+     export const Own = { loaders: own };`,
+    "",
+    `loaders: globalThis.list = [
+      () => { globalThis.list[1] = () => ({ next: "new" }); },
+      () => ({ next: "old" }),
+    ],`,
+  );
+  assert.equal(loaded(await story("Next")), '{"next":"new"}');
+  assert.equal(loaded(await story("Own")), '{"next":"new","own":"iterator"}');
+  await close();
+});
+
 test("only Storybook reads the result of a loader", async (context) => {
   const { story, close } = await setup(
     context,
@@ -200,12 +244,17 @@ test("only Storybook reads the result of a loader", async (context) => {
      ] };
      export const Own = { loaders: [() => own, () => ({ get reads() { return reads; } })] };
      export const OwnDown = { loaders: [() => own, fail] };
+     export const Throws = { loaders: [
+       () => Object.defineProperty(Promise.resolve(), "constructor", { get() { throw new Error("read"); } }),
+       () => { throw new Error("down"); },
+     ] };
      export const Lazy = { loaders: [() => ({ then() { reads++; } }), () => { throw new Error("down"); }] };`,
   );
   const order = loaded(await story("Order"));
   assert.equal(order, '{"state":"after"}');
   assert.equal(loaded(await story("Own")), '{"reads":1}');
   assert.equal(markup(await story("OwnDown")), "down");
+  assert.equal(markup(await story("Throws")), "down");
   assert.equal(markup(await story("Lazy")), "down");
   assert.equal(loaded(await story("Own")), '{"reads":3}');
   await close();
@@ -220,12 +269,29 @@ test("Storybook reads the authored settings of a story with loaders", async (con
        get render() { const text = this.#text; return () => <p>{text}</p>; }
      }
      export const Class = new Authored();
+     const names = new WeakMap();
+     const Named = (Story, { moduleExport, originalStoryFn }) =>
+       <b title={names.get(moduleExport)}>{String(originalStoryFn === moduleExport)}<Story /></b>;
+     const same = [({ moduleExport }) => ({ known: names.get(moduleExport) })];
+     export const Keyed = { loaders: same, decorators: [Named] };
+     names.set(Keyed, "object");
+     export const Called = (args, { loaded }) => <p>{loaded.known}</p>;
+     Object.assign(Called, { loaders: same, decorators: [Named] });
+     names.set(Called, "function");
      export const Hidden = () => <p>hidden</p>;
      Hidden.story = Object.freeze(Object.defineProperty({ loaders: [() => ({})] }, "decorators", {
        value: [(Story) => <section><Story /></section>],
      }));`,
   );
   assert.equal(markup(await story("Class")), "<p>class</p>");
+  assert.equal(
+    loaded(await story("Keyed")),
+    '<b title="object">false<p>{"known":"object"}</p></b>',
+  );
+  assert.equal(
+    markup(await story("Called")),
+    '<b title="function">true<p>function</p></b>',
+  );
   assert.equal(
     markup(await story("Hidden")),
     "<section><p>hidden</p></section>",

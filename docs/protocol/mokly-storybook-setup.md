@@ -27,10 +27,10 @@ render, a fresh sidecar makes that render, and the earlier sidecar runs no part
 of it. The fresh sidecar runs the setup again, and it does not have the module
 state that earlier stories left. A loader that ended before the next render
 needs no fresh sidecar, so a change that it made stays, as the change of any
-other loader does. Mokly follows a loader that returns a native promise. It
-does not follow another object with a `then` method, or the loaders of an
-annotation object with an accessor or a class, because that would change how
-Storybook reads them.
+other loader does. Mokly follows a loader that returns a plain promise, as each
+`async` function does. It does not follow another object with a `then` method, a
+promise of a subclass, or the loaders of a story object with an accessor or a
+class, because that can change how Storybook reads them.
 
 Decision: the failed story does not wait, and only work that is left costs a
 process. Waiting for each loader was rejected, because a loader that waits for a

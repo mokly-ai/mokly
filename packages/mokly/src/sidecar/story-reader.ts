@@ -8,9 +8,13 @@ import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
-import { wrapBeforeEach, wrapStoryHooks } from "./story-hooks.js";
+import {
+  followStoryLoaders,
+  wrapBeforeEach,
+  wrapStoryHooks,
+} from "./story-hooks.js";
 import { storybookTitle } from "./story-ids.js";
-import { followLoaders } from "./story-loaders.js";
+import { followLoaders, list } from "./story-loaders.js";
 import { composeMoklyParameter } from "./story-parameter-merge.js";
 import { previewSetupHooks } from "./story-setup.js";
 import { storybookFolder, storybookPeer } from "./storybook-folders.js";
@@ -131,17 +135,36 @@ export function readStories(
   ) => {
     const { beforeEach, loaders } = project;
     const wrap = (value: unknown) =>
-      render ? wrapStoryHooks(value, render.cleanups, render.loaders) : value;
+      render ? wrapStoryHooks(value, render.cleanups) : value;
     try {
       if (render) {
         // The combined project hooks include core and addon hooks.
         if (beforeEach)
           project.beforeEach = wrapBeforeEach(beforeEach, render.cleanups);
         const followed = followLoaders(loaders ?? [], render.loaders);
-        project.loaders = [render.captureContext, ...followed];
+        project.loaders = [
+          (context) => {
+            // Storybook gives this one context to each loader, hook, and decorator.
+            if (story !== authored) {
+              context.moduleExport = authored;
+              if (typeof authored === "function")
+                context.originalStoryFn =
+                  authored as typeof context.originalStoryFn;
+            }
+            return render.captureContext(context);
+          },
+          ...followed,
+        ];
       }
-      const story = wrap(authored) as StoryInput;
+      const story = wrap(
+        render ? followStoryLoaders(authored, render.loaders) : authored,
+      ) as StoryInput;
       const composedMeta = wrap({ ...meta }) as StoryMeta;
+      if (render && composedMeta.loaders)
+        composedMeta.loaders = followLoaders(
+          list(composedMeta.loaders),
+          render.loaders,
+        );
       return composeMoklyParameter(
         preview.combineParameters,
         [project, composedMeta],

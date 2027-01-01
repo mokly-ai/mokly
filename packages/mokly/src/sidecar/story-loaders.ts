@@ -4,27 +4,42 @@ import type * as Storybook from "@storybook/react";
 
 import { SidecarError } from "./errors.js";
 
-export type Loaders = NonNullable<
+type Loader = NonNullable<
   ReturnType<typeof Storybook.setProjectAnnotations>["loaders"]
->;
+>[number];
+export type Loaders = Loader | readonly Loader[];
 
 /** How many loaders of failed stories still run in this process. */
 let late = 0;
 
-/** Add the promise of each loader to `started`. Storybook gets each result as it is. */
+/** Read loaders as Storybook does. */
+export function list(loaders: Loaders): readonly Loader[] {
+  return Array.isArray(loaders) ? loaders : [loaders as Loader];
+}
+
+/**
+ * Add the promises of the loaders to `started`. Storybook gets each result as it is. A
+ * loader can replace a later one of its list, so each wrapper reads the list when it runs.
+ */
 export function followLoaders(
-  loaders: Loaders,
+  loaders: readonly Loader[],
   started: Promise<unknown>[],
-): Loaders {
-  return [loaders].flat().map((loader) => (context) => {
+): Loader[] {
+  return Array.from(loaders, (_, index) => (context) => {
+    const loader = loaders[index]!;
     const result: unknown = loader(context);
-    if (
-      types.isPromise(result) &&
-      Object.getPrototypeOf(result) === Promise.prototype
-    )
-      started.push(result);
-    return result as ReturnType<typeof loader>;
+    if (isPlainPromise(result)) started.push(result);
+    return result as ReturnType<Loader>;
   });
+}
+
+/** Whether `then` of a promise runs no code of its author, as for an `async` function. */
+function isPlainPromise(value: unknown): value is Promise<unknown> {
+  return (
+    types.isPromise(value) &&
+    Object.getPrototypeOf(value) === Promise.prototype &&
+    !Object.hasOwn(value, "constructor")
+  );
 }
 
 /**

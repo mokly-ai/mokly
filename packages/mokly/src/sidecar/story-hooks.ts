@@ -1,54 +1,83 @@
 import type * as Storybook from "@storybook/react";
 import type * as Csf from "storybook/internal/csf";
 
-import { followLoaders } from "./story-loaders.js";
+import { followLoaders, list } from "./story-loaders.js";
 import type { Loaders } from "./story-loaders.js";
 
 type BeforeEach = NonNullable<
   ReturnType<typeof Storybook.setProjectAnnotations>["beforeEach"]
 >;
 
-interface HookAnnotations {
+interface StoryAnnotations {
   beforeEach?: BeforeEach;
   loaders?: Loaders;
-  story?: Pick<HookAnnotations, "beforeEach" | "loaders">;
+  story?: StoryAnnotations;
 }
 
-/**
- * Give the cleanups of a story's hooks to `cleanups`, and the promises of its loaders to
- * `started`. An object that a copy could change keeps its own loaders.
- */
+/** Give the cleanups of the hooks of a story or its meta to `cleanups`. */
 export function wrapStoryHooks(
   value: unknown,
   cleanups: Csf.CleanupCallback[],
-  started: Promise<unknown>[],
 ): unknown {
   if (!isRecord(value)) return value;
-  const { beforeEach, story } = value as HookAnnotations;
-  const plain = isPlain(value);
-  const loaders = plain ? (value as HookAnnotations).loaders : undefined;
-  const storyLoaders =
-    plain && isRecord(story) && isPlain(story) && isSpreadable(story)
-      ? story.loaders
-      : undefined;
-  if (!beforeEach && !loaders && !story?.beforeEach && !storyLoaders)
-    return value;
-
-  const overrides = {
+  const { beforeEach, story } = value as StoryAnnotations;
+  if (!beforeEach && !story?.beforeEach) return value;
+  return copyWith(value, {
     ...(beforeEach && { beforeEach: wrapBeforeEach(beforeEach, cleanups) }),
-    ...(loaders && { loaders: followLoaders(loaders, started) }),
-    ...((story?.beforeEach || storyLoaders) && {
+    ...(story?.beforeEach && {
       story: {
         ...story,
-        ...(story?.beforeEach && {
-          beforeEach: wrapBeforeEach(story.beforeEach, cleanups),
-        }),
-        ...(storyLoaders && {
-          loaders: followLoaders(storyLoaders, started),
-        }),
+        beforeEach: wrapBeforeEach(story.beforeEach, cleanups),
       },
     }),
-  };
+  });
+}
+
+export function wrapBeforeEach(
+  beforeEach: BeforeEach,
+  cleanups: Csf.CleanupCallback[],
+): BeforeEach {
+  const hooks = Array.isArray(beforeEach) ? beforeEach : [beforeEach];
+  return hooks.map((hook) => async (context) => {
+    const cleanup = await hook(context);
+    if (cleanup) cleanups.push(cleanup);
+  });
+}
+
+/**
+ * Give the promises of a story's loaders to `started`. A story that a copy could change
+ * keeps its own loaders.
+ */
+export function followStoryLoaders(
+  value: unknown,
+  started: Promise<unknown>[],
+): unknown {
+  if (!isRecord(value) || !isPlain(value)) return value;
+  const { loaders, story } = value as StoryAnnotations;
+  const legacy = isRecord(story) && isPlain(story) ? story.loaders : undefined;
+  if (!loaders && !legacy) return value;
+  // Storybook reads the loaders of a story one time, with the iterator of the list.
+  const follow = (own: Loaders) => followLoaders([...list(own)], started);
+  return copyWith(value, {
+    ...(loaders && { loaders: follow(loaders) }),
+    ...(legacy && { story: copyWith(story!, { loaders: follow(legacy) }) }),
+  });
+}
+
+/** Whether a copy reads the same as `value`: no accessor and no class. */
+function isPlain(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return (
+    (prototype === null ||
+      prototype === Object.prototype ||
+      prototype === Function.prototype) &&
+    Reflect.ownKeys(value).every(
+      (key) => "value" in Object.getOwnPropertyDescriptor(value, key)!,
+    )
+  );
+}
+
+function copyWith(value: object, overrides: StoryAnnotations): object {
   const descriptors = {
     ...Object.getOwnPropertyDescriptors(value),
     ...Object.getOwnPropertyDescriptors(overrides),
@@ -67,38 +96,7 @@ export function wrapStoryHooks(
   );
 }
 
-export function wrapBeforeEach(
-  beforeEach: BeforeEach,
-  cleanups: Csf.CleanupCallback[],
-): BeforeEach {
-  const hooks = Array.isArray(beforeEach) ? beforeEach : [beforeEach];
-  return hooks.map((hook) => async (context) => {
-    const cleanup = await hook(context);
-    if (cleanup) cleanups.push(cleanup);
-  });
-}
-
-/** Whether a copy reads the same as `value`: no accessor and no class. */
-function isPlain(value: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return (
-    (prototype === null ||
-      prototype === Object.prototype ||
-      prototype === Function.prototype) &&
-    Object.values(Object.getOwnPropertyDescriptors(value)).every(
-      (field) => "value" in field,
-    )
-  );
-}
-
-/** Whether a spread keeps each field of `value`. */
-function isSpreadable(value: object): boolean {
-  return Reflect.ownKeys(value).every((key) =>
-    Object.prototype.propertyIsEnumerable.call(value, key),
-  );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is object {
   return (
     value !== null && (typeof value === "object" || typeof value === "function")
   );

@@ -55,19 +55,15 @@ test("a loader of a failed story does not change the next story of a build", asy
 });
 
 test("one edit replaces a process with a late loader and another React of the setup", async (context) => {
-  const story = (version: string, imports: string) => `
-    import React from "react";
-    ${imports};
-    export default { title: "entry", render: () => <p>${version} {String(common.React === React)}</p> };
-    export const First = {};
+  const story = `
+    export default { title: "entry", render: () => <p /> };
     export const Down = { loaders: [
       async () => { throw new Error("server is down"); },
       () => new Promise(() => {}),
-    ] };
-    export const Next = {};`;
+    ] };`;
   const root = await consumer(context, {
     "mokly.config.json": '{"compiler":"vite","storybook":".storybook"}',
-    "specs/entry.stories.tsx": story("before", "const common = { React }"),
+    "specs/entry.stories.tsx": story,
     ".storybook/main.mjs":
       'export default { framework: "@storybook/react-vite", stories: ["../specs/*.stories.tsx"] };',
     "installed/node_modules/fixture-common/package.json":
@@ -93,27 +89,25 @@ test("one edit replaces a process with a late loader and another React of the se
   const server = await serve(context, root, process.env, [], true);
   const url = await server.ready();
   const { signal } = server;
-  const views = async (version: string) => {
+  const shown = async (file: string, text: string) => {
+    const page = `${url}/static/mokly-generated/${file}.html`;
     const events = await fetch(`${url}/mokly-viewer/events`, { signal });
     const stream = events.body!.getReader();
-    for (const file of ["entry", "entry/Next"]) {
-      const page = `${url}/static/mokly-generated/${file}/index.mobile.html`;
-      const read = async () =>
-        (await (await fetch(page, { signal })).text()).replaceAll(
-          "<!-- -->",
-          "",
-        );
-      let html = await read();
-      for (; !html.includes(version); html = await read()) await stream.read();
-      assert.ok(html.includes(`<p>${version} true</p>`), html);
+    for (;;) {
+      const html = await (await fetch(page, { signal })).text();
+      if (html.replaceAll("<!-- -->", "").includes(text)) break;
+      await stream.read();
     }
     await stream.cancel();
   };
-  await views("before");
+  // The process that gets the edit holds the loader of the last of these views.
+  for (const view of ["desktop", "mobile"])
+    await shown(`entry/index.${view}`, "server is down");
   await fs.writeFile(
     path.join(root, "specs/entry.stories.tsx"),
-    story("after", 'import common from "fixture-common"'),
+    `import React from "react"; import common from "fixture-common"; ${story}
+     export const Good = { render: () => <p>{String(common.React === React)}</p> };`,
   );
-  await views("after");
+  await shown("entry/Good/index.mobile", "<p>true</p>");
   await server.close();
 });

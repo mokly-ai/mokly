@@ -118,8 +118,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the loaders of these levels with `followLoaders`. It also adds a first project
   loader that gives the render the context that `load()` prepares.
 - [`src/sidecar/story-hooks.ts`](./story-hooks.ts) copies the annotations of a
-  story and of its meta for one render, with the wrapped hooks and loaders. It
-  leaves the loaders of an object that a copy could change as they are.
+  story for one render, with the wrapped hooks or loaders. It leaves the loaders
+  of a story that a copy could change as they are. `readStories` puts the
+  authored story back into the context that Storybook gives to each loader,
+  hook, and decorator.
 - [`src/sidecar/story-loaders.ts`](./story-loaders.ts) holds `followLoaders`,
   which collects the promises that the loaders of one render return, and changes
   no result. When the story fails, `countLateLoaders` counts them until they
