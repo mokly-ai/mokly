@@ -117,6 +117,17 @@ function recordSource(file: string): void {
   }
 }
 
+/**
+ * The real path and the first bytes of a repository file that Node selected, and then of the
+ * manifest that selects it. Bytes that no digest proves give an empty one.
+ */
+export function firstReads(
+  file: string,
+): readonly { real: string; digest: string }[] {
+  recordSource(file);
+  return sources.get(file) ?? [];
+}
+
 /** The nearest manifest, which selects the file of a package. */
 function manifest(directory: string): string[] {
   const file = path.join(directory, "package.json");

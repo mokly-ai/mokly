@@ -39,13 +39,16 @@ pub enum ReadBaseline {
     },
     /// SHA-256 captured after processing, with an unobserved read-to-capture gap.
     Late(String),
+    /// SHA-256 of the bytes that the JavaScript runtime keeps for a module that a plugin loaded.
+    /// A plugin can write the file again, so a later state does not contradict the result.
+    Loaded(String),
 }
 
 impl ReadBaseline {
     /// Digest without changing its provenance.
     pub fn digest(&self) -> &str {
         match self {
-            Self::ObservedWholeFile(value) | Self::Late(value) => value,
+            Self::ObservedWholeFile(value) | Self::Late(value) | Self::Loaded(value) => value,
             Self::ObservedRange { digest, .. } | Self::ObservedFile { digest, .. } => digest,
         }
     }
@@ -69,7 +72,9 @@ impl ReadBaseline {
 
     fn retained_bytes(&self) -> usize {
         let digest = match self {
-            Self::ObservedWholeFile(value) | Self::Late(value) => value.capacity(),
+            Self::ObservedWholeFile(value) | Self::Late(value) | Self::Loaded(value) => {
+                value.capacity()
+            }
             Self::ObservedRange { digest, .. } | Self::ObservedFile { digest, .. } => {
                 digest.capacity()
             }
@@ -105,6 +110,15 @@ pub struct ReadEvidence {
 }
 
 impl ReadEvidence {
+    /// Whether only a plugin loaded the file, so no recheck of a build covers it.
+    pub fn only_loaded(&self, path: &str) -> bool {
+        self.inputs.get(path).is_some_and(|versions| {
+            versions
+                .iter()
+                .all(|version| matches!(version, ReadBaseline::Loaded(_)))
+        })
+    }
+
     /// Keep each distinct version instead of letting a later scan overwrite it.
     pub fn insert(&mut self, path: String, baseline: ReadBaseline) {
         self.inputs.entry(path).or_default().insert(baseline);

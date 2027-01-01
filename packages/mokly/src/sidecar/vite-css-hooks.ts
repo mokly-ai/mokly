@@ -50,6 +50,7 @@ export function configureViteCss(
     };
   }
   if (config.css.transformer === "lightningcss") {
+    css.nativeCallbacks = true;
     const options = config.css.lightningcss;
     const modules = options?.cssModules;
     config.css.lightningcss = {

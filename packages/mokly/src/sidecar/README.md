@@ -1459,6 +1459,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   expected write changed. `reported` keeps these states, and `nestedInputsChanged`
   compares them before the next request. After a failure, `keepLoadedInputs` keeps the
   states of the files that the request loaded first.
+- [`vite-late-loads.ts`](./vite-late-loads.ts) records the repository
+  [modules that a stylesheet plugin loads](../../../../docs/protocol/mokly-vite-adapter-setups.md#modules-that-a-stylesheet-plugin-loads).
+  Node runs no resolve hook for a `require` that it answered before. So `startRequire`
+  runs in the `require` of `compilePackages`, and `recordSelection` in the resolve
+  hook, and they keep what each request selected for the life of the process.
+  `recordLateLoads` runs the load and transform hooks of a stylesheet and puts these
+  files in its lookups. The callbacks of the lightningcss transformer carry no async
+  context, so `shareLateLoads` names the one transform that runs. `lateInputs` gives
+  the files to the metadata, and `lateInputs` of a stylesheet result names them. The
+  core keeps them in the keys and leaves them out of the last input check of a build.
 - [`vite-request-writes.ts`](./vite-request-writes.ts) holds `RequestWrites`, which
   applies the
   [rule for a change during a request](../../../../docs/protocol/mokly-watch-runtime.md#changes-during-a-vite-request)

@@ -30,6 +30,11 @@ impl SideTree {
         baselines: &BTreeSet<ReadBaseline>,
     ) -> Result<()> {
         let (tree, physical, origin) = self.selected(path)?;
+        let base_source = self._base.is_some() && matches!(origin, SourceOrigin::Repository);
+        let loaded = |baseline| matches!(baseline, &ReadBaseline::Loaded(_));
+        if base_source && baselines.iter().all(loaded) {
+            return Ok(());
+        }
         if let Some(base) = &self._base
             && matches!(origin, SourceOrigin::Repository)
             && let Ok(relative) = physical.strip_prefix(&self.root)

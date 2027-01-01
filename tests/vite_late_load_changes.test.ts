@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { TestContext } from "node:test";
+
+import {
+  component,
+  htmlScreen,
+  stylesheetConfig,
+} from "./fixtures/vite_stylesheets.js";
+import { consumer } from "./helpers/mokly_serve.js";
+import { build, git, write } from "./helpers/static_changes.js";
+
+const review = { review: { base: "fixture-base" } };
+
+/** A plugin that requires a repository module while it handles a stylesheet. */
+const postcss = (before = "") => `module.exports = { plugins: [{
+  postcssPlugin: "late", Once(root) {
+    ${before}
+    const { color } = require("./tools/color.cjs");
+    root.walkDecls("color", (declaration) => { declaration.value = color; });
+  } }] };`;
+
+async function site(context: TestContext, files: Record<string, string>) {
+  const root = await consumer(context, {
+    ".gitignore": "node_modules\n.context/\n",
+    "tools/color.cjs": 'exports.color = "teal";',
+    ...files,
+  });
+  for (const args of [
+    ["init", "-q"],
+    ["config", "user.name", "Mokly Test"],
+    ["config", "user.email", "test@example.com"],
+    ["add", "."],
+    ["commit", "-qm", "base"],
+    ["branch", "fixture-base"],
+  ])
+    await git(root, ...args);
+  return root;
+}
+
+test("Changes shows an edit of a module that a PostCSS plugin requires for a stylesheet", async (context) => {
+  const root = await site(context, {
+    "mokly.config.json": stylesheetConfig([], review),
+    "postcss.config.cjs": postcss(),
+    "src/card.css": ".card { color: red }",
+    "src/card.mockup.tsx": component(
+      'import css from "./card.css?inline";',
+      "<p>{css}</p>",
+    ),
+  });
+  await write(root, "tools/color.cjs", 'exports.color = "maroon";');
+  const built = await build(root, ["--sidecars=1"]);
+  assert.equal(built.index.changesStatus, "ready", built.stderr);
+  assert.deepEqual(
+    built.index.components.map(({ path, changes }) => ({ path, ...changes })),
+    [{ path: "card", status: "ready", included: true, kind: "changed" }],
+  );
+});
+
+test("a build ends when one stylesheet writes the module that another one required", async (context) => {
+  const root = await site(context, {
+    "mokly.config.json": stylesheetConfig(
+      ["styles/read.css", "styles/write.css"],
+      review,
+    ),
+    "postcss.config.cjs": postcss(`if (root.source.input.file.includes("write"))
+      require("node:fs").writeFileSync(__dirname + "/tools/color.cjs",
+        'exports.color = "teal"; // ' + process.hrtime.bigint());`),
+    "styles/read.css": ".site { color: red }",
+    "styles/write.css": ".other { color: red }",
+    "src/home.screen.html": htmlScreen,
+  });
+  await write(root, "src/home.screen.html", htmlScreen.replace("Home<", "A<"));
+  const built = await build(root, ["--sidecars=1"]);
+  assert.equal(built.index.changesStatus, "ready", built.stderr);
+  assert.equal(built.index.screens.length, 1);
+});

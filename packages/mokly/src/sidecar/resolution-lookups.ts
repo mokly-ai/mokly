@@ -40,6 +40,13 @@ export class LookupRecord {
   /** The paths through a link by which stylesheet imports reached a file, and that file. */
   readonly links = new Map<string, string>();
 
+  /** The digest, or `null` for no file, of each file that a plugin loaded through Node. */
+  readonly loads = new Map<string, string | null>();
+
+  load(file: string, digest: string | null): void {
+    for (const { loads } of this.targets()) loads.set(file, digest);
+  }
+
   file(file: string): void {
     for (const { files } of this.targets()) files.add(file);
   }
@@ -86,6 +93,7 @@ export class LookupRecord {
     for (const file of other.loops) this.loops.add(file);
     for (const [key, fact] of other.layouts) this.layouts.set(key, fact);
     for (const [link, file] of other.links) this.links.set(link, file);
+    for (const [file, digest] of other.loads) this.loads.set(file, digest);
     for (const [file, digest] of other.manifests) {
       const prior = this.manifests.get(file);
       if (prior !== undefined && prior !== digest) return file;

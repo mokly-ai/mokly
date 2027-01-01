@@ -6,6 +6,7 @@ import type { ExpectedWrites } from "../generated/sidecar/ExpectedWrites.js";
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { ViteContext } from "./vite-context.js";
+import { changedLateFiles, startLateLoads } from "./vite-late-loads.js";
 import { currentViteReportDigest } from "./vite-plugin-inputs.js";
 
 /** The state of each file by its logical name, or `null` for an absent file. */
@@ -28,6 +29,7 @@ export class RequestWrites {
     this.expected = new Map(
       writes.files.map((name) => [name, this.digest(name)]),
     );
+    startLateLoads(paths.sourceRoot, (file) => this.expects(file));
   }
 
   /**
@@ -75,11 +77,13 @@ export class RequestWrites {
       const now = this.digest(name);
       if (now !== undefined && now !== before) changed[name] = now;
     }
+    const outdated = changedLateFiles();
     for (const context of contexts)
-      for (const file of await context.outdated()) {
-        const now = await currentViteReportDigest(file);
-        if (now !== undefined) changed[this.paths.metadataName(file)] = now;
-      }
+      outdated.push(...(await context.outdated()));
+    for (const file of outdated) {
+      const now = await currentViteReportDigest(file);
+      if (now !== undefined) changed[this.paths.metadataName(file)] = now;
+    }
     for (const context of contexts)
       await context.settle((file) => this.expects(file));
     return changed;

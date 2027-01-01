@@ -272,6 +272,7 @@ impl Transform for RootStylesheets<'_> {
             imported_by: result.imported_by,
             import_links: result.import_links,
             metadata: result.metadata_inputs,
+            loaded: result.late_inputs.into_iter().collect(),
         });
         let result = Arc::new(Transformed {
             stylesheet: stylesheet.clone(),

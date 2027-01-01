@@ -67,6 +67,25 @@ fn a_late_baseline_never_overwrites_an_observed_version_or_completes_coverage() 
 }
 
 #[test]
+fn only_another_read_rechecks_a_module_that_a_plugin_loaded() {
+    let path = Path::new("/repo/tools/color.cjs");
+    let loaded = ReadBaseline::Loaded("old".into());
+    let unread = CapturedTree::new(Arc::new(Unimock::new(())));
+    unread.observe_input(path, &loaded).unwrap();
+    unread.verify().unwrap();
+
+    let (tree, version) = fixture();
+    tree.observe_input(path, &loaded).unwrap();
+    tree.observe_input(path, &ReadBaseline::Late("old".into()))
+        .unwrap();
+    tree.verify().unwrap();
+    *version.lock().unwrap() = "new".into();
+    assert!(
+        matches!(tree.verify(), Err(Error::InputsChanged { path: changed }) if changed == path)
+    );
+}
+
+#[test]
 fn opaque_reads_keep_late_capture_but_later_edits_still_fail() {
     let (tree, version) = fixture();
     let path = Path::new("/repo/opaque.txt");

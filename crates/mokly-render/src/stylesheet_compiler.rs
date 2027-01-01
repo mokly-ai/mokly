@@ -172,7 +172,7 @@ impl CapturingCompiler {
         };
         let bundled = match transform {
             Some(transform) => vite::bundle(&compiler, root, transform).inspect(|bundle| {
-                for path in &bundle.resolution_files {
+                for path in bundle.rechecked_files() {
                     let _ = tree.digest(&self.root.join(path));
                 }
             }),
