@@ -4,7 +4,7 @@ import { test } from "./browser_test.js";
 import { catalogueFileUrl } from "./design_fixture.js";
 import { focusDocumentLink } from "./design_test_helpers.js";
 import { documentFavicon } from "./document_error_allowance.js";
-import { anyHost } from "./frame_address.js";
+import { anyHost, untilLive } from "./frame_address.js";
 import { useCaseStepFrame } from "./use_case_steps.js";
 import {
   canvasFrame,
@@ -122,6 +122,8 @@ export function registerExampleLinks() {
       for (const step of [0, 1]) {
         await page.goto("/view/example/tour/");
         await chooseScheme(page, scheme);
+        // A press while the live runtime replaces the body can meet no link.
+        await untilLive(useCaseStepFrame(page, step + 1));
         const frame = useCaseStepFrame(page, step + 1).contentFrame();
         const button = frame
           .locator('a[data-mokly-link-control="button"]')

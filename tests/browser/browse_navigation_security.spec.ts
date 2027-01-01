@@ -6,7 +6,7 @@ import {
   suiteState,
 } from "./browse_navigation_security_fixture.js";
 import { test } from "./browser_test.js";
-import { LIVE_SANDBOX } from "./frame_address.js";
+import { LIVE_SANDBOX, untilLive } from "./frame_address.js";
 import { expectDestination } from "./navigation_destination.js";
 import {
   nestedLiveScriptDenial,
@@ -80,6 +80,7 @@ test("modified and explicit targets open only canonical parent-owned contexts", 
   // Each popup step checks that the page stays on home, so one load serves
   // every popup and both stub steps.
   await page.goto(`${suiteState.navigation.url}/view/fixture/nested/home/`);
+  await untilLive(page.locator(canvasFrame("mobile")));
   for (const activation of [
     {
       label: "Meta-click",
@@ -167,6 +168,8 @@ test("modified and explicit targets open only canonical parent-owned contexts", 
 
   for (const selector of ["#top-link", "#parent-link"]) {
     await page.goto(`${suiteState.navigation.url}/view/fixture/nested/home/`);
+    // A press while the live runtime replaces the body can meet no link.
+    await untilLive(page.locator(canvasFrame("mobile")));
     await page.frameLocator(canvasFrame("mobile")).locator(selector).click();
     await expectDestination(page);
   }
