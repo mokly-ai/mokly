@@ -35,6 +35,7 @@ import {
   selectPackage,
   withoutQuery,
 } from "./vite-tsx-packages.js";
+import { observeWrittenFiles } from "./vite-written-files.js";
 
 interface Scope {
   lookup: ViteLookup;
@@ -118,7 +119,9 @@ export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
 
 function installHooks(lookup: ViteLookup | undefined): void {
   registerSetupHooks();
-  if (lookup) answerResolve();
+  if (!lookup) return;
+  answerResolve();
+  if (mappedSide(lookup.paths)) observeWrittenFiles();
 }
 
 function registerSetupHooks(): void {

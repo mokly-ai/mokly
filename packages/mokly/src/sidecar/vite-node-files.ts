@@ -16,6 +16,7 @@ import { inside, logical } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { bareSpecifier } from "./specifier.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
+import { wroteFile } from "./vite-written-files.js";
 
 export interface NodeResolve {
   next(specifier: string, context: ResolveHookContext): ResolveFnOutput;
@@ -110,9 +111,16 @@ export function sideModule(
   }
   const root = paths.repositoryRoots.find((root) => inside(root, real));
   if (root === undefined) return result;
-  const mapped = paths.resolveSync(real, specifier, undefined, {
-    mappedTargetHint: true,
-  });
+  let mapped;
+  try {
+    mapped = paths.resolveSync(real, specifier, undefined, {
+      mappedTargetHint: true,
+    });
+  } catch (error) {
+    // An installed package can make a module in the working tree, which no commit has.
+    if (wroteFile(real)) return result;
+    throw error;
+  }
   const [target, source] = [logical(root, real), paths.name(mapped)];
   if (source !== target && !query && !loadable(mapped))
     throw new Error(

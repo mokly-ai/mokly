@@ -24,6 +24,7 @@ import {
 } from "./vite-node-loads.js";
 import { checkSelectedReact, withSelectedReact } from "./vite-setup-react.js";
 import type { SelectReact } from "./vite-setup-react.js";
+import { observeWrittenFiles } from "./vite-written-files.js";
 
 const active = new AsyncLocalStorage<Generation | undefined>();
 const loadedFiles = new Map<string, string | null>();
@@ -157,6 +158,7 @@ export function withViteNodePeers<T>(
     installed = true;
   }
   answerResolve();
+  if (mappedPaths(generation)) observeWrittenFiles();
   let select = selections.get(generation);
   if (!select) selections.set(generation, (select = selectedReact(generation)));
   return active.run(generation, () => withSelectedReact(select, run));
