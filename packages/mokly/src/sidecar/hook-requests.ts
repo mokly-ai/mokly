@@ -5,6 +5,7 @@ import type {
   ResolveHookSync,
 } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { getCallSites } from "node:util";
 
 import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { pathImport } from "./vite-import-probes.js";
@@ -17,6 +18,10 @@ import { viteMissingImport } from "./vite-lookup-paths.js";
 export type ResolveHook = (
   ...args: [...Parameters<ResolveHookSync>, resolving?: boolean]
 ) => ResolveFnOutput;
+
+/** More frames than Mokly and the resolvers of a project have above the call of Node. */
+const callSites = 20;
+let selecting = false;
 
 export interface ActiveHook {
   resolve: ResolveHook;
@@ -65,23 +70,44 @@ export function recordFile(
 }
 
 /**
- * The file that a hook selects in place of the answer of Node, or nothing when no hook does.
- * Node answers first, so each error stays that does not say that it finds no file.
+ * The file that a hook selects for a `require.resolve`, or the one that `find` gives for this
+ * side when no hook selects one. `find` runs first, so each error stays that does not say that
+ * there is no file. A resolver of the project can make requests of its own meanwhile, and they
+ * get no selected file.
  */
 export function selectedFile(
   active: readonly ActiveHook[],
   conditions: string[],
   call: Request,
-): string | undefined {
-  const { request, importer, options, find } = call;
-  if (!active.some(({ selects }) => selects?.(request, importer)))
-    return undefined;
+  find: () => unknown,
+): unknown {
+  const { request, importer } = call;
+  if (
+    selecting ||
+    !active.some(({ selects }) => selects?.(request, importer)) ||
+    !requireResolves()
+  )
+    return find();
+  selecting = true;
   try {
-    find(request, options);
+    find();
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
+  } finally {
+    selecting = false;
   }
   return runHooks(active, conditions, call);
+}
+
+/** Whether `require.resolve` of Node made the request. A tool can give the same arguments. */
+function requireResolves(): boolean {
+  const caller = getCallSites(callSites).find(({ scriptName }) =>
+    scriptName.startsWith("node:"),
+  );
+  return (
+    caller?.functionName === "resolve" &&
+    caller.scriptName === "node:internal/modules/helpers"
+  );
 }
 
 export function requestContext(

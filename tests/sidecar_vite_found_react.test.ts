@@ -50,7 +50,9 @@ async function foundFixture(
     path.join(found, "index.js"),
     `const found = (find) => { try { return find(); } catch (error) { return error.code ?? error.message; } };
 exports.files = () => [${calls.map(([call]) => `() => require.resolve${call}`).join(", ")}].map(found);
-exports.load = () => require(require.resolve("react"));`,
+exports.load = () => require(require.resolve("react"));
+exports.direct = () => require("node:module")._resolveFilename("react", module, false, undefined);
+exports.searched = (folder) => found(() => require.resolve("react", { paths: [folder, __dirname + "/broken"] }));`,
   );
   const alias = ["react", "react-dom"].map((find) => ({
     find,
@@ -88,35 +90,75 @@ for (const side of ["head", "base"] as const)
     assert.deepEqual(await shown(fixture), [files, true]);
   });
 
-test("a project file finds the React of its folder with `require.resolve`", async (context) => {
+test("a project file, and a direct call of the resolver of Node, get the answer of Node", async (context) => {
   const fixture = await foundFixture(
     context,
     "head",
-    'require.resolve("react")',
+    '[require.resolve("react"), found.direct()]',
+  );
+  const file = await fs.realpath(path.resolve("node_modules/react/index.js"));
+  assert.deepEqual(await shown(fixture), [file, file]);
+});
+
+test("a Vite base selects React without a search behind the folder that has it", async (context) => {
+  const fixture = await foundFixture(
+    context,
+    "base",
+    "found.searched(process.cwd())",
+  );
+  const broken = "packages/node_modules/fixture-found/broken/node_modules";
+  await write(
+    path.join(fixture.parent, broken, "react/package.json"),
+    "{ invalid",
   );
   assert.equal(
     await shown(fixture),
-    await fs.realpath(path.resolve("node_modules/react/index.js")),
+    path.join(fixture.selected, "react/index.js"),
   );
 });
 
-test("a resolver of the project can refuse React where Node runs no hook", async (context) => {
+/** The environment of a process with a resolver of the project that runs `script` first. */
+async function resolver(
+  context: TestContext,
+  script: string,
+): Promise<NodeJS.ProcessEnv> {
   const preload = path.join(await nativeRoot(context), "preload.cjs");
   await write(
     preload,
     `const Module = require("node:module");
 const native = Module._resolveFilename;
 Module._resolveFilename = function (request, parent, ...rest) {
-  if (request === "react" && /fixture-found/.test(parent.filename)) throw new Error("refused");
+  if (request === "react" && /fixture-found.index/.test(parent.filename)) { ${script} }
   return native.call(this, request, parent, ...rest);
 };`,
   );
-  const fixture = await foundFixture(context, "head", "found.files()[0]", {
+  return {
     ...process.env,
     NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`,
-  });
+  };
+}
+
+test("a resolver of the project can refuse React where Node runs no hook", async (context) => {
+  const env = await resolver(context, 'throw new Error("refused");');
+  const fixture = await foundFixture(context, "head", "found.files()[0]", env);
   assert.equal(
     await shown(fixture),
     nodeRunsHooks ? path.join(fixture.selected, "react/index.js") : "refused",
   );
 });
+
+for (const side of ["head", "base"] as const)
+  test(`a resolver of the project finds the React of another package on the ${side}`, async (context) => {
+    const env = await resolver(
+      context,
+      `const other = Module.createRequire(parent.filename.replace("index.js", "other/index.js"));
+       if (!/other.node_modules.react/.test(other.resolve("react"))) throw new Error("selected");`,
+    );
+    const fixture = await foundFixture(context, side, "found.files()[0]", env);
+    const other = "packages/node_modules/fixture-found/other/node_modules";
+    await write(path.join(fixture.parent, other, "react/index.js"), "");
+    assert.equal(
+      await shown(fixture),
+      path.join(fixture.selected, "react/index.js"),
+    );
+  });

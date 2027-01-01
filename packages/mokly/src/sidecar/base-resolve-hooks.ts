@@ -97,15 +97,15 @@ export function answerResolve(): void {
           Reflect.apply(native, nodeModule, [request, from, isMain, options]),
         ),
     };
-    const selected = selectedFile(active, conditions, call);
-    if (selected !== undefined) return selected;
-    const bases = activeBases();
-    if (bases.length) return baseFile(bases, conditions, call);
-    // A resolver that the project installed later gets each error of Node first.
-    const last = Reflect.get(nodeModule, "_resolveFilename") === answer;
-    return workingFile(active, conditions, call, last, () =>
-      Reflect.apply(native, nodeModule, args),
-    );
+    return selectedFile(active, conditions, call, () => {
+      const bases = activeBases();
+      if (bases.length) return baseFile(bases, conditions, call);
+      // A resolver that the project installed later gets each error of Node first.
+      const last = Reflect.get(nodeModule, "_resolveFilename") === answer;
+      return workingFile(active, conditions, call, last, () =>
+        Reflect.apply(native, nodeModule, args),
+      );
+    });
   };
   Reflect.set(nodeModule, "_resolveFilename", answer);
 }
