@@ -1351,6 +1351,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   It keeps the peer paths of evaluated generations. It also keeps the digests
   and directory membership of recorded inputs that the repository ownership rule
   treats as unowned. A conflict returns `fresh-worker-required` before evaluation.
+  [`vite-setup-react.ts`](./vite-setup-react.ts) keeps the modules that Node loaded
+  for a setup, and what each module got for each of its imports. When a generation
+  imports such a module, and that module or one behind it holds another React than
+  the generation selects, `checkSelectedReact` sends `fresh-worker-required`. A file
+  that only passes the selected React on holds no other React. A lookup that loads
+  nothing, such as `import.meta.resolve`, asks for no worker. `withSelectedReact`
+  sends the code also when the page handles the error, and when a module that the
+  page reached gets its React later in the request. Node runs no hook for a
+  `require` of a folder and a name that it knows, so `requireWithReact` runs in the
+  `require` of `compilePackages`.
   [`vite-install-state.ts`](./vite-install-state.ts) reads the
   [state files of the installation](../../../../docs/protocol/mokly-vite-adapter-packages.md)
   at the start of each Vite request and keeps their digests there too. It gives the state files to
