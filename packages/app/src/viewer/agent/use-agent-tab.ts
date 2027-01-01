@@ -60,7 +60,7 @@ export interface AgentTabState {
    * send, the first of them refused when a refusal stopped it, or nothing.
    * They stay until they went or met a refusal that no retry can pass, also
    * through a notice, a pause, a send from another place and a move to another
-   * thread. While a retry runs, and until the log is read, it gives nothing.
+   * thread. While a retry runs, and until the whole log is read, it gives nothing.
    */
   rest: (session: AgentSession) => readonly SentMessage[] | undefined;
   /** The context that each send of the composer gives, and its chip. */
@@ -86,15 +86,15 @@ export function useAgentTab(input: {
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
   context: MessageContextState;
-  /** The log that the tab shows, which says what of a retry went elsewhere. */
-  log?: AgentFollowState["events"];
+  /** What the tab shows, whose log says what of a retry went elsewhere. */
+  follow?: AgentFollowState | undefined;
 }): AgentTabState {
   const { projectId, branchId, apply, context } = input;
   const { onStarted } = input;
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
   const { held, select, selectStarted, openDraft, closeDraft, setText } =
     useBranchTab(scope);
-  const retries = useBranchRetries(scope, input.log);
+  const retries = useBranchRetries(scope, input.follow);
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
   const sends = useTabWrite(scope, input.onSpent);

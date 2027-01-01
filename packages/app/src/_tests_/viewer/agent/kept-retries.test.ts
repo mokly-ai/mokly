@@ -226,10 +226,14 @@ test("no kept message is offered until the log is read, which says what went", a
   await page.openThreads("two", "one");
   await page.send();
   assert.deepEqual(state(page), { send: "Send", sent: [first] });
-  page.failLog(false);
-  await page.openThreads("two", "one");
+  await page.write("Wider");
   await page.send();
-  assert.deepEqual(page.sent, [first, second]);
+  await page.take();
+  assert.deepEqual(state(page), { send: "Send", sent: [first, "Wider"] });
+  page.failLog(false);
+  await page.read();
+  await page.send();
+  assert.deepEqual(page.sent, [first, "Wider", second]);
 });
 
 test("the log's Try again sends the messages again after a retry whose messages all went behind another thread", async (t) => {

@@ -63,14 +63,14 @@ const tabInput = {
 function agentTab(t: TestContext, ...answers: Response[]) {
   const requests = agentRequests(t, ...answers);
   const facts: Spent[] = [];
-  /** The log that the tab shows from the next render on. */
-  const shown: { log?: AgentFollowState["events"] } = {};
+  /** What the tab shows from the next render on. */
+  const shown: { follow?: AgentFollowState } = {};
   const hook = renderHook(
     (branchName: string) =>
       useAgentTab({
         ...tabInput,
         branchName,
-        log: shown.log,
+        follow: shown.follow,
         onSpent: (fact) => facts.push(fact),
       }),
     { initialProps: tabInput.branchName, wrapper: ConfiguredPage },
@@ -247,7 +247,12 @@ test("a send from another place leaves the rest of a session's retry as its refu
     ["denied", undefined],
   ] as const) {
     const own = agentSession({ id });
-    shown.log = { sessionId: id, state: { status: "ready", value: [] } };
+    shown.follow = {
+      branch: { status: "loading" },
+      sessions: { status: "ready", value: [own] },
+      events: { sessionId: id, state: { status: "ready", value: [] } },
+      settled: { session: own, events: [] },
+    };
     rerender(tabInput.branchName);
     await act(async () => {
       result.current.sendAgain(own, messages);

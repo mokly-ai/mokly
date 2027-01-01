@@ -134,8 +134,8 @@ export interface BranchRetries {
   runs: (sessionId: string) => boolean;
   /**
    * The messages that the session's retry left to send, or nothing: while it
-   * runs, so that the composer of a later viewer stays free, and until the log
-   * is read, because only the log says which of them went since.
+   * runs, so that the composer of a later viewer stays free, and until a read
+   * got the whole log, because only that says which of them went since.
    */
   rest: (sessionId: string) => readonly SentMessage[] | undefined;
   /**
@@ -155,11 +155,11 @@ export interface BranchRetries {
 
 /**
  * The retries of the branch of `scope`, which `KeptRetriesScope` keeps. Outside
- * it, the caller alone keeps them. `log` is the log that the tab shows.
+ * it, the caller alone keeps them. `follow` holds the log that the tab shows.
  */
 export function useBranchRetries(
   scope: string,
-  log: AgentFollowState["events"],
+  follow: AgentFollowState | undefined,
 ): BranchRetries {
   const [own] = useState(keptRetries);
   const kept = useContext(Context) ?? own;
@@ -168,6 +168,8 @@ export function useBranchRetries(
     (sessionId: string) => JSON.stringify([scope, sessionId]),
     [scope],
   );
+  const log = follow?.events;
+  const readId = follow?.settled?.session.id;
   const eventsOf = useCallback(
     (sessionId: string) =>
       log?.sessionId === sessionId && log.state.status === "ready"
@@ -206,13 +208,14 @@ export function useBranchRetries(
       runs: (sessionId) => kept.all().get(key(sessionId))?.runs === true,
       rest: (sessionId) => {
         const retry = all.get(key(sessionId));
-        const events = eventsOf(sessionId);
+        // The answer to a send also makes a log ready, with that message alone.
+        const events = readId === sessionId ? eventsOf(sessionId) : undefined;
         if (!retry || retry.runs || !events) return undefined;
         const rest = unsent(retry, events);
         return rest.length > 0 ? rest : undefined;
       },
       run,
     }),
-    [kept, all, key, eventsOf, run],
+    [kept, all, key, readId, eventsOf, run],
   );
 }

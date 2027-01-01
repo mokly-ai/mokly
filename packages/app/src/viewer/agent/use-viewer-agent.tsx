@@ -185,7 +185,7 @@ export function useViewerAgent(input: {
     onStarted: setStarted,
     onSpent,
     context,
-    log: watch.state?.events,
+    follow: watch.state,
   });
   const choose = tab.selectStarted;
   useEffect(() => {

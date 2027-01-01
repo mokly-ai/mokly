@@ -161,6 +161,7 @@ export async function drawOwnSession(
       sessionId: own.id,
       state: { status: "ready", value: events },
     },
+    settled: { session: own, events },
   };
   const nothing = () => undefined;
   let answer: Configuration | undefined = configuration();
@@ -190,7 +191,7 @@ export async function drawOwnSession(
       onStarted: nothing,
       onSpent: setSpent,
       context: noContext,
-      log: follow.events,
+      follow,
     });
     around.timeBack = () => act(() => setSpent(null));
     around.settingsClosed = () => act(() => tab.forgetNoLogin());
