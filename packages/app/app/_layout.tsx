@@ -1,15 +1,23 @@
 import { ToastProvider } from "@firna/ui/toast";
 import { Slot } from "expo-router";
+import type { ReactNode } from "react";
 
 import { OperatorNoticeBar } from "../src/components/operator-notice";
 import { ConfigurationProvider } from "../src/data/configuration-provider";
 import { ResourceInvalidationProvider } from "../src/data/resource-invalidation";
 import { useCoveredDragAreas } from "../src/layout/covered-drag-areas";
-import { SessionProvider } from "../src/session/context";
+import { SessionProvider, useSession } from "../src/session/context";
 import { SettingsDialogHost } from "../src/settings/dialog-host";
 import { DirtyProvider } from "../src/settings/dirty";
 import { AppTheme } from "../src/theme/provider";
+import { KeptRetriesScope } from "../src/viewer/agent/kept-retries";
 import { CatalogueSourceProvider } from "../src/viewer/source-provider";
+
+/** Gives the pages the signed-in reader's retries of failed agent turns. */
+function ReaderRetries({ children }: { children: ReactNode }) {
+  const { state } = useSession();
+  return <KeptRetriesScope session={state}>{children}</KeptRetriesScope>;
+}
 
 /**
  * The application's one document frame: the shared theme, the session, the
@@ -30,9 +38,11 @@ export default function RootLayout() {
             <ResourceInvalidationProvider>
               <DirtyProvider>
                 <CatalogueSourceProvider>
-                  <OperatorNoticeBar />
-                  <Slot />
-                  <SettingsDialogHost />
+                  <ReaderRetries>
+                    <OperatorNoticeBar />
+                    <Slot />
+                    <SettingsDialogHost />
+                  </ReaderRetries>
                 </CatalogueSourceProvider>
               </DirtyProvider>
             </ResourceInvalidationProvider>
