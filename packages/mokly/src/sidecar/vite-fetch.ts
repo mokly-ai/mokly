@@ -22,7 +22,6 @@ import { keepViteLookups } from "./vite-owner-aliases.js";
 import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
-import type { ViteLookup } from "./vite-resolution.js";
 import type { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import {
   viteEntry,
@@ -54,9 +53,14 @@ export interface ViteImports {
   renderers?: DeferredRenderer[];
 }
 
-/** Runner bare imports must use the same resolved file as plugin imports. */
+/**
+ * Runner bare imports must use the same resolved file as plugin imports. Vite
+ * keeps that Node loads an import, also when it finds no file for Node now. It
+ * then fails for another file that Node loads, and only a fresh worker takes it.
+ * A plugin can still load that file, so the fetch goes first.
+ */
 async function fetchViteImport(
-  lookup: ViteLookup,
+  { lookup, external }: Pick<ViteInputs, "lookup" | "external">,
   fetch: DevEnvironment["fetchModule"],
   ...args: Parameters<DevEnvironment["fetchModule"]>
 ) {
@@ -64,7 +68,14 @@ async function fetchViteImport(
   if (!bareSpecifier(source)) return fetch(...args);
   const result = await lookup.resolve(source, importer);
   if (!result) return fetch(...args);
-  return fetch(result.resolved.id, result.importer, options);
+  const { resolved, importer: from } = result;
+  try {
+    return await fetch(resolved.id, from, options);
+  } catch (error) {
+    if (lookup.packageFiles.lost(source) && (await external(resolved.id, from)))
+      lookup.packageFiles.refuse();
+    throw error;
+  }
 }
 
 /** The only server fetch boundary; a future router can select a server here. */
@@ -120,13 +131,14 @@ export function createViteFetch(
         requested === viteUrl(url) && importer !== viteEntry
           ? await input.external(id, importer)
           : undefined;
+      if (native) input.lookup.packageFiles.gave(requested, native);
       let result = native
         ? {
             externalize: pathToFileURL(native).href,
             type: await externalType(native),
           }
         : await fetchViteImport(
-            input.lookup,
+            input,
             environment.fetchModule.bind(environment),
             requested,
             importer,

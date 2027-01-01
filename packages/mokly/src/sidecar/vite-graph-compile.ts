@@ -97,6 +97,11 @@ export async function compileViteGraph(
     storybookInputs,
     entry.previewProbe,
   );
+  const { packageFiles } = input.lookup;
+  const { passed } = paths.lookups;
+  const last = setup.snapshot?.metadata;
+  if (packageFiles.arrived(passed, last, metadata.inputs))
+    packageFiles.refuse();
   const kept = setup.snapshot?.directories;
   const places = missingPlaces(paths, renderers, setup.snapshot?.missingPlaces);
   setup.snapshot = snapshotViteInputs(input, metadata, setup.state, places);

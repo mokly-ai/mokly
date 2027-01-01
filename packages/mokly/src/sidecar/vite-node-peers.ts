@@ -22,11 +22,15 @@ import {
   recordNodeImport,
   recordNodeLoad,
 } from "./vite-node-loads.js";
+import { checkSelectedReact, withSelectedReact } from "./vite-setup-react.js";
+import type { SelectReact } from "./vite-setup-react.js";
 
 const active = new AsyncLocalStorage<Generation | undefined>();
 const loadedFiles = new Map<string, string | null>();
 const loadedDirectories = new Map<string, string>();
 let loadedPeers: string | undefined;
+const selections = new WeakMap<Generation, SelectReact>();
+const reactImport = /^(react|react-dom)(?:\/|$)/;
 let installed = false;
 
 /** Admit a generation before it can populate the process-wide Node caches. */
@@ -86,19 +90,21 @@ function conflicts(
 /** Native dependency imports and lazy requires share this generation's peers and source files. */
 export function withViteNodePeers<T>(
   generation: Generation | undefined,
-  run: () => T,
-): T {
-  if (!generation?.compiled.vite) return active.run(undefined, run);
+  run: () => Promise<T>,
+): Promise<T> {
+  if (!generation?.compiled.vite)
+    return active.run(undefined, () => withSelectedReact(undefined, run));
   if (!installed) {
     registerSideHooks(side, {
       resolve(specifier, context, nextResolve) {
         const generation = active.getStore();
-        const react = /^(react|react-dom)(?:\/|$)/.test(specifier);
+        const react = reactImport.test(specifier);
         const paths = generation && mappedPaths(generation);
         const parent = (react || paths) && nodeFile(context.parentURL);
         const native = () => {
           const result = nextResolve(specifier, context);
           if (generation && !paths) recordNodeImport(context, result.url);
+          if (generation) checkSelectedReact(specifier, context, result.url);
           return result;
         };
         if (!generation || !parent) return native();
@@ -116,6 +122,7 @@ export function withViteNodePeers<T>(
               native: (run) => active.exit(run),
             });
           recordNodeImport(context, result.url);
+          checkSelectedReact(specifier, context, result.url);
           return result;
         }
         const peer = generation.compiled.peers[specifier];
@@ -128,6 +135,7 @@ export function withViteNodePeers<T>(
           );
         const { href } = pathToFileURL(peer);
         recordNodeImport(context, href);
+        checkSelectedReact(specifier, context, href);
         return { url: href, shortCircuit: true };
       },
       load(url, context, nextLoad) {
@@ -143,7 +151,23 @@ export function withViteNodePeers<T>(
     installed = true;
   }
   answerResolve();
-  return active.run(generation, run);
+  let select = selections.get(generation);
+  if (!select) selections.set(generation, (select = selectedReact(generation)));
+  return active.run(generation, () => withSelectedReact(select, run));
+}
+
+/** The React that an installed module gets for an import, as the resolve hook selects it. */
+function selectedReact(generation: Generation): SelectReact {
+  return (specifier, parentURL) => {
+    const peer =
+      reactImport.test(specifier) && generation.compiled.peers[specifier];
+    const parent = nodeFile(parentURL);
+    return typeof peer === "string" &&
+      parent !== undefined &&
+      (dependencyParent(generation, parent) || linkedFile(parent))
+      ? pathToFileURL(peer).href
+      : undefined;
+  };
 }
 
 function side(): { base: ModulePaths | undefined } | undefined {

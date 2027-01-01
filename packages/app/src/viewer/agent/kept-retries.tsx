@@ -14,30 +14,11 @@ import { asApiError, unexpectedError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
 import { canRetry } from "../../api/form-error";
 import type { AgentFollowState } from "../../data/agent-follow-state";
-import type { AgentSessionEvent } from "../../data/agent-sessions";
 import type { SessionState } from "../../session/context";
 
 import type { SentMessage } from "./message-context";
-
-/** A retry of a failed turn that still has messages to send. */
-interface KeptRetry {
-  /** The messages that Mokly did not take yet, oldest first. */
-  rest: readonly SentMessage[];
-  /** Whether the retry runs, also after its viewer went. */
-  runs: boolean;
-  /**
-   * The sequence of the newest event that the log showed as the retry began. A
-   * message of `rest` after it went from elsewhere, or its answer was lost.
-   */
-  after: number;
-  /** The sequences of the messages that Mokly took from it, oldest first. */
-  taken: readonly number[];
-  /**
-   * Whether a Stop of this window ended it, so that it only waits for the
-   * message on its way.
-   */
-  stopped: boolean;
-}
+import { lostAnswer, stopAfter, unsent } from "./retry-rest";
+import type { KeptRetry } from "./retry-rest";
 
 /** The refusals of retries that a Stop ended. */
 const endedByStop = new WeakSet<ApiError>();
@@ -125,30 +106,6 @@ export function KeptRetriesScope({
   );
 }
 
-/** What makes two messages one: the text and the files. */
-function messageKey({ body, attachments = [] }: SentMessage): string {
-  return JSON.stringify([body, attachments.map((one) => one.attachmentId)]);
-}
-
-/**
- * The messages of a retry that the log does not show as sent since the retry
- * began, such as from another window.
- */
-function unsent(
-  { rest, after, taken }: KeptRetry,
-  events: readonly AgentSessionEvent[],
-): readonly SentMessage[] {
-  const went = events
-    .filter((event) => event.kind === "message")
-    .filter(({ sequence }) => sequence > after && !taken.includes(sequence))
-    .map(messageKey);
-  return rest.filter((message) => {
-    const place = went.indexOf(messageKey(message));
-    if (place >= 0) went.splice(place, 1);
-    return place < 0;
-  });
-}
-
 /** The retries of the sessions of one branch. */
 export interface BranchRetries {
   /** Whether a retry of the session runs now, in this viewer or an earlier one. */
@@ -217,13 +174,41 @@ export function useBranchRetries(
       kept.stops.set(place, stop.sequence);
   }, [kept, key, log]);
 
+  // The log gives the place of a message whose answer was lost, as the answer
+  // would. A stop event that a later read adds then ended other work.
+  const settled = follow?.settled;
+  useLayoutEffect(() => {
+    if (log?.state.status !== "ready") return;
+    const place = key(log.sessionId);
+    const retry = all.get(place);
+    const sequence = retry && lostAnswer(retry, log.state.value);
+    if (!retry?.refusal || sequence === undefined) return;
+    const start = retry.taken[0] ?? sequence;
+    if ((kept.stops.get(place) ?? 0) < start)
+      kept.set(place, {
+        ...retry,
+        rest: retry.rest.slice(1),
+        taken: [...retry.taken, sequence],
+        refusal: undefined,
+      });
+    // The rest of a log that is not whole yet can show a later send.
+    else if (stopAfter(settled?.events, start)) {
+      endedByStop.add(retry.refusal);
+      kept.set(place, undefined);
+    }
+  }, [kept, key, all, log, settled]);
+
   const run = useCallback<BranchRetries["run"]>(
     async (sessionId, messages, send) => {
       const place = key(sessionId);
       let retry: KeptRetry = {
         rest: messages,
         runs: true,
-        after: eventsOf(sessionId)?.at(-1)?.sequence ?? 0,
+        // A later viewer can show a part of the log that ends before a known stop.
+        after: Math.max(
+          eventsOf(sessionId)?.at(-1)?.sequence ?? 0,
+          kept.stops.get(place) ?? 0,
+        ),
         taken: [],
         stopped: false,
       };
@@ -244,7 +229,10 @@ export function useBranchRetries(
         const ended = stopped();
         if (ended) endedByStop.add(refused);
         const over = ended || !canRetry(refused);
-        kept.set(place, over ? undefined : { ...retry, runs: false });
+        kept.set(
+          place,
+          over ? undefined : { ...retry, runs: false, refusal: refused },
+        );
         throw refused;
       }
     },

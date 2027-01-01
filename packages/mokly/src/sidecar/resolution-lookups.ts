@@ -34,6 +34,11 @@ export class LookupRecord {
    * check finds that file. They never fail a request.
    */
   readonly vacancies = new Set<string>();
+  /**
+   * The paths of the files that were there at a package lookup of this request,
+   * before the file that the lookup gave.
+   */
+  readonly passed = new Set<string>();
   /** The digest, or `null` for no file, of each manifest that decided a lookup. */
   readonly manifests = new Map<string, string | null>();
   /** The links that esbuild can follow and the operating system cannot, or loops. */

@@ -28,6 +28,7 @@ import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport, recordNodeLoad } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { recordLocalModule, SetupLoad } from "./vite-setup-load.js";
+import { recordReactLoad, recordSetupReact } from "./vite-setup-react.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 import {
   compilePackages,
@@ -145,6 +146,7 @@ function registerSetupHooks(): void {
             )) ||
           select();
         selected = result.url;
+        recordSetupReact(specifier, context, result.url);
         if (scope) recordNodeImport(context, result.url);
         if (scope?.record)
           recordLocalModule(
@@ -162,6 +164,7 @@ function registerSetupHooks(): void {
     },
     load(url, context, nextLoad) {
       if (active.getStore()) recordNodeLoad(url);
+      recordReactLoad(url);
       const paths = viteConfigLookup()?.paths;
       const loaded = nextLoad(url, context);
       return paths && (!mixedLoadHooksSupported || mappedSide(paths))

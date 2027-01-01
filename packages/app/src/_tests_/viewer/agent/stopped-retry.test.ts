@@ -2,19 +2,16 @@ import "../../dom";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
-import { setImmediate } from "node:timers/promises";
 
-import { act, fireEvent, screen } from "@testing-library/react";
-import type { Middleware } from "openapi-fetch";
+import { screen } from "@testing-library/react";
 
-import { api } from "../../../api/client";
 import type { ApiReason } from "../../../api/reasons";
 import { registerViewerModules } from "../viewer-modules";
 
-import { failedTurn, reader } from "./failed-turn-fixture";
-import { refused } from "./own-session";
-import { branchesTab, ownSession } from "./two-branches-fixture";
+import { failedTurn } from "./failed-turn-fixture";
+import { drawnStop, first, second } from "./stopped-retry-fixture";
+import { ownSession } from "./two-branches-fixture";
+import type { branchesTab } from "./two-branches-fixture";
 
 /*
  * Stop while a Try again of a failed turn sends its messages, in the viewer
@@ -22,76 +19,13 @@ import { branchesTab, ownSession } from "./two-branches-fixture";
  */
 registerViewerModules();
 
-const [first, second] = ["Change the hero button", "Also update the footer"];
-
-/**
- * The failed turn of the session Hero, in which a later turn runs, and a press
- * of Stop, which Mokly refuses for `stopFails` or never answers. `others` are
- * older sessions of the same branch.
- */
-async function drawn(
-  t: TestContext,
-  stopFails?: ApiReason | "no answer",
-  ...others: ReturnType<typeof ownSession>[]
-) {
-  const hero = ownSession("Hero", failedTurn("agent_failed"));
-  hero.session = { ...hero.session, activity: "running" };
-  let [stops, cut] = [0, Infinity];
-  const routes: Middleware = {
-    onRequest({ schemaPath, params }) {
-      if (schemaPath.endsWith("/events") && cut < Infinity)
-        return Number(params.query?.["after"] ?? 0) >= cut
-          ? refused("unavailable")
-          : Response.json({
-              items: hero.events.slice(0, cut),
-              nextCursor: String(cut),
-            });
-      if (!schemaPath.endsWith("/stop")) return undefined;
-      stops += 1;
-      if (stopFails === "no answer") return new Promise<Response>(() => {});
-      return stopFails ? refused(stopFails) : Response.json({});
-    },
-  };
-  api.use(routes);
-  t.after(() => api.eject(routes));
-  const page = await branchesTab(t, {
-    one: [hero, ...others],
-    two: [ownSession("Away")],
-  });
-  return {
-    page,
-    /** A Stop in another window, which the next read of the log finds. */
-    stopElsewhere: ({ events } = hero) => {
-      events.push({
-        kind: "stop",
-        sequence: events.length + 1,
-        createdAt: "2026-12-09T12:01:00Z",
-        actor: reader,
-      });
-    },
-    /** A call of the answer ends each later read of the log at this moment, and its next page fails. */
-    cutLog: () => {
-      const { length } = hero.events;
-      return () => {
-        cut = length;
-      };
-    },
-    stop: () =>
-      act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Stop" }));
-        await setImmediate();
-      }),
-    state: () => ({ send: page.shown().send, sent: page.sent, stops }),
-  };
-}
-
 for (const [where, around, stopFails] of [
   ["in the viewer that started it", []],
   ["after the reader left the thread and came back", ["two", "one"]],
   ["also when Mokly refuses the Stop", [], "unavailable"],
 ] as const satisfies readonly [string, string[], ApiReason?][])
   test(`a Stop ends a running Try again after the message on its way ${where}, and the log's Try again then sends all messages`, async (t) => {
-    const { page, stop, state } = await drawn(t, stopFails);
+    const { page, stop, state } = await drawnStop(t, stopFails);
     await page.retryTurn();
     await page.openThreads(...around);
     await stop();
@@ -115,7 +49,7 @@ test("a Stop ends its session's Try again before Mokly answers it, and leaves th
       : event,
   );
   const other = ownSession("Other", turn);
-  const { page, stop } = await drawn(t, "no answer", other);
+  const { page, stop } = await drawnStop(t, "no answer", other);
   await page.retryTurn();
   await page.openThreads("two", "one");
   await page.choose("Other");
@@ -129,7 +63,7 @@ test("a Stop ends its session's Try again before Mokly answers it, and leaves th
 
 for (const reason of ["unavailable", "agent-sandbox-limit"] as const)
   test(`a refusal of the message on its way for ${reason} after a Stop shows at the composer, whose Send keeps its name`, async (t) => {
-    const { page, stop, state } = await drawn(t);
+    const { page, stop, state } = await drawnStop(t);
     await page.retryTurn();
     await stop();
     const before = screen.getAllByRole("alert").length;
@@ -139,7 +73,7 @@ for (const reason of ["unavailable", "agent-sandbox-limit"] as const)
   });
 
 test("a message that no login can run still shows the no-login notice after a Stop", async (t) => {
-  const { page, stop, state } = await drawn(t);
+  const { page, stop, state } = await drawnStop(t);
   await page.retryTurn();
   await stop();
   await page.refuse("agent-login-required");
@@ -147,7 +81,7 @@ test("a message that no login can run still shows the no-login notice after a St
 });
 
 test("the messages that a refusal kept still wait for Try again after a Stop", async (t) => {
-  const { page, stop, state } = await drawn(t);
+  const { page, stop, state } = await drawnStop(t);
   await page.retryTurn();
   await page.take();
   await page.refuse("unavailable");
@@ -161,7 +95,7 @@ for (const [where, around] of [
   ["after the reader left the thread and came back", ["two", "one"]],
 ] as const)
   test(`a Stop in another window ends a running Try again once the log shows it ${where}, and the log's Try again then sends all messages`, async (t) => {
-    const { page, stopElsewhere, state } = await drawn(t);
+    const { page, stopElsewhere, state } = await drawnStop(t);
     stopElsewhere();
     await page.read();
     await page.retryTurn();
@@ -178,7 +112,7 @@ for (const [where, around] of [
   });
 
 test("no message waits for Try again when Mokly refuses it after a Stop in another window", async (t) => {
-  const { page, stopElsewhere, state } = await drawn(t);
+  const { page, stopElsewhere, state } = await drawnStop(t);
   await page.retryTurn();
   await page.take();
   stopElsewhere();
@@ -188,7 +122,7 @@ test("no message waits for Try again when Mokly refuses it after a Stop in anoth
 });
 
 test("a Stop in another window ends a running Try again also when a later viewer reads only the start of the log", async (t) => {
-  const { page, stopElsewhere, cutLog } = await drawn(t);
+  const { page, stopElsewhere, cutLog } = await drawnStop(t);
   stopElsewhere();
   const cut = cutLog();
   await page.retryTurn();
@@ -202,7 +136,7 @@ test("a Stop in another window ends a running Try again also when a later viewer
 });
 
 test("a Stop in another window before the first message that Mokly takes from a Try again does not end it, also when the log shows it later", async (t) => {
-  const { page, stopElsewhere } = await drawn(t);
+  const { page, stopElsewhere } = await drawnStop(t);
   await page.retryTurn();
   stopElsewhere();
   await page.read();
@@ -211,7 +145,7 @@ test("a Stop in another window before the first message that Mokly takes from a 
 });
 
 test("a Stop in another window before the first message of a Try again does not end it, also when the log shows it later", async (t) => {
-  const { page, stopElsewhere, state } = await drawn(t);
+  const { page, stopElsewhere, state } = await drawnStop(t);
   stopElsewhere();
   await page.retryTurn();
   await page.read();
@@ -225,7 +159,7 @@ test("a Stop in another window before the first message of a Try again does not 
 test("a Stop in another window ends a Try again also when Mokly took its second message after the Stop", async (t) => {
   const again = ["m1", "m2", "m1"];
   const other = ownSession("Other", failedTurn("agent_failed", again));
-  const { page, stopElsewhere } = await drawn(t, undefined, other);
+  const { page, stopElsewhere } = await drawnStop(t, undefined, other);
   await page.choose("Other");
   await page.retryTurn();
   await page.take();
@@ -250,7 +184,7 @@ for (const [what, leave] of [
   (page: Awaited<ReturnType<typeof branchesTab>>) => Promise<void>,
 ][])
   test(`a Try again ${what} goes on after a Stop in another window until a read of the log shows it`, async (t) => {
-    const { page, stopElsewhere, state } = await drawn(t);
+    const { page, stopElsewhere, state } = await drawnStop(t);
     await page.retryTurn();
     await leave(page);
     page.does();
