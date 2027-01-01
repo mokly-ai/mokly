@@ -37,6 +37,11 @@ export class ResolvedFiles {
     return this.kept.has(file);
   }
 
+  /** The files that somebody wrote while the setup loaded. */
+  get written(): string[] {
+    return [...this.kept.keys()].filter((file) => !this.loaded.has(file));
+  }
+
   /** Each file with the state that a request compares. */
   get inputs(): SetupInput[] {
     return this.watched ? this.named(this.kept) : [];
@@ -68,6 +73,11 @@ export class ResolvedFiles {
     for (const file of this.changed)
       if (!expects || expects(file))
         this.kept.set(file, layoutDigest(file) ?? null);
+  }
+
+  /** Take the state now of each file that appeared after the setup looked for it. */
+  settleNew(): void {
+    this.settle((file) => this.kept.get(file) === null);
   }
 
   private named(states: ReadonlyMap<string, Digest>): SetupInput[] {

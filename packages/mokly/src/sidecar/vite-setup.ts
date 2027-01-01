@@ -66,6 +66,7 @@ export async function viteSetup(
     ]),
     ...record.failedReads(),
   ];
+  current().setupWrites = () => record.resolved.written;
   for (const folder of [directory, folders.root])
     recordLookupFolder(record, folder);
   const env = new ViteEnv(inputs?.baseEnv, paths, mode, record);

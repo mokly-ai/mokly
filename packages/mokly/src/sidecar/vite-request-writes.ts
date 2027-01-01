@@ -79,14 +79,18 @@ export class RequestWrites {
    * End a request. Give each file that changed while it ran, with its state now, and
    * let the setups of `contexts` keep the state now of each expected one. A setup that
    * keeps an earlier state of another file needs a fresh worker for its next request.
+   * `written` names more files that changed.
    */
-  async settle(contexts: readonly ViteContext[]): Promise<FileDigests> {
+  async settle(
+    contexts: readonly ViteContext[],
+    written: readonly string[],
+  ): Promise<FileDigests> {
     const changed: FileDigests = {};
     for (const [name, before] of this.expected) {
       const now = this.digest(name);
       if (now !== undefined && now !== before) changed[name] = now;
     }
-    const outdated = changedLateFiles();
+    const outdated = [...changedLateFiles(), ...written];
     for (const context of contexts)
       outdated.push(...(await context.outdated()));
     for (const file of outdated) {

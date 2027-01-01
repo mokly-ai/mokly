@@ -145,9 +145,12 @@ the file, or a new file at such a name, loads the setup again.
 Before Node 24.15, a setup can also write such a file:
 
 - A file that is gone when the setup has loaded is no input.
-- A write after the call fails no request. In Serve it is a change like [each other
-  write of the setup](./mokly-vite-adapter-inputs.md), because Mokly cannot tell it
-  from a save of the author. In `build` it changes nothing.
+- A write after the call fails no request, and neither does a new file at a name that
+  the call tried. In Serve it follows the [rule for a change during a
+  request](./mokly-watch-runtime.md#changes-during-a-vite-request), because Mokly
+  cannot tell it from a save of the author. In `build` it changes nothing.
+- After a request that changed a file, a new file at a tried name starts no rebuild,
+  because a setup can create another name in each load.
 - A file that changes while the setup loads moves no render input key, because a
   setup can write another text in each load.
 

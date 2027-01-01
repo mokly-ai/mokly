@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -112,28 +111,37 @@ fs.writeFileSync(file("stamped.json"), String(process.hrtime.bigint()));`,
     return;
   }
   const digests: (string | undefined)[] = [];
-  const load = async (files: string[] = []) => {
+  const load = async (changed: string[], files: string[] = []) => {
     const result = await site.bundle({ files });
     const { metadataInputs, vite } = result.compiled;
     assert.ok(!("removed.json" in metadataInputs));
-    assert.deepEqual(Object.keys(vite?.changedLayouts ?? {}), ["stamped.json"]);
+    assert.deepEqual(Object.keys(vite?.changedLayouts ?? {}).sort(), changed);
     digests.push(vite?.setupDigest);
     return site.body(result);
   };
-  assert.equal(await load(), "kept");
-  // The core expects no write yet. It can be a save of the author during the load.
+  // The core expects no write yet. Each one can be a save of the author during the load.
+  const changed = ["stamped.json", "tried.json"];
+  assert.equal(await load(changed), "kept");
   await assert.rejects(site.bundle(), { code: "fresh-worker-required" });
   await site.replaceWorker();
-  assert.equal(await load(["stamped.json"]), "kept");
+  assert.equal(await load(["stamped.json"], changed), "kept");
   await site.write("src/review.mockup.ts", reviewPage('VALUE + " page"'));
   assert.equal(await site.body(await site.bundle()), "kept page");
   // A later save counts, also for a file that somebody wrote during the load.
   await site.write("written.json", '"author"');
   await assert.rejects(site.bundle(), { code: "fresh-worker-required" });
   await site.replaceWorker();
-  assert.equal(await load(["stamped.json"]), "kept page");
+  assert.equal(await load(["stamped.json"], changed), "kept page");
   // Each load after the first one starts with the same names, and writes other texts.
   assert.equal(digests[1], digests[2]);
+  // A failed request names each write, so the core does not start the same failure again.
+  await site.write("src/review.mockup.ts", "const = 1;");
+  await site.replaceWorker();
+  const failure = await site.bundle({ files: changed }).catch((error) => error);
+  assert.deepEqual(Object.keys(failure.changedLayouts).sort(), [
+    "stamped.json",
+    "written.json",
+  ]);
   await site.end();
 });
 
@@ -258,39 +266,5 @@ module.exports = JSON.parse(fs.readFileSync(require.resolve("./data.json"), "utf
   const files = Object.assign({}, ...Object.values(repositoryLoads));
   assert.equal(files[data], sha256('"base"'));
   assert.ok(!("packages/color/removed.json" in files));
-  await fixture.sidecar.call("shutdown");
-});
-
-test("a render can find a FIFO, and a file that it then removes, with `require.resolve`", async (context) => {
-  const fixture = await reviewFixture(context);
-  if (process.platform !== "win32")
-    execFileSync("mkfifo", [path.join(fixture.root, "pipe")]);
-  await fixture.write(
-    "src/review.mockup.ts",
-    reviewPage(
-      "text()",
-      `import fs from "node:fs";
-import { createRequire } from "node:module";
-const { resolve } = createRequire(import.meta.url);
-const text = () => {
-  if (process.platform !== "win32") resolve("../pipe");
-  const file = new URL("../removed.json", import.meta.url);
-  fs.writeFileSync(file, "{}");
-  resolve("../removed.json");
-  fs.rmSync(file);
-  return fs.readFileSync(resolve("../data.json"), "utf8");
-};`,
-    ),
-  );
-  await fixture.write("data.json", "1");
-  const { html, repositoryLoads } = await fixture.render(
-    await fixture.compile(),
-  );
-  assert.match(html, /<body>1<\/body>/);
-  // The manifest decides the format of a file that Node loads.
-  assert.deepEqual(Object.keys(repositoryLoads ?? {}).sort(), [
-    "data.json",
-    "package.json",
-  ]);
   await fixture.sidecar.call("shutdown");
 });

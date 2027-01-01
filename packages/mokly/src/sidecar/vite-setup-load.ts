@@ -76,21 +76,23 @@ export class SetupLoad {
   }
 
   /**
-   * Add what `require.resolve` found to `setup`, apart from the files that are gone now. A file
-   * that appeared after the call has its state now, because a setup can create it itself.
+   * Add what `require.resolve` found to `setup`, apart from the files that are gone now.
    */
   joinResolved({ resolved }: SetupRecord): void {
     const { files, settings, probes } = this.record;
-    const found = new Map<string, string | null | undefined>();
+    const found = new Map<string, string | null | undefined>([
+      ...settings,
+      ...files,
+    ]);
     for (const [file, probe] of probes)
-      if (!probe || this.paths.repositoryOwned(probe.real))
-        found.set(file, probe?.kind === "file" ? undefined : null);
-    for (const [file, digest] of [...settings, ...files])
-      found.set(file, digest);
+      if (!probe) found.set(file, null);
+      else if (!found.has(file) && this.paths.repositoryOwned(probe.real))
+        found.set(file, probe.kind === "file" ? undefined : null);
     for (const [file, digest] of found) {
       const now = layoutDigest(file);
       if (now === undefined || (now === null && digest !== null)) continue;
-      resolved.add(file, digest ?? now, this.wrote(file, now));
+      const state = digest === undefined ? now : digest;
+      resolved.add(file, state, this.wrote(file, now));
     }
   }
 
