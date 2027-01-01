@@ -6,6 +6,7 @@ import path from "node:path";
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
+import { authoredImport } from "./vite-config-specifier.js";
 import { pathImport, probeNodeImport } from "./vite-import-probes.js";
 import { nodeFile, required } from "./vite-node-files.js";
 import { firstReadTime, firstReads, installed } from "./vite-node-loads.js";
@@ -43,14 +44,14 @@ export type Digest = string | null;
 const active = new AsyncLocalStorage<Uses>();
 /** What each `require` selected. Node runs no hook again for a folder and a name that it knows. */
 const selected = new Map<string, Target>();
-/** One target for all requests that select a file in the same way. */
+/** One target for all requests that select a file, or that find none, in the same way. */
 const targets = new Map<string, Target>();
 /** What each module requests while it starts, because a module that Node keeps starts once. */
 const imports = new Map<string, Set<Target>>();
 /** The targets that a target reaches, for the number of `imports` at that time. */
-const reached = new Map<Target, { edges: number; targets: Target[] }>();
+const reached = new WeakMap<Target, { edges: number; targets: Target[] }>();
 let edges = 0;
-/** The change time of each file when Node first selected it. */
+/** The change time of each repository file, by its real path, when Node first selected it. */
 const loaded = new Map<string, number>();
 let running: Request | undefined;
 /** The uses of the one transform whose plugins run without an async context. */
@@ -92,6 +93,9 @@ export function recordSelection(
   context: ResolveHookContext,
   url: string | undefined,
 ): void {
+  const authored = authoredImport(specifier, context);
+  if (authored.lookup) return;
+  ({ specifier, context } = authored);
   if (!required(context.conditions)) {
     const caller = nodeFile(context.parentURL);
     const target = { failed: [] };
@@ -124,15 +128,21 @@ function select(target: Target, lookup: Lookup, url: string | undefined): void {
 
 /** Keep the change time and the bytes of a file when Node first selects it. */
 function keepFirst(file: string): void {
-  if (loaded.has(file)) return;
-  loaded.set(file, changeTime(file));
-  firstReads(file);
+  for (const { real } of firstReads(file))
+    if (!loaded.has(real)) loaded.set(real, changeTime(real));
 }
 
 function one(target: Target): Target {
-  const { file, packaged, queried } = target;
-  if (file === undefined) return target;
-  const key = JSON.stringify([file, packaged, queried]);
+  const { file, packaged, queried, failed } = target;
+  const key = JSON.stringify(
+    file === undefined
+      ? failed.map(({ specifier, context }) => [
+          specifier,
+          context.parentURL,
+          [...context.conditions],
+        ])
+      : [file, packaged, queried],
+  );
   const known = targets.get(key);
   if (known) return known;
   targets.set(key, target);
@@ -152,6 +162,11 @@ function use(caller: string, target: Target, starting: boolean): void {
   uses.set(target, Date.now());
 }
 
+/** Whether an import names the place of its file, and no package. */
+function placedImport(specifier: string): boolean {
+  return pathImport(specifier) || specifier.startsWith("file:");
+}
+
 /** Run a hook of a module, and add the targets that its plugins use. */
 export function recordUses<T>(uses: Uses, run: () => T): T {
   return active.run(uses, run);
@@ -166,7 +181,7 @@ export function reachedTargets(target: Target): readonly Target[] {
     for (const next of (file && imports.get(file)) || []) all.add(next);
   const targets = [...all].filter(({ file, failed }) =>
     file === undefined
-      ? failed.some(({ specifier }) => pathImport(specifier))
+      ? failed.some(({ specifier }) => placedImport(specifier))
       : firstReads(file).length > 0,
   );
   reached.set(target, { edges, targets });
@@ -207,7 +222,7 @@ export function targetFiles(
   }
   const record = new SetupRecord(paths);
   for (const { specifier, context } of failed)
-    if (pathImport(specifier))
+    if (placedImport(specifier))
       probeNodeImport(
         record,
         paths,

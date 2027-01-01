@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import { FreshViteWorker } from "./vite-errors.js";
@@ -9,12 +12,16 @@ import {
   targetFiles,
 } from "./vite-late-loads.js";
 import type { Digest, Uses } from "./vite-late-loads.js";
+import { firstReads } from "./vite-node-loads.js";
+import type { RequestWrites } from "./vite-request-writes.js";
 import { viteFile } from "./vite-urls.js";
+
+type LateWrites = Pick<RequestWrites, "expects" | "rewrote">;
 
 /** The running request of a side. */
 interface SideRequest {
-  /** Whether the core expects a write of a file. Without it, no rebuild follows the request. */
-  expects: ((file: string) => boolean) | undefined;
+  /** The writes that the core expects. Without them, no rebuild follows the request. */
+  writes: LateWrites | undefined;
   /** The first time after the start. The change time of an earlier file is never later. */
   started: number;
   /** The start of the first request of the side in this process. */
@@ -26,10 +33,11 @@ interface SideRequest {
    * variable. Nothing for a request of a stylesheet, which has its own late files.
    */
   bundled: Map<string, Digest> | undefined;
-  /** Whether the process loaded an input before the request, and the file changed since then. */
-  stale: boolean;
+  /** The inputs that the process loaded before the request and that changed since then. */
+  stale: Set<string>;
 }
 
+const modules = createRequire(import.meta.url);
 /** The state of each late file that is an input. Node keeps the module for the process. */
 const kept = new Map<string, Digest>();
 /** The files that changed in a transform of this request before the transform used them. */
@@ -72,8 +80,13 @@ function keepUses(
   for (const [used, time] of uses)
     for (const target of reachedTargets(used)) {
       if (target !== used && uses.has(target)) continue;
-      // The bytes of the module are an input already, and a new query loads them again.
-      if (target.queried && target.file === source) continue;
+      if (
+        source &&
+        target.queried &&
+        target.file === source &&
+        loadsAgain(source)
+      )
+        continue;
       for (const { file, digest, read } of targetFiles(paths, target)) {
         // A plugin can write a file after it found none.
         if (
@@ -84,8 +97,12 @@ function keepUses(
           written.add(file);
           continue;
         }
-        if (request && read < request.started)
-          request.stale ||= staleInput(request, file, digest);
+        if (
+          request &&
+          read < request.started &&
+          outdated(request, file, digest)
+        )
+          request.stale.add(file);
         paths.lookups.load(file, digest);
         if (request?.bundled && !request.bundled.get(file))
           request.bundled.set(file, digest);
@@ -93,16 +110,26 @@ function keepUses(
     }
 }
 
+/**
+ * Whether the next import of a module with a new query loads the bytes of that time. They are an
+ * input of the module already. Node shares a CommonJS or JSON module between all queries.
+ */
+function loadsAgain(file: string): boolean {
+  return (
+    !modules.cache[file] && firstReads(file)[0]?.digest === layoutDigest(file)
+  );
+}
+
 function isInput(
-  { expects, first, inputs }: SideRequest,
+  { writes, first, inputs }: SideRequest,
   file: string,
   started: number,
   used: number,
 ): boolean {
   let input = inputs.get(file);
   if (input === undefined) {
-    const changed = expects ? changeTime(file) : firstChange(file);
-    input = expects ? changed < started || changed > used : changed < first;
+    const changed = writes ? changeTime(file) : firstChange(file);
+    input = writes ? changed < started || changed > used : changed < first;
     inputs.set(file, input);
   }
   return input;
@@ -112,14 +139,13 @@ function isInput(
  * Whether Node keeps an earlier state of a file that no request used before. A render can load
  * a module that a plugin then uses.
  */
-function staleInput(
-  { expects, started }: SideRequest,
+function outdated(
+  { writes, started }: SideRequest,
   file: string,
   digest: Digest,
 ): boolean {
   return (
-    expects !== undefined &&
-    !expects(file) &&
+    writes !== undefined &&
     !kept.has(file) &&
     changeTime(file) < started &&
     layoutDigest(file) !== digest
@@ -127,25 +153,25 @@ function staleInput(
 }
 
 /**
- * Start a request of a side. `expects` tells which files a plugin can write again, and nothing
+ * Start a request of a side. `writes` tells which files a plugin can write again. It is nothing
  * where no rebuild follows.
  */
 export function startLateLoads(
   sourceRoot: string,
   bundle: boolean,
-  expects: ((file: string) => boolean) | undefined,
+  writes: LateWrites | undefined,
 ): void {
   const started = Date.now() + 1;
   const first = requests.get(sourceRoot)?.first ?? started;
   let bundled = bundles.get(sourceRoot);
   if (!bundled) bundles.set(sourceRoot, (bundled = new Map()));
   requests.set(sourceRoot, {
-    expects,
+    writes,
     started,
     first,
     inputs: new Map(),
     bundled: bundle ? bundled : undefined,
-    stale: false,
+    stale: new Set(),
   });
   written.clear();
 }
@@ -155,16 +181,18 @@ export function lateInputs({
   sourceRoot,
   lookups,
 }: ModulePaths): ReadonlyMap<string, Digest> {
-  const { expects, bundled, stale } = requests.get(sourceRoot) ?? {};
-  if (stale) throw new FreshViteWorker();
+  const { writes, bundled, stale = [] } = requests.get(sourceRoot) ?? {};
+  if ([...stale].some((file) => !writes?.rewrote(file)))
+    throw new FreshViteWorker();
   const loads = bundled
     ? new Map([...bundled, ...lookups.loads])
     : lookups.loads;
   // Without a rebuild, no later request needs the state that the modules hold.
-  if (!expects) return loads;
+  if (!writes) return loads;
   const inputs = new Map<string, Digest>();
   for (const [file, digest] of loads) {
-    if (expects(file)) continue;
+    // A plugin writes it in each request, so the next request would start a rebuild.
+    if (writes.rewrote(file)) continue;
     if (!kept.has(file)) kept.set(file, digest);
     inputs.set(file, kept.get(file)!);
   }
@@ -194,6 +222,26 @@ export function recordLateInputs(
     names.push(name);
   }
   return names.length ? { lateInputs: names } : {};
+}
+
+/**
+ * Add the late files of a bundle to one of its graphs. The core shares an input between all
+ * documents unless a lookup of a module tried the same file, such as a `package.json`. So the
+ * digest of the setup, which each document has, holds the late files too.
+ */
+export function recordBundleInputs(graph: {
+  metadata: Parameters<typeof recordLateInputs>[0];
+  setupDigest: string;
+}): void {
+  const { paths } = graph.metadata;
+  const inputs = [...lateInputs(paths)].map(
+    ([file, digest]) => [paths.metadataName(file), digest] as const,
+  );
+  recordLateInputs(graph.metadata, {});
+  if (inputs.length)
+    graph.setupDigest = createHash("sha256")
+      .update(JSON.stringify([graph.setupDigest, inputs.sort()]))
+      .digest("hex");
 }
 
 /** The inputs whose state is not the state now. */

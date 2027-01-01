@@ -57,28 +57,52 @@ test("Changes shows an edit of a module that a PostCSS plugin requires for a sty
   );
 });
 
-test("Changes shows an edit of a module that a plugin requires for a JavaScript module", async (context) => {
-  const root = await site(context, {
-    "mokly.config.json": stylesheetConfig([], review),
-    "vite.config.mjs": `import { createRequire } from "node:module";
-      const load = createRequire(import.meta.url);
-      export default { plugins: [{ name: "late", transform(code, id) {
-        if (id.endsWith("/color.ts"))
-          return code.replace("__COLOR__", load("./tools/color.cjs").color);
-      } }] };`,
-    "src/color.ts": 'export const color = "__COLOR__";',
-    "src/card.mockup.tsx": component(
-      'import { color } from "./color";',
-      "<p>{color}</p>",
-    ),
+/** A plugin that requires `file` while it handles the module of the card. */
+const modulePlugin = (file: string) => ({
+  "mokly.config.json": stylesheetConfig([], review),
+  "vite.config.mjs": `import { createRequire } from "node:module";
+    const load = createRequire(import.meta.url);
+    export default { plugins: [{ name: "late", transform(code, id) {
+      if (id.endsWith("/color.ts"))
+        return code.replace("__COLOR__", load("./${file}").color);
+    } }] };`,
+  "src/color.ts": 'export const color = "__COLOR__";',
+  "src/card.mockup.tsx": component(
+    'import { color } from "./color";',
+    "<p>{color}</p>",
+  ),
+});
+
+async function changedCard(root: string) {
+  const { index, stderr } = await build(root, ["--sidecars=1"]);
+  assert.equal(index.changesStatus, "ready", stderr);
+  const card = index.components.find(({ path }) => path === "card");
+  assert.deepEqual(card?.changes, {
+    status: "ready",
+    included: true,
+    kind: "changed",
   });
+}
+
+test("Changes shows an edit of a module that a plugin requires for a JavaScript module", async (context) => {
+  const root = await site(context, modulePlugin("tools/color.cjs"));
   await write(root, "tools/color.cjs", 'exports.color = "maroon";');
-  const built = await build(root, ["--sidecars=1"]);
-  assert.equal(built.index.changesStatus, "ready", built.stderr);
-  assert.deepEqual(
-    built.index.components.map(({ path, changes }) => ({ path, ...changes })),
-    [{ path: "card", status: "ready", included: true, kind: "changed" }],
-  );
+  await changedCard(root);
+});
+
+test("Changes shows an edit of a manifest that a plugin requires when another page imports a module beside it", async (context) => {
+  const manifest = "tools/package.json";
+  const root = await site(context, {
+    ...modulePlugin(manifest),
+    [manifest]: '{ "color": "teal" }',
+    "tools/value.ts": 'export const value = "other";',
+    "src/other.mockup.tsx": component(
+      'import { value } from "../tools/value";',
+      "<p>{value}</p>",
+    ).replace("path:'card'", "path:'other'"),
+  });
+  await write(root, manifest, '{ "color": "maroon" }');
+  await changedCard(root);
 });
 
 test("a build ends when one stylesheet writes the module that another one required", async (context) => {

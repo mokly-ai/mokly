@@ -7,7 +7,7 @@ import type * as Common from "storybook/internal/common";
 import type { Options, PresetConfig } from "storybook/internal/types";
 
 import { isRecord } from "./load-storybook-main.js";
-import { viteConfigSpecifier } from "./vite-config-resolution.js";
+import { viteConfigSpecifier } from "./vite-config-specifier.js";
 
 const builderName = "@storybook/builder-vite";
 

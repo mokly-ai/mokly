@@ -10,7 +10,7 @@ import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import type { ViteInstallState } from "./vite-install-state.js";
-import { recordLateInputs, startLateLoads } from "./vite-late-inputs.js";
+import { recordBundleInputs, startLateLoads } from "./vite-late-inputs.js";
 import { settleLayouts } from "./vite-layout-inputs.js";
 import type { ChangedLayout } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
@@ -137,7 +137,7 @@ export class ViteContexts {
     for (const { open, compile } of graphs) {
       // A plugin of this graph can keep what another graph loaded, and a module of the graph
       // that a plugin loads is an input of other modules too.
-      recordLateInputs(compile.metadata, {});
+      recordBundleInputs(compile);
       const { snapshot } = open.setup;
       if (!snapshot) continue;
       const { directories, layouts, inputs } = compile.metadata;
@@ -171,11 +171,7 @@ export class ViteContexts {
     bundle = false,
   ): Promise<RequestWrites | undefined> {
     const writes = expected && new RequestWrites(paths, expected);
-    startLateLoads(
-      paths.sourceRoot,
-      bundle,
-      writes && ((file) => writes.expects(file)),
-    );
+    startLateLoads(paths.sourceRoot, bundle, writes);
     if (!writes) return undefined;
     await writes.start(this.contexts.values());
     return writes;

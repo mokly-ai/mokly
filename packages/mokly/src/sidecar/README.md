@@ -1498,8 +1498,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   of its module. A bundle keeps them for the later bundles of the process, also those
   of other setups. A page can load a module before a plugin uses it. When that file
   changed since then, `lateInputs` asks for a fresh worker. `recordLateInputs` adds the
-  files to the metadata, for a bundle after the last graph compiled. `lateInputs` of a
-  stylesheet result names them. The core keeps them in the keys and leaves them out of
+  files to the metadata. `recordBundleInputs` does so for each graph after the last graph
+  compiled, and it also adds them to the setup digest, because the core keeps the
+  `package.json` of a module folder out of the inputs that all documents share.
+  `lateInputs` of a stylesheet result names them. The core keeps them in the keys and leaves them out of
   the last input check of a build.
 - [`vite-request-writes.ts`](./vite-request-writes.ts) holds `RequestWrites`, which
   applies the

@@ -43,6 +43,31 @@ for (const side of ["head", "base"] as const)
     await shutdown();
   });
 
+test("a workspace package that the Vite config writes first is no input of a build", async (context) => {
+  const { bundle, render, root, shutdown } = await lateModules(context, {
+    ...workspace,
+    "vite.config.mjs": config(
+      transform('load("./tools/load.cjs")()'),
+      Object.entries(workspace)
+        .filter(([file]) => file.startsWith("packages/"))
+        .map(
+          ([file, text]) =>
+            `fs.writeFileSync(import.meta.dirname + "/${file}", ${JSON.stringify(text)});`,
+        )
+        .join("\n"),
+    ),
+  });
+  await link(
+    path.join(root, "packages/local"),
+    path.join(root, "tools/node_modules/local"),
+  );
+  const built = await bundle();
+  assert.match((await render(built)).html!, /navy/u);
+  for (const file of ["package.json", "index.js"])
+    assert.ok(!(`packages/local/${file}` in built.compiled.metadataInputs));
+  await shutdown();
+});
+
 test("an edit of a module that a page loaded before a plugin uses it needs a fresh worker", async (context) => {
   const page = (text: string) =>
     reviewPage(text, 'import { color } from "installed";');
