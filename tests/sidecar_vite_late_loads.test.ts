@@ -6,8 +6,10 @@ import type { TestContext } from "node:test";
 import type { ExpectedWrites } from "../packages/mokly/src/generated/sidecar/ExpectedWrites.js";
 import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 import { fileDigest } from "../packages/mokly/src/sidecar/file-digests.js";
+import { pathState } from "../packages/mokly/src/sidecar/file-states.js";
 
 import { reviewFixture } from "./fixtures/vite_review.js";
+import { failure } from "./helpers/failed_lookups.js";
 import { link } from "./helpers/native_resolution.js";
 
 const site = "src/site.css";
@@ -125,6 +127,16 @@ for (const [name, sources, inputs] of [
       for (const input of inputs) assert.ok(!(input in metadataInputs));
       await shutdown();
     });
+
+test("the failed lookups hold a module that a stylesheet plugin loaded before it failed", async (context) => {
+  const { root, transform, shutdown } = await lateStylesheets(context, {
+    "postcss.config.cjs": postcss(`${late}.missing.name`),
+  });
+  const { lookups } = await failure(transform());
+  for (const file of lateFiles)
+    assert.equal(lookups[file], pathState(path.join(root, file)), file);
+  await shutdown();
+});
 
 test("a late package name also makes the manifest of the workspace package an input", async (context) => {
   const { root, transform, shutdown } = await lateStylesheets(context, {

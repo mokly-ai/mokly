@@ -38,8 +38,9 @@ importLinks?: Array<string>,
  */
 metadataInputs: { [key in string]: string | null },
 /**
- * The metadata inputs that only a plugin loaded through Node during this transform. A plugin
- * can write such a file again after its use.
+ * The inputs that a plugin loaded through Node during this transform and that no lookup of
+ * Mokly read, also when the plugin reports them. A plugin can write such a file again after
+ * its use.
  */
 lateInputs?: Array<string>,
 /**

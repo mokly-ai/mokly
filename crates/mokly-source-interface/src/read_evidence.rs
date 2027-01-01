@@ -110,7 +110,8 @@ pub struct ReadEvidence {
 }
 
 impl ReadEvidence {
-    /// Whether only a plugin loaded the file, so no recheck of a build covers it.
+    /// Whether each version of the file is one that a plugin loaded, so no recheck of a build
+    /// covers the file.
     pub fn only_loaded(&self, path: &str) -> bool {
         self.inputs.get(path).is_some_and(|versions| {
             versions
