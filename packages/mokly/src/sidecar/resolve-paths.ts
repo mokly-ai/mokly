@@ -1,4 +1,4 @@
-import nodeModule, { isBuiltin } from "node:module";
+import nodeModule, { createRequire, isBuiltin } from "node:module";
 import type {
   ResolveFnOutput,
   ResolveHookContext,
@@ -29,6 +29,9 @@ interface Chain {
   hooks: Set<ResolveHookSync>;
   question?: Question;
 }
+
+/** The module that makes a request, as `Module._resolveFilename` gets it. */
+export type Parent = { filename?: string | null } | undefined;
 
 let answering = false;
 let chain: Chain | undefined;
@@ -72,13 +75,15 @@ export function answerPaths(
     if (!question || options?.paths === undefined) return find(args);
     question.paths = true;
     const sides = bases();
+    const [request, parent, isMain] = args as [string, Parent, boolean];
     const found =
       sides.length &&
       searchPaths(
         sides,
-        options.paths,
-        (paths) => String(find(args.with(3, { ...options, paths }))),
-        (file) => sideFile(sides, String(args[0]), file),
+        { paths: options.paths, parent },
+        (paths, parent) =>
+          String(find([request, parent, isMain, { ...options, paths }])),
+        (file) => sideFile(sides, request, file),
       );
     // The error of Node names the folders of the caller.
     return found || find(args);
@@ -144,46 +149,67 @@ export function sideFile(
  * no installation, so the matching folder of the installation is searched with each folder
  * of a base. Another folder above the base can also have the package, and it comes last.
  * `find` is the search of Node. `side` gives the file of the base, or fails without one.
+ *
+ * A resolver of the project can drop `paths`, and then Node searches from the parent. So a
+ * search of the installation also starts at the matching file of the installation.
  */
 export function searchPaths(
   bases: readonly ModulePaths[],
-  paths: readonly unknown[],
-  find: (paths: string[]) => string,
+  { paths, parent }: { paths: string[]; parent: Parent },
+  find: (paths: string[], parent: Parent) => string,
   side: (file: string) => string,
 ): string | undefined {
-  const search = (folder: string, side = (file: string) => file) => {
+  const search = (paths: string[], installed = false) => {
     let file: string;
     try {
-      file = find([folder]);
+      file = find(paths, installed ? installedParent(bases, parent) : parent);
     } catch (error) {
       if (!viteMissingImport(error)) throw error;
       return undefined;
     }
     try {
-      return side(file);
+      return installed ? side(file) : file;
     } catch {
       // Only another side has the file.
       return undefined;
     }
   };
-  // Node refuses other values itself.
-  if (
-    !Array.isArray(paths) ||
-    paths.some((folder) => typeof folder !== "string")
-  )
-    return undefined;
-  for (const folder of paths) {
-    const own = search(folder);
+  // Node refuses another value itself in the last search.
+  const valid =
+    Array.isArray(paths) && paths.every((folder) => typeof folder === "string");
+  for (const folder of valid ? paths : []) {
+    const own = search([folder]);
     const base = bases.find(({ sourceRoot }) => inside(sourceRoot, folder));
-    const inBase = (file: string) => base && inside(base.sourceRoot, file);
-    if (base?.dependencyRoot && (own === undefined || !inBase(own))) {
-      const found = search(
-        path.join(base.dependencyRoot, logical(base.sourceRoot, folder)),
-        side,
-      );
-      if (found !== undefined) return found;
-    }
+    if (own !== undefined && (!base || inside(base.sourceRoot, own)))
+      return own;
+    const found = base && search([installedPath(base, folder)], true);
+    if (found !== undefined) return found;
     if (own !== undefined) return own;
   }
-  return undefined;
+  return search(paths, true);
+}
+
+/** The path of the installation that matches a path of the base sources. */
+function installedPath(
+  { dependencyRoot, sourceRoot }: ModulePaths,
+  file: string,
+): string {
+  return dependencyRoot
+    ? path.join(dependencyRoot, logical(sourceRoot, file))
+    : file;
+}
+
+function installedParent(
+  bases: readonly ModulePaths[],
+  parent: Parent,
+): Parent {
+  const file = parent?.filename;
+  const base = file && bases.find(({ sourceRoot }) => inside(sourceRoot, file));
+  if (!base) return parent;
+  const filename = installedPath(base, file);
+  const folders = createRequire(filename).resolve.paths("package") ?? [];
+  return Object.assign(new nodeModule.Module(filename), {
+    filename,
+    paths: folders,
+  });
 }

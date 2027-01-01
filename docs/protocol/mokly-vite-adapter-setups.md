@@ -141,8 +141,7 @@ A config, a module that it loads, and a plugin can call `require.resolve` with
 `paths`. The call then gives the answer of Node for these folders, as in
 `vite build`. So a folder without the package gives the error of Node, also when
 the folder of the caller has the package. Each supported Node release gives the
-same answer. A call without `paths` starts at the folder of the caller. The
-lookups from that folder are inputs of the setup in both cases.
+same answer. A call without `paths` starts at the folder of the caller.
 
 ## File URLs
 

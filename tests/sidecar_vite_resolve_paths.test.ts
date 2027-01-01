@@ -26,6 +26,7 @@ const calls: [call: string, selected: string][] = [
   ['("color", { paths: [ROOT] })', "SIDE color"],
   ['("color", { paths: [ROOT + "/tools"] })', "SIDE shade"],
   ['("color", { paths: [] })', "MODULE_NOT_FOUND"],
+  ['("size", { paths: [ROOT + "/own"] })', "SIDE size"],
   ['("./side.js", { paths: [ROOT + "/packages/shade"] })', "SIDE side"],
   ['("./head.js", { paths: [ROOT + "/packages/shade"] })', "HEAD"],
   ['("#choice", { paths: [] })', "size"],
@@ -71,6 +72,10 @@ async function packages(
     await write(
       path.join(root, "packages/shade/side.js"),
       named(`${side} side`),
+    );
+    await write(
+      path.join(root, "own/node_modules/size/index.js"),
+      named(`${side} size`),
     );
     await write(
       path.join(root, "package.json"),
@@ -223,4 +228,31 @@ registerHooks({
   await callers(fixture);
   const color = (await answers(fixture)).map((list) => list['("color")']);
   assert.deepEqual(color, ["base color", "base color", "base color"]);
+});
+
+test("a Vite base finds a package when a resolver of the project drops the `paths`", async (context) => {
+  const preload = path.join(await nativeRoot(context), "preload.cjs");
+  await write(
+    preload,
+    `const Module = require("node:module");
+const native = Module._resolveFilename;
+Module._resolveFilename = function (request, parent, isMain) {
+  return native.call(this, request, parent, isMain);
+};`,
+  );
+  const fixture = await baseFixture(context, {
+    ...process.env,
+    NODE_OPTIONS: `--require=${preload}`,
+  });
+  await packages(fixture, fixture.head, {
+    head: fixture.head,
+    base: fixture.root,
+  });
+  await callers(fixture);
+  for (const list of await answers(fixture)) {
+    for (const [call, selected] of Object.entries(list))
+      if (call.startsWith('("size"')) assert.equal(selected, "size", call);
+      else if (call.startsWith('("color"'))
+        assert.equal(selected, "base color", call);
+  }
 });

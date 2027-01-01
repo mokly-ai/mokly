@@ -21,7 +21,7 @@ import {
   searchPaths,
   sideFile,
 } from "./resolve-paths.js";
-import type { ResolveOptions } from "./resolve-paths.js";
+import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 import { nodeFile } from "./vite-node-files.js";
 
@@ -41,7 +41,7 @@ interface ActiveHook {
 /** The arguments of the function with which Node finds the file of a `require`. */
 type FilenameArguments = [
   request: string,
-  parent?: { filename?: string | null },
+  parent?: Parent,
   isMain?: boolean,
   options?: ResolveOptions,
 ];
@@ -49,9 +49,10 @@ type FilenameArguments = [
 interface Request {
   request: string;
   importer: string;
+  parent: Parent;
   options: ResolveOptions | undefined;
   /** The answer of Node alone. */
-  find: (request: string, options?: ResolveOptions) => string;
+  find: (request: string, options?: ResolveOptions, from?: Parent) => string;
 }
 
 /** The registered hooks, with the newest one first, as Node runs them. */
@@ -98,10 +99,11 @@ export function answerResolve(base: boolean): void {
     return baseFile(active, conditions, {
       request,
       importer,
+      parent,
       options,
-      find: (request, options) =>
+      find: (request, options, from = parent) =>
         String(
-          Reflect.apply(native, nodeModule, [request, parent, isMain, options]),
+          Reflect.apply(native, nodeModule, [request, from, isMain, options]),
         ),
     });
   });
@@ -176,8 +178,8 @@ function baseFile(
     if (chosen && options?.paths)
       found = searchPaths(
         active.map(({ paths }) => paths),
-        options.paths,
-        (paths) => find(request, { ...options, paths }),
+        { paths: options.paths, parent: call.parent },
+        (paths, parent) => find(request, { ...options, paths }, parent),
         (file) => mapFile(active, conditions, call, file),
       );
     found ??= find(request, options);

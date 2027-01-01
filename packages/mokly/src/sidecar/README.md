@@ -1361,8 +1361,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   such a request passes it on first. When the replaced function then sees `paths`,
   the hook keeps its answer. Without `paths`, the hook selects the file as for a
   `require`. On each release, `searchPaths` searches the `paths` of a base, and a
-  folder of the base also stands for the matching folder of the installation. The
-  selected React of a page does not depend on `paths`.
+  folder of the base also stands for the matching folder of the installation. A
+  resolver of the project can drop `paths`, so a search of the installation also
+  starts at the matching file of the installation. The selected React of a page does
+  not depend on `paths`.
   [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that
