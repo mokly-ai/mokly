@@ -19,13 +19,18 @@ const view = { props: {}, viewport: "mobile", colorScheme: "light" };
 const down = { storyId: `${stories}#Down`, name: "Down", reason: "down" };
 
 /** Stories whose loader `fail` throws while another loader of the same level runs. */
-async function setup(context: TestContext, source: string, preview = "") {
+async function setup(
+  context: TestContext,
+  source: string,
+  preview = "",
+  meta = "",
+) {
   const root = await consumer(context, {
     ".storybook/preview.tsx": `${preview}; export const tags = [];`,
     [stories]: `
       const fail = async () => { throw new Error("down"); };
       const never = () => new Promise(() => {});
-      export default { render: (args, { loaded }) => <p>{JSON.stringify(loaded)}</p> };
+      export default { ${meta} render: (args, { loaded }) => <p>{JSON.stringify(loaded)}</p> };
       export const Good = {};
       ${source}`,
     [entry]: `
@@ -132,13 +137,19 @@ test("a story does not run before a fresh process takes its request", async (con
   await close();
 });
 
-for (const [name, source, preview] of [
+for (const [name, source, preview, meta] of [
   [
     "the preview",
     "export const Down = {};",
     `export const loaders = [async (context) => {
       if (context.name === "Down") throw new Error("down");
     }, (context) => context.name === "Down" ? new Promise(() => {}) : {}]`,
+  ],
+  [
+    "the default export",
+    "export const Down = {};",
+    "",
+    'loaders: [({ name }) => name === "Down" && fail(), ({ name }) => name === "Down" && never()],',
   ],
   ["a story object", "export const Down = { loaders: [fail, never] };"],
   [
@@ -155,7 +166,7 @@ for (const [name, source, preview] of [
   ],
 ] as const)
   test(`a fresh process follows a failed loader of ${name}`, async (context) => {
-    const { story, close } = await setup(context, source, preview);
+    const { story, close } = await setup(context, source, preview, meta);
     assert.deepEqual(await story("Down"), down);
     await assert.rejects(story("Good"), fresh);
     await close();
@@ -188,13 +199,15 @@ test("only Storybook reads the result of a loader", async (context) => {
        () => { queueMicrotask(() => { state = "after"; }); },
      ] };
      export const Own = { loaders: [() => own, () => ({ get reads() { return reads; } })] };
+     export const OwnDown = { loaders: [() => own, fail] };
      export const Lazy = { loaders: [() => ({ then() { reads++; } }), () => { throw new Error("down"); }] };`,
   );
   const order = loaded(await story("Order"));
   assert.equal(order, '{"state":"after"}');
   assert.equal(loaded(await story("Own")), '{"reads":1}');
+  assert.equal(markup(await story("OwnDown")), "down");
   assert.equal(markup(await story("Lazy")), "down");
-  assert.equal(loaded(await story("Own")), '{"reads":2}');
+  assert.equal(loaded(await story("Own")), '{"reads":3}');
   await close();
 });
 
