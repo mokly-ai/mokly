@@ -11,7 +11,11 @@ import {
 import { lookupPlace, recordLookupPlace } from "./lookup-places.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
-import { packageCopies, recordPassedCopies } from "./package-copies.js";
+import {
+  packageCopies,
+  recordPassedCopies,
+  recordPassedFile,
+} from "./package-copies.js";
 import type { BundleCopies } from "./package-copies.js";
 import { packageDirectories } from "./package-lookup.js";
 import { recordSupplyingCopy } from "./package-supplier.js";
@@ -46,8 +50,13 @@ export function recordNearerPackages(
       continue;
     }
     searched = true;
-    manifests.push(path.join(folder, "package.json"));
-    if (chosen && (inside(place.file, chosen) || inside(folder, chosen))) break;
+    const manifest = path.join(folder, "package.json");
+    if (chosen && (inside(place.file, chosen) || inside(folder, chosen))) {
+      for (const passed of manifests) recordPassedFile(paths, passed);
+      manifests.push(manifest);
+      break;
+    }
+    manifests.push(manifest);
   }
   if (!searched) return;
   for (const manifest of vacancies) paths.lookups.vacancy(manifest);

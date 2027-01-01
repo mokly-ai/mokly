@@ -116,6 +116,7 @@ export function recordPassedCopies(
   )) {
     if (!bundle) {
       for (const file of absent) paths.lookups.vacancy(file);
+      for (const file of present) recordPassedFile(paths, file);
       continue;
     }
     const came = present
@@ -127,6 +128,23 @@ export function recordPassedCopies(
       if (bundle.bytes > PLACES_LIMIT) return;
       paths.lookups.vacancy(file);
     }
+  }
+}
+
+/**
+ * Record a file that was there before the lookup, which gave a later one. The
+ * last request can have missed it at the path to a link that came since, so the
+ * record holds each path through the folders of the package.
+ */
+export function recordPassedFile(paths: ModulePaths, file: string): void {
+  if (lookupPlace(paths, file)?.missing !== false) return;
+  for (let at = file; path.basename(at) !== "node_modules";) {
+    const above = path.dirname(at);
+    if (above === at) return;
+    at = above;
+    const folder = lookupPlace(paths, at);
+    if (folder && !folder.missing)
+      paths.lookups.passed.add(path.join(folder.file, path.relative(at, file)));
   }
 }
 

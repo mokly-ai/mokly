@@ -1303,7 +1303,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   request can give a file that is gone. `VitePackageFiles` in
   [`vite-package-files.ts`](./vite-package-files.ts) finds such a file, and
   `ViteCompiler` then sends `fresh-worker-required`, also when a plugin handles
-  the error. Config imports, React peers, and external resolution use it,
+  the error. A file can also arrive during a request at a place that the last
+  request missed, and Vite can still give its earlier answer. The lookup then
+  records the file in `LookupRecord.passed`, `arrived` compares it with the last
+  request, and `compileViteGraph` refuses the request in the same way. Config imports, React peers, and external resolution use it,
   including when `resolve` receives an external result without a file.
   `mockPackages` and `mockFiles` hold the packages and the files that the
   selected Storybook preview mocks. An import of one of them resolves to a

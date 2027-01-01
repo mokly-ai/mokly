@@ -40,6 +40,26 @@ export class VitePackageFiles {
     return this.kept && [...files].some((file) => !isFile(file));
   }
 
+  /**
+   * Whether Vite still gives its earlier answer for a package import although a
+   * better file arrived. The lookup `passed` that file, and the last request
+   * `missed` it. When another lookup of this request missed it too, `inputs` name
+   * it as missed, so the core compiles again itself.
+   */
+  arrived(
+    passed: Iterable<string>,
+    missed: Record<string, string | null> = {},
+    inputs: Record<string, string | null>,
+  ): boolean {
+    return (
+      this.kept &&
+      [...passed].some(
+        (file) =>
+          missed[file] === null && inputs[file] !== null && isFile(file),
+      )
+    );
+  }
+
   refuse(): never {
     this.stale = true;
     throw new FreshViteWorker();
