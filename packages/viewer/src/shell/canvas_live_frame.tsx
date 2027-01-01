@@ -140,8 +140,15 @@ function useFrameMeasure(
     shown && waiting?.hidden === true && !overdue && !waiting.signal.aborted;
   useFrameReveal(unsized);
   return {
+    // A live document's session hears of `ready` again once it runs live.
+    // A frame that waits for its size while out of sight keeps waiting.
     onReady: onSize
-      ? (mounted, signal) => setWaiting({ hidden: !shown, mounted, signal })
+      ? (mounted, signal) =>
+          setWaiting((current) => ({
+            hidden: !shown || (current?.signal === signal && current.hidden),
+            mounted,
+            signal,
+          }))
       : undefined,
     unsized,
   };
