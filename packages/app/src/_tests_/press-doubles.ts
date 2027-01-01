@@ -81,6 +81,9 @@ export function useLocalSearchParams() {
   return { workspace: "acme", project: "catalogue" };
 }
 
+/** The params of the address, for what stands beside the page. */
+export const useGlobalSearchParams = useLocalSearchParams;
+
 const router = {
   push: (href: string) => void seen.pushed.push(href),
   replace: (href: string) => void seen.replaced.push(href),

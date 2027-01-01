@@ -72,6 +72,12 @@ session runs at most one turn at a time.
   message.
 - Reason: work that a Stop ended must not run later, as the runner's turn
   rules say.
+- In the app, a Stop also ends a running [Try again](#ends-of-a-turn) of the
+  session, also one that an earlier page started. The message on its way still
+  goes, and the app sends and keeps none of those after it. This holds also when
+  Mokly refuses the Stop. The log still offers Try again for all messages of
+  the failed turn. Messages that a refusal kept before the Stop wait on, because
+  only the reader's press sends them.
 
 ## Model And Effort
 
