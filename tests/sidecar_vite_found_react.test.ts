@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import { createRequire, registerHooks } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
@@ -9,19 +8,7 @@ import { pathToFileURL } from "node:url";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import type { ReviewFixture } from "./fixtures/vite_review.js";
 import { link, nativeRoot, write } from "./helpers/native_resolution.js";
-
-/** Whether Node itself runs the hooks for `require.resolve`. Then no resolver sees the call. */
-const nodeRunsHooks = ((runs = false) => {
-  const probe = registerHooks({
-    resolve(specifier, context, next) {
-      runs = true;
-      return next(specifier, context);
-    },
-  });
-  createRequire(import.meta.url).resolve("react");
-  probe.deregister();
-  return runs;
-})();
+import { nodeRunsHooks } from "./helpers/node_hooks.js";
 
 /** Calls of `require.resolve`, and the file of the selected copy that each one finds. */
 const calls: [call: string, file: string][] = [

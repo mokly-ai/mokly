@@ -8,6 +8,7 @@ import type { Definitions } from "../packages/mokly/src/generated/sidecar/Defini
 import { baseFixture } from "./fixtures/vite_base_packages.js";
 import { reviewPage } from "./fixtures/vite_review.js";
 import { link, nativeRoot, write } from "./helpers/native_resolution.js";
+import { nodeRunsHooks } from "./helpers/node_hooks.js";
 
 test("a Vite base loads the PostCSS plugins that a config names as text", async (context) => {
   const fixture = await baseFixture(context);
@@ -132,10 +133,6 @@ module.exports = [require("color"), ...files.map((file) => require("node:path").
   assert.ok(html.includes(`<body>${expected}</body>`), html);
 });
 
-const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
-/** Whether Node itself runs the hooks for `require.resolve`, so that their answer comes first. */
-const nodeRunsHooks = major > 24 || (major === 24 && minor >= 15);
-
 test("`require.resolve` on a Vite base finds the source of a build that the base does not have", async (context) => {
   const fixture = await baseFixture(context);
   const build = path.join(fixture.head, "packages/color/dist/late.js");
@@ -183,35 +180,33 @@ export default {};`,
   assert.match(html, /<body>base<\/body>/);
 });
 
-// The hooks do not know the options of the caller, so only an answer of Node follows them.
-if (!nodeRunsHooks)
-  test("`require.resolve` on a Vite base keeps an answer of Node to the options of the caller", async (context) => {
-    const preload = path.join(await nativeRoot(context), "preload.cjs");
-    // A resolver of the project with its own option, which must not get a found file again.
-    await write(
-      preload,
-      `const Module = require("node:module");
+test("`require.resolve` on a Vite base keeps an answer of Node to the options of the caller", async (context) => {
+  const preload = path.join(await nativeRoot(context), "preload.cjs");
+  // A resolver of the project with its own option, which must not get a found file again.
+  await write(
+    preload,
+    `const Module = require("node:module");
 const native = Module._resolveFilename;
 Module._resolveFilename = (request, parent, main, options) => {
   if (/shade.index/.test(request)) throw new Error("asked again");
   return options?.file ?? native.call(Module, request, parent, main, options);
 };`,
-    );
-    const fixture = await baseFixture(context, {
-      ...process.env,
-      NODE_OPTIONS: `--require=${preload}`,
-    });
-    // Another package with the same name, which only `paths` finds.
-    const other = path.join(fixture.modules, "other");
-    await link(
-      path.join(fixture.head, "packages/shade"),
-      path.join(other, "node_modules/color"),
-    );
-    for (const root of [fixture.head, fixture.root])
-      await write(path.join(root, "packages/shade/index.js"), "");
-    await fixture.write(
-      "vite.config.mjs",
-      `import { createRequire } from "node:module";
+  );
+  const fixture = await baseFixture(context, {
+    ...process.env,
+    NODE_OPTIONS: `--require=${preload}`,
+  });
+  // Another package with the same name, which only `paths` finds.
+  const other = path.join(fixture.modules, "other");
+  await link(
+    path.join(fixture.head, "packages/shade"),
+    path.join(other, "node_modules/color"),
+  );
+  for (const root of [fixture.head, fixture.root])
+    await write(path.join(root, "packages/shade/index.js"), "");
+  await fixture.write(
+    "vite.config.mjs",
+    `import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const files = [
   require.resolve("color", { paths: [${JSON.stringify(other)}] }),
@@ -219,17 +214,20 @@ const files = [
 ];
 try { files.push(require.resolve("size", { paths: ["/no-folder"] })); } catch (error) { files.push(error.code); }
 export default { define: { FILES: JSON.stringify(files) } };`,
-    );
-    await fixture.write("src/review.mockup.ts", reviewPage('FILES.join("|")'));
-    const { html } = await fixture.render(await fixture.compile());
-    await fixture.sidecar.call("shutdown");
-    const expected = [
-      path.join(fixture.root, "packages/shade/index.js"),
-      path.join(fixture.modules, "size/index.js"),
-      "MODULE_NOT_FOUND",
-    ].join("|");
-    assert.ok(html.includes(`<body>${expected}</body>`), html);
-  });
+  );
+  await fixture.write("src/review.mockup.ts", reviewPage('FILES.join("|")'));
+  const { html } = await fixture.render(await fixture.compile());
+  await fixture.sidecar.call("shutdown");
+  const expected = [
+    path.join(fixture.root, "packages/shade/index.js"),
+    // The hooks do not know the options of the caller, so only an answer of Node follows them.
+    nodeRunsHooks
+      ? path.join(fixture.root, "packages/color/index.js")
+      : path.join(fixture.modules, "size/index.js"),
+    "MODULE_NOT_FOUND",
+  ].join("|");
+  assert.ok(html.includes(`<body>${expected}</body>`), html);
+});
 
 test("a hook of the project that refuses a request does not fail the start of a Vite base", async (context) => {
   const preload = path.join(await nativeRoot(context), "preload.mjs");

@@ -5,6 +5,7 @@ import test from "node:test";
 
 import { withSetupWatch } from "./fixtures/vite_setup_watch.js";
 import { component, stylesheetConfig } from "./fixtures/vite_stylesheets.js";
+import { installPackage } from "./helpers/installed_package.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { link } from "./helpers/native_resolution.js";
 import { build, git, write } from "./helpers/static_changes.js";
@@ -42,17 +43,15 @@ export const read = (name: string) => JSON.parse(fs.readFileSync(resolve("../dat
     ),
     "src/installed.mockup.ts": page(
       "installed",
-      'import text from "installed";',
+      'import text from "fixture-found-data";',
       "text",
     ),
     "src/other.mockup.ts": page("other", "", '"other"'),
   });
-  await write(
-    root,
-    "node_modules/installed/index.js",
-    `const { resolve } = require("node:module").createRequire(process.cwd() + "/src/read.ts");
+  await installPackage(context, root, "fixture-found-data", {
+    "index.js": `const { resolve } = require("node:module").createRequire(process.cwd() + "/src/read.ts");
 module.exports = JSON.parse(require("node:fs").readFileSync(resolve("../data/installed.json"), "utf8"));`,
-  );
+  });
   for (const args of [
     ["init", "-q"],
     ["config", "user.name", "Mokly Test"],
