@@ -78,22 +78,47 @@ test("an owner on Team reads the pool under the plan and sets the limit", async 
   assert.deepEqual(testIDs, ["manage-billing", "save-limit"]);
 });
 
-test("the overage fact names the limit once the overage reaches it", async () => {
-  const under = await pane(
-    team({ agentPool: teamPool({ overageSpentCents: 1240 }) }),
+// Catches words picked from the rounded spend, which reaches a limit before
+// the exact overage does, and a fact that an older API does not send.
+test("the overage fact names the limit once the read says that the overage reached it", async () => {
+  const overage = async (over: Partial<Billing["agentPool"]>) =>
+    (await pane(team({ agentPool: teamPool(over) }))).html;
+  assert.ok(
+    (await overage({ overageSpentCents: 1240 })).includes(
+      fact("Overage", "$12.40 until 15 Oct"),
+    ),
   );
-  assert.ok(under.html.includes(fact("Overage", "$12.40 until 15 Oct")));
 
-  const reached = await pane(
-    team({ agentPool: teamPool({ overageSpentCents: 5000 }) }),
+  // 99.1 cents of a $1 limit round up to $1, and room is left.
+  assert.ok(
+    (
+      await overage({ overageSpentCents: 100, overageLimitCents: 100 })
+    ).includes(fact("Overage", "$1 until 15 Oct")),
   );
-  assert.ok(reached.html.includes(fact("Overage", "$50 of your $50 limit")));
+
+  assert.ok(
+    (
+      await overage({ overageSpentCents: 5000, overageLimitReached: true })
+    ).includes(fact("Overage", "$50 of your $50 limit")),
+  );
+
+  // An owner can lower the limit below what the period already spent.
+  assert.ok(
+    (
+      await overage({
+        overageSpentCents: 3050,
+        overageLimitCents: 2000,
+        overageLimitReached: true,
+      })
+    ).includes(fact("Overage", "$30.50 of your $20 limit")),
+  );
 
   // A limit of zero is no limit the overage reached: nothing was chosen.
-  const unset = await pane(
-    team({ agentPool: teamPool({ overageLimitCents: 0 }) }),
+  assert.ok(
+    (await overage({ overageLimitCents: 0 })).includes(
+      fact("Overage", "$0 until 15 Oct"),
+    ),
   );
-  assert.ok(unset.html.includes(fact("Overage", "$0 until 15 Oct")));
 });
 
 test("an admin reads the limit as a fact, with no field and no control", async () => {
