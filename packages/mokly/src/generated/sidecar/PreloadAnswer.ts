@@ -7,6 +7,10 @@ export type PreloadAnswer = {
  */
 address: string | null,
 /**
+ * Whether the commit of the side lacks the file, so that the side has no such module.
+ */
+absent: boolean,
+/**
  * The path of the file that the side loads, when the repository holds this file.
  */
 file: string | null, };

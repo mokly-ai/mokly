@@ -23,8 +23,11 @@ const typescript = spawnSync(
 if (typescript.status !== 0) process.exit(typescript.status ?? 1);
 // Node 22 cannot synchronously require ESM while an async loader is active.
 await build({
-  entryPoints: [fileURLToPath(new URL("src/sidecar/postcss-preload.ts", root))],
-  outfile: fileURLToPath(new URL("dist/sidecar/postcss-preload.cjs", root)),
+  entryPoints: ["postcss-preload", "base-preload"].map((name) =>
+    fileURLToPath(new URL(`src/sidecar/${name}.ts`, root)),
+  ),
+  outdir: fileURLToPath(new URL("dist/sidecar", root)),
+  outExtension: { ".js": ".cjs" },
   bundle: true,
   platform: "node",
   format: "cjs",

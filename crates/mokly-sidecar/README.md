@@ -346,8 +346,9 @@ give a file of the repository or needs an address, `NodeFactory` runs
 `dist/sidecar/preload-lookup.js` before the first process of a source root, and
 keeps the answer and the digest of the files for this root. When the answer has an
 address for a base, it runs `dist/sidecar/preload-trial.js` with the inherited value
-in the base sources. The value changes only when the trial does not start. Each run
-ends after at most 30 seconds. `SidecarPool::preloads` gives this digest for the
+in the base sources. When the trial does not start, the process gets the addresses,
+`dist/sidecar/base-preload.cjs` in front of them, and the folders for it in
+`MOKLY_BASE_PRELOADS`. Each run ends after at most 30 seconds. `SidecarPool::preloads` gives this digest for the
 render keys, or a digest of this run only after an edit. The source directory
 uses `dunce::canonicalize` for Windows path compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent

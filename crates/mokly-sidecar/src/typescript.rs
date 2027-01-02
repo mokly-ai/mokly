@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_model::type_modules::TypeModules;
 
-use crate::base_preloads::{PreloadAnswer, PreloadRequest};
+use crate::base_preloads::{PreloadAnswer, PreloadAnswers, PreloadRequest};
 use crate::bundle_reply::BundleReply;
 use crate::methods::Call;
 use crate::wire::{Frame, MethodResult, Request};
@@ -19,5 +19,6 @@ pub fn generate() -> BTreeMap<String, String> {
     modules.add::<BundleReply>();
     modules.add::<PreloadRequest>();
     modules.add::<PreloadAnswer>();
+    modules.add::<PreloadAnswers>();
     modules.finish()
 }

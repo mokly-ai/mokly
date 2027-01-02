@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 import { baseFile } from "../packages/mokly/dist/sidecar/preload-addresses.js";
+import type { PreloadAnswers } from "../packages/mokly/src/generated/sidecar/PreloadAnswers.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
 import { build, git, write } from "./helpers/static_changes.js";
@@ -154,8 +155,11 @@ test("an address of a folder does not count as a module of the base", async (con
   const { href } = pathToFileURL(
     path.join(real, "work/node_modules/hooks/i.mjs"),
   );
-  const answer = { address: href, file: null };
-  assert.equal(stdout, `${JSON.stringify([answer])}mokly: end\n`);
+  assert.ok(stdout.endsWith("mokly: end\n"));
+  const { modules } = JSON.parse(
+    stdout.slice(0, -"mokly: end\n".length),
+  ) as PreloadAnswers;
+  assert.deepEqual(modules, [{ address: href, absent: false, file: null }]);
 });
 
 test("a base loads its own copy of a repository file and the installed file of a package", () => {

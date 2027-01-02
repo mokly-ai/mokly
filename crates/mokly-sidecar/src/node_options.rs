@@ -41,8 +41,21 @@ pub(crate) struct NodeOptions {
 /// The text that a new name replaces, and the option that stays in front of it.
 #[derive(Debug)]
 struct Place {
+    /// The start of the option, which can be a token of its own.
+    start: usize,
     span: Range<usize>,
     option: String,
+}
+
+/// What a base process loads for one module.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Change<'a> {
+    /// The name as it is.
+    Keep,
+    /// Another address for it.
+    Address(&'a str),
+    /// Nothing.
+    Remove,
 }
 
 struct Token {
@@ -82,11 +95,13 @@ impl NodeOptions {
                 "--conditions" | "-C" => None,
                 _ => continue,
             };
+            let start = token.span.start;
             let (value, place) = if let Some(value) = joined {
                 let option = format!("{option}=");
                 (
                     value.to_owned(),
                     Place {
+                        start,
                         span: token.span,
                         option,
                     },
@@ -99,6 +114,7 @@ impl NodeOptions {
                 (
                     name,
                     Place {
+                        start,
                         span: value.span,
                         option: String::new(),
                     },
@@ -120,13 +136,17 @@ impl NodeOptions {
         })
     }
 
-    /// Put each address in the place of its name. A name without an address stays.
-    pub(crate) fn with_addresses(&self, addresses: &[Option<&str>]) -> String {
+    /// The value with one change for each module.
+    pub(crate) fn with_changes(&self, changes: &[Change<'_>]) -> String {
         let mut text = self.text.clone();
-        for (place, address) in self.places.iter().zip(addresses).rev() {
-            if let Some(address) = address {
-                let token = quoted(&format!("{}{address}", place.option));
-                text.replace_range(place.span.clone(), &token);
+        for (place, change) in self.places.iter().zip(changes).rev() {
+            match change {
+                Change::Keep => {}
+                Change::Address(address) => {
+                    let token = quoted(&format!("{}{address}", place.option));
+                    text.replace_range(place.span.clone(), &token);
+                }
+                Change::Remove => text.replace_range(place.start..place.span.end, ""),
             }
         }
         text
@@ -171,7 +191,7 @@ fn tokens(text: &str) -> Option<Vec<Token>> {
     (!quotes).then_some(tokens)
 }
 
-fn quoted(token: &str) -> String {
+pub(crate) fn quoted(token: &str) -> String {
     if token.contains([' ', '"']) {
         format!("\"{}\"", token.replace('\\', "\\\\").replace('"', "\\\""))
     } else {

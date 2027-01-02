@@ -13,10 +13,11 @@ Node looks up the module of `--import`, `--require`, `-r`, `--loader`, and
 `--experimental-loader` from the folder in which a process starts, before any
 code of Mokly runs. A process of the working tree starts in the repository, and
 its `NODE_OPTIONS` never changes. A process of the base starts in the base
-sources, which have no installed packages. When Node can load each module there,
-also through a module hook of the project, the value stays. Otherwise Mokly puts
-the address of the file in the place of each name, in the `NODE_OPTIONS` of this
-process only:
+sources, which have no installed packages. There, each name keeps its text when
+Node can load every module, also through a module hook of the project. Only an
+absolute path, or an address with a scheme, of a repository file changes then,
+because Node finds the working file for it. Otherwise Mokly changes the
+`NODE_OPTIONS` of this process as follows:
 
 - A name that Node finds in the base sources stays, such as `./hooks.mjs` or a
   package that the commit holds. Node then loads the file of the base.
@@ -25,12 +26,26 @@ process only:
   The `--conditions` and the link and `require` options of the project count.
   This is the file of the working installation, also when the base has an
   installation of its own.
-- A name of a repository file, such as the name of a workspace package, gets the
-  file with the same path in the base sources. The query of its address stays.
-- A builtin module, an absolute path, and an address with a scheme stay. So a
-  process of the base loads the working file of an absolute path.
-- A name that gives no such file stays. Node then ends the base process with its
-  own error, and Changes is unavailable.
+- Each other name of a repository file, such as the name of a workspace package or
+  an absolute path, gets the file with the same path in the base sources. The
+  query of its address stays.
+- When the base commit lacks this repository file, the base loads the file of the
+  working tree if Git ignores it. Otherwise the change added the file, and the
+  base loads nothing for the name.
+- A builtin module, and an absolute path of a file that is not in the repository or
+  that belongs to a package, stay. The files `.pnp.*` with which Yarn finds the
+  packages count as a part of the installation.
+- A name that gives no file stays. Node then ends the base process with its own
+  error, and Changes is unavailable.
+
+A file of the base that Node loads for such a name can import a package. Node then
+finds no package in the base sources, so Mokly loads a module of its own first. This
+module finds the package in the working installation, and the file of the base for a
+workspace package. It serves only the modules of `NODE_OPTIONS`, the files of the base
+that these load, and the loaders that they register with `module.register`. Each
+process that a base process starts gets it too. No process of the working tree gets
+it. When the base cannot load its own file for an absolute path in this way, this path
+stays.
 
 Mokly reads the quotes and the backslashes of the value as Node does, and every
 other option keeps its text. A configuration of the base that reads
@@ -46,11 +61,20 @@ working tree. Rejected: no preloads in a base process, because a configuration
 can need them, for example to load TypeScript.
 
 Decision: a value that works in the base sources stays. To know this, Mokly
-starts Node there once with the value, which runs the modules one more time. It
-then stops this process and each process that the modules started there. The value
-also stays when Node gives no answer in 30 seconds.
+starts Node there with the value, which runs the modules one more time. It does so
+twice when the file of an absolute path does not load. It then stops this process
+and each process that the modules started there. The value also stays when Node gives
+no answer in 30 seconds.
 Rejected: to change each name that Node alone does not find, because a hook of
 an earlier module can answer it with another file.
+
+Decision: the base loads its own file for an absolute path. Scripts write
+`--import=$PWD/hooks.mjs` for the same file as `--import=./hooks.mjs`. Rejected: the
+working file, because an edit of it then does not show in Changes.
+
+Decision: the base loads nothing for a file that the change added. Rejected: the
+working file, because the base then renders with a file that its commit does not
+have.
 
 Decision: the working installation gives the packages. Rejected: the
 installation of the base, because the command of the working tree names these
@@ -71,7 +95,8 @@ Node loads each file once in a process. So Serve shows an edit of such a file af
 a restart. Mokly reads the files before it starts the first process of a side.
 After an edit, the keys of this run match no other run and no other side, because a
 render can hold the value from before or after the edit. This is also true when
-Mokly gets no answer about the files from Node.
+Mokly gets no answer about the files from Node, and for a base that loads the working
+file for an absolute path, because its own file does not load.
 
 A module of a package, or outside the repository, moves no key, because both
 sides load the same file. Serve can thus show a stored render of an earlier

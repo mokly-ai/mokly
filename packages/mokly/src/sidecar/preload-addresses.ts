@@ -11,36 +11,47 @@ import type { Preload } from "../generated/sidecar/Preload.js";
 import type { PreloadAnswer } from "../generated/sidecar/PreloadAnswer.js";
 import type { PreloadRequest } from "../generated/sidecar/PreloadRequest.js";
 
+import { uncommittable } from "./ignored-files.js";
+
 /** What the core needs to know about each module, in their order. */
 export function preloadAnswers(request: PreloadRequest): PreloadAnswer[] {
   // On Windows, the core can name a network folder in another form than Node.
   const base = realpathSync.native(request.base);
   const installation = realpathSync.native(request.installation);
   return request.preloads.map((preload) => {
-    const { address = null, file = null } = answer(base, installation, preload);
-    return { address, file };
+    const answer = sideModule(base, installation, preload);
+    const { address = null, absent = false, file = null } = answer;
+    return { address, absent, file };
   });
 }
 
-/** The address, when the name alone is not enough, and the file when it is one of the repository. */
-function answer(
+interface SideModule {
+  /** The address, when the name alone is not enough. */
+  address?: string;
+  /** Whether the commit of the side lacks the file, so that the side has no such module. */
+  absent?: boolean;
+  /** The file, when it is one of the repository. */
+  file?: string;
+}
+
+function sideModule(
   base: string,
   installation: string,
   preload: Preload,
-): { address?: string; file?: string } {
+): SideModule {
   if (isBuiltin(preload.name)) return {};
   const own = found(preload, base);
   if (own && relativePath(base, own.file) !== undefined)
     return authored(base, own.file) ? { file: own.file } : {};
   const installed = found(preload, installation);
   if (!installed) return {};
-  if (absolute(preload.name))
-    return authored(installation, installed.file)
-      ? { file: installed.file }
-      : {};
+  const fixed = absolute(preload.name) ? {} : { address: installed.address };
+  if (!authored(installation, installed.file)) return fixed;
   const file = baseFile(installation, base, installed.file);
-  if (file === installed.file) return { address: installed.address };
-  if (!isFile(file)) return {};
+  if (!isFile(file))
+    return uncommittable(installation, installed.file)
+      ? { ...fixed, file: installed.file }
+      : { absent: true };
   if (preload.kind === "require") return { address: file, file };
   // Node loads a file again for each query of its address.
   const url = pathToFileURL(file);
@@ -84,7 +95,7 @@ function found(
   }
 }
 
-function isFile(file: string): boolean {
+export function isFile(file: string): boolean {
   return !!statSync(file, { throwIfNoEntry: false })?.isFile();
 }
 

@@ -39,6 +39,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/preload-trial.ts`](./preload-trial.ts) is the program that the
   core starts with the inherited `NODE_OPTIONS` before a process of a base. Its
   output tells that Node loaded each module of them.
+- [`src/sidecar/base-preload.ts`](./base-preload.ts) is the `--require` module that the
+  core puts in front of the other modules of `NODE_OPTIONS`, when the trial fails. The
+  package holds it as one CommonJS file, `base-preload.cjs`. It answers a lookup of these
+  modules from the installation when Node finds nothing, through
+  [`src/sidecar/preload-packages.ts`](./preload-packages.ts), which follows the files that
+  these modules load. Node looks up asynchronous loaders in a thread of their own, where
+  [`src/sidecar/base-preload-loader.ts`](./base-preload-loader.ts) does the same.
 - [`src/sidecar/timing-output.ts`](./timing-output.ts) holds `timingOutput`,
   which wraps standard error: timing records start on their own line and use
   the original writer, and its `quiet` control drops every other write.
