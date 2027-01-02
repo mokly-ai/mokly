@@ -19,7 +19,7 @@ export function resolutionMetadata(
     (!resolved.startsWith("file:") && !specifier.startsWith("#"))
   )
     return [];
-  const importer = parent ? String(parent) : undefined;
+  const importer = text(parent);
   const result: string[] = [];
   collecting = true;
   try {
@@ -43,4 +43,13 @@ export function resolutionMetadata(
     collecting = false;
   }
   return result;
+}
+
+/** A URL object of a plugin can have its own conversion, which can fail. */
+function text(parent: unknown): string | undefined {
+  try {
+    return parent ? String(parent) : undefined;
+  } catch {
+    return undefined;
+  }
 }

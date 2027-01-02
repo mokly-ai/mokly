@@ -165,9 +165,13 @@ test("import.meta.resolve of a PostCSS module takes a URL object as its importer
     postcssPlugin: "importer",
     Once(root) {
       const importer = new URL("./sub/importer.mjs", import.meta.url);
+      const other = new (class extends URL {
+        toString() { return importer.href; }
+      })("https://example.com/");
       const same = ["./beside.mjs", "package", "#own"].every((name) =>
-        import.meta.resolve(name, importer) ===
-          import.meta.resolve(name, importer.href));
+        [importer, other].every((value) =>
+          import.meta.resolve(name, value) ===
+            import.meta.resolve(name, importer.href)));
       const url = import.meta.resolve("./beside.mjs", importer);
       let code;
       try { import.meta.resolve("./beside.mjs", 5); } catch (error) { code = error.code; }
