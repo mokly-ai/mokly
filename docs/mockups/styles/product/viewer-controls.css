@@ -64,13 +64,14 @@
 [data-color-scheme] .fo-canvas-pill:not(.fo-canvas-pill-waiting) {
   -webkit-app-region: no-drag;
 }
-/* The pill's frame draws the states of its Button in its own shape. A
-   hovering pointer darkens the whole
-   frame: it takes the wash that the Button's scoped theme draws, and its
-   hairline takes the divider's stronger line. A press takes the deeper wash,
-   also a press of the Space key, which makes the Button alone active.
-   A waiting frame holds no control, so it takes no state, and a touch draws no
-   hover. */
+/* The pill's frame draws the states of its Button in its own shape, and the
+   Button draws no fill. A hovering pointer darkens the whole frame: the ink at
+   5% over the muted surface, and its hairline takes the divider's stronger
+   line. A press takes the ink at 7%, one step deeper, which keeps muted text
+   at 4.5:1. The application marks both states on the frame: the hover of a
+   mouse or a pen on a device whose first pointer is a finger, and the press of
+   a touch or of a held Enter, which makes no element active. A waiting frame
+   holds no control, so it takes no state, and a touch draws no hover. */
 @media (hover: hover) {
   [data-color-scheme] .fo-canvas-pill:not(.fo-canvas-pill-waiting):hover {
     border-color: var(--fo-canvas-line-strong);
@@ -81,8 +82,20 @@
     );
   }
 }
+[data-color-scheme] .fo-canvas-pill:not(.fo-canvas-pill-waiting)[data-hovered] {
+  border-color: var(--fo-canvas-line-strong);
+  background: color-mix(
+    in srgb,
+    var(--mk-color-text) 5%,
+    var(--mk-color-surface-muted)
+  );
+}
 [data-color-scheme]
-  .fo-canvas-pill:not(.fo-canvas-pill-waiting):is(:active, :has(:active)) {
+  .fo-canvas-pill:not(.fo-canvas-pill-waiting):is(
+    :active,
+    :has(:active),
+    [data-pressed]
+  ) {
   background: color-mix(
     in srgb,
     var(--mk-color-text) 7%,

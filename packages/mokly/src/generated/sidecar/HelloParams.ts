@@ -9,6 +9,10 @@ export type HelloParams = {
  */
 capture?: CaptureHint,
 /**
+ * Ask for a mark before each frame. A sidecar of an earlier version does not know it.
+ */
+marks?: boolean,
+/**
  * Enable process-local timing records on standard error for this session.
  */
 timings?: boolean, };

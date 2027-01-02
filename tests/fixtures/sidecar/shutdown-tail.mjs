@@ -5,7 +5,11 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   const request = JSON.parse(line);
   if (request.method === "hello") {
     process.stdout.write(
-      JSON.stringify({ id: request.id, result: { version: "drain-fixture" } }) +
+      "\x1e" +
+        JSON.stringify({
+          id: request.id,
+          result: { version: "drain-fixture" },
+        }) +
         "\n",
     );
   } else if (request.method === "shutdown") {

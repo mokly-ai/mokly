@@ -1,4 +1,8 @@
+import type { CSSProperties } from "react";
 import type { ViewStyle } from "react-native";
+
+/** The most height that a compact sheet takes. */
+const sheetHeight = "84vh";
 
 /**
  * The registered panel frame's geometry, which every overlay the product opens
@@ -10,7 +14,7 @@ export function overlaySurface(compact: boolean, maxWidth: number): ViewStyle {
   return compact
     ? {
         width: "100%",
-        maxHeight: "84vh" as unknown as number,
+        maxHeight: sheetHeight as unknown as number,
         borderTopLeftRadius: 16,
         borderTopRightRadius: 16,
       }
@@ -40,3 +44,23 @@ export const overlayFrameBody: ViewStyle = {
   flexShrink: 1,
   minHeight: 0,
 };
+
+/** The grab handle that the package's sheet draws above its content, in px. */
+const sheetGrip = 14;
+
+/**
+ * The cap of the panel inside the frame. The package's sheet lets its content
+ * grow past the height of the sheet and does not scroll it, so on a compact
+ * surface the panel takes the height of the sheet as its own cap, less the
+ * grip above it. The panel's bar then stays in place and its body scrolls. The
+ * frame bounds a centered card itself. `height` is the sheet's fixed height,
+ * when it has one.
+ */
+export function overlayPanelCap(
+  compact: boolean,
+  height = sheetHeight,
+): CSSProperties | undefined {
+  return compact
+    ? { maxHeight: `calc(${height} - ${sheetGrip}px)` }
+    : undefined;
+}

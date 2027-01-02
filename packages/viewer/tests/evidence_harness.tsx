@@ -25,7 +25,6 @@ import type {
   ViewerMarker,
   ViewerSelection,
 } from "../src/host/types.js";
-import type { MarkerPlacement } from "../src/shell/marker_store.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 import { hostRoute } from "../src/shell/store_host_routes.js";
 import { viewRoute } from "../src/shell/store_initial.js";
@@ -56,7 +55,6 @@ export interface EvidenceProbe {
   mounts: number;
   updates: number;
   markerErrors: number;
-  markerPlacements: readonly MarkerPlacement[];
   markerStates: readonly MarkerState[];
   hold?: "highlight" | "list";
   geometryDuringHighlight: boolean;
@@ -120,7 +118,6 @@ export function startEvidenceHarness(
     mounts: 0,
     updates: 0,
     markerErrors: 0,
-    markerPlacements: [],
     markerStates: [],
     geometryDuringHighlight: false,
     geometryDuringList: false,

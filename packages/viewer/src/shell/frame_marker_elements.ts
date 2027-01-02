@@ -28,6 +28,28 @@ function sameDescription(left: ElementRef, right: ElementRef): boolean {
   );
 }
 
+/** Whether two markers have one id and name one target in the same way. */
+export function sameMarkerTarget(
+  previous: MarkerTarget,
+  next: MarkerTarget,
+): boolean {
+  if (next === previous) return true;
+  if (next.id !== previous.id) return false;
+  if ("unavailable" in previous || "unavailable" in next)
+    return "unavailable" in previous && "unavailable" in next;
+  const left = "element" in previous ? previous.element : previous.instance;
+  const right = "element" in next ? next.element : next.instance;
+  return (
+    left.screenPath === right.screenPath &&
+    left.stepIndex === right.stepIndex &&
+    left.viewport === right.viewport &&
+    left.colorScheme === right.colorScheme &&
+    ("key" in left
+      ? "key" in right && left.key === right.key
+      : !("key" in right) && sameDescription(left, right))
+  );
+}
+
 export function sameMarkerTargets(
   previous: readonly MarkerTarget[],
   next: readonly MarkerTarget[],
@@ -36,21 +58,7 @@ export function sameMarkerTargets(
     previous.length === next.length &&
     previous.every((target, index) => {
       const candidate = next[index];
-      if (candidate?.id !== target.id) return false;
-      if ("unavailable" in target || "unavailable" in candidate)
-        return "unavailable" in target && "unavailable" in candidate;
-      const left = "element" in target ? target.element : target.instance;
-      const right =
-        "element" in candidate ? candidate.element : candidate.instance;
-      return (
-        left.screenPath === right.screenPath &&
-        left.stepIndex === right.stepIndex &&
-        left.viewport === right.viewport &&
-        left.colorScheme === right.colorScheme &&
-        ("key" in left
-          ? "key" in right && left.key === right.key
-          : !("key" in right) && sameDescription(left, right))
-      );
+      return candidate !== undefined && sameMarkerTarget(target, candidate);
     })
   );
 }

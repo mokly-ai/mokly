@@ -25,7 +25,11 @@ const version = (
 ).version;
 guardParentOutput();
 const own = process.getActiveResourcesInfo();
-const write = process.stdout.write.bind(process.stdout);
+const deliver = process.stdout.write.bind(process.stdout);
+/** What starts each frame, because project code can write other text to the same output. */
+let mark = "";
+const write = (frame: string, done?: (error?: Error | null) => void) =>
+  deliver(mark + frame, done);
 const output = timingOutput(process.stderr);
 const timings = new Timings(performance, output, process.pid, randomUUID());
 // Consumer code can replace the writer of the stream.
@@ -71,6 +75,8 @@ try {
     try {
       finish = timings.begin(call, received);
       output.quiet(call.quiet ?? false);
+      // A core of another version reads the answer and names the two versions.
+      if (call.method === "hello" && call.params.marks) mark = "\x1e";
       const result = await session
         .call(call)
         .finally(() => output.quiet(false));
@@ -118,5 +124,5 @@ try {
   await input.close();
 }
 void endIdleProcess(own, () =>
-  Promise.all([drained(write), drained(writeError)]),
+  Promise.all([drained(deliver), drained(writeError)]),
 );

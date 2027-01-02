@@ -60,6 +60,16 @@ export const workspaceSettingsSituations = [
     name: "mac-app",
     states: ["default"],
   },
+  // The index of a guest of one project, who belongs to no workspace. The
+  // index has its four variants, so this drawing is a screen beside it.
+  {
+    path: "app/settings/sections/guest",
+    family: "settings",
+    screen: "sections",
+    name: "guest",
+    sibling: true,
+    states: ["default"],
+  },
   {
     path: "app/settings/workspace/suspended",
     family: "settings",
@@ -100,6 +110,23 @@ export const workspaceSettingsSituations = [
     family: "settings",
     screen: "workspace",
     name: "plan-member",
+    states: ["default"],
+  },
+  // The Workspace pane read by a reviewer, with its own empty pane as its
+  // variant.
+  {
+    path: "app/settings/workspace/reviewer",
+    family: "settings",
+    screen: "workspace",
+    name: "reviewer",
+    states: ["default"],
+  },
+  {
+    path: "app/settings/workspace/reviewer/empty",
+    family: "settings",
+    screen: "workspace",
+    name: "empty",
+    parent: "app/settings/workspace/reviewer",
     states: ["default"],
   },
   // The Workspace pane asked for by its address while the settings scope

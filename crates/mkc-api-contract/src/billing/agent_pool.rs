@@ -1,5 +1,7 @@
 //! Agent pool response and the owner's overage limit input.
 
+use std::ops::Not;
+
 use chrono::{DateTime, Utc};
 use mkc_domain::values::Plan;
 use serde::{Deserialize, Serialize};
@@ -33,6 +35,11 @@ pub struct AgentPool {
     pub overage_spent_cents: Option<i64>,
     #[schema(required, minimum = 0)]
     pub overage_limit_cents: Option<i64>,
+    /// Whether the exact overage reached a limit above zero, which
+    /// `overageSpentCents` cannot tell, because it is rounded up. The reply
+    /// leaves it out until then.
+    #[serde(skip_serializing_if = "Not::not")]
+    pub overage_limit_reached: bool,
     /// Why the period accepts no overage, so that the overage limit does not
     /// apply. The reply leaves it out while the period accepts overage.
     #[serde(skip_serializing_if = "Option::is_none")]

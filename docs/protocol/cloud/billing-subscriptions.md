@@ -94,6 +94,13 @@ pool with no cause, also from an API of the earlier release, which lacks the
 field. It reads a cause that it does not know in the same way. Decision: the
 field is left out rather than sent as null, because a field that is always
 present stays required, and the app must read the earlier API's pool.
+`overageSpentCents` is rounded up to whole cents. So the `agentPool` also
+carries `overageLimitReached`, which is true once the exact overage is at or
+above an overage limit above zero. The reply leaves the field out until then,
+and the app reads a pool without it as a pool below its limit. Decision: the
+API says that the limit is reached, rather than the app comparing the two
+amounts, because the rounded amount reaches the limit while less than one cent
+of it is left.
 `checkoutAvailable` is
 true only when both seat prices are verified and no subscription is live.
 Checkout is refused with `operation-unavailable` when seat price verification

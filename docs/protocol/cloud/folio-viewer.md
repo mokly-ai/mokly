@@ -1,7 +1,5 @@
 # Viewer Compositions
 
-Status: A held touch on the publication pill still draws the press fill with the Button's rounded corners, and on a phone the fill reaches 2px past the frame, until the follow-up item for the press fill (`plans/follow-ups/pill-press-fill-misses-frame.md`) draws it in the frame's shape.
-
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
 publication pill, the panel, the publication row, the build card, the settings
@@ -94,8 +92,9 @@ anywhere on the pill, its hairline included, opens the palette's Threads tab and
 moves the Mac window. The pill is a rounded frame on `surfaceMuted` with a hairline
 and the 8px chrome radius, 32px tall and 40px on a phone, where the Button keeps
 its 44px target; the Button has no frame of its own. Hover darkens the fill to
-the ink at 5% over `surfaceMuted`, or 7% while pressed, and the hairline to its
-divider's stronger line. The keyboard's focus turns the hairline into a 1px
+the ink at 5% over `surfaceMuted`, or 7% while a pointer, a touch or a key
+presses it, and the hairline to its divider's stronger line. The frame alone
+draws each fill, in its own shape, and a touch draws no hover. The keyboard's focus turns the hairline into a 1px
 `focus` line with a 3px glow around it, `accentSolid` at 35%, and no part of
 the bar cuts the glow. Decision: a line with a glow, rather than the glow
 alone, which is under 3:1 on the bar, or a 2px line inside the frame. The full pill of a thread draws
@@ -137,7 +136,9 @@ does, a key strip on `surfaceMuted` under a hairline ends the
 palette below its body, and its hints, `↑` `↓` Move, `↵` Open and `esc` Close,
 set each key in an 18px mono cap before the action in muted `uiSmall` text.
 The body scrolls, padded 16px above and 20px at the sides and below,
-or 32px below on a phone, with 20px between its groups. A group's label is
+or 32px below on a phone, with 20px between its groups. No part of a panel is
+past the end of its frame: the bar stays, with the palette's tabs, and the
+body, or the palette's results, scrolls to the last control. A group's label is
 uppercase mono in muted ink. A state inside a panel sits in a well on
 `surfaceMuted` with the 12px radius and no border, because the panel is
 already its frame. Share sets its link and Copy link in one row, level with

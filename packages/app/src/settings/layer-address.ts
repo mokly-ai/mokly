@@ -12,7 +12,13 @@ import { reopenAddress } from "./billing-return";
 import type { BillingVisit } from "./billing-visit";
 import type { SurfaceId } from "./panes";
 import type { RouteFailure } from "./route-failure";
-import { movedPane, movedQuery, onSettingsRoute, paneRoute } from "./routes";
+import {
+  movedPane,
+  movedQuery,
+  onSettingsRoute,
+  paneRoute,
+  queryWithoutProject,
+} from "./routes";
 import { scopeSlugs } from "./scope";
 import type { SettingsScope } from "./scope";
 
@@ -105,6 +111,9 @@ export function useLayerAddress({
       handOver(reopenAddress(page, requested, search));
       return;
     }
+    // The page to hand over to gives the dialog its project, so the project
+    // that the index kept beside its route goes no further.
+    const query = queryWithoutProject(search);
     const from = namesWorkspace ? scope.value.workspace?.id : undefined;
     const resolvedProject = scope.value.project;
     if (resolvedProject) {
@@ -112,7 +121,7 @@ export function useLayerAddress({
         movedPane(
           projectPath(resolvedProject.workspaceSlug, resolvedProject.slug),
           requested,
-          search,
+          query,
           { from, to: resolvedProject.workspaceId },
         ),
       );
@@ -123,7 +132,7 @@ export function useLayerAddress({
       ({ href, project, workspace }) => {
         if (!current || left.current) return;
         const to = project?.workspaceId ?? workspace?.id;
-        handOver(movedPane(href, requested, search, { from, to }));
+        handOver(movedPane(href, requested, query, { from, to }));
       },
       (caught: unknown) => {
         if (current) setError(asApiError(caught) ?? unexpectedError());

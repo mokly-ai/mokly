@@ -196,6 +196,10 @@ pub struct Hello {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub capture: Option<CaptureHint>,
+    /// Ask for a mark before each frame. A sidecar of an earlier version does not know it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub marks: bool,
     /// Enable process-local timing records on standard error for this session.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]

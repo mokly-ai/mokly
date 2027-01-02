@@ -405,8 +405,14 @@
   flex: 1 1 auto;
 }
 [data-color-scheme] .fo-new-thread .fo-viewer-panel-body {
-  overflow: visible;
   padding: 0 20px 16px;
+}
+/* A drawing's Start from list stands in the body and opens past the card. The
+   application's list stands in a portal, so there the body always scrolls. */
+[data-color-scheme]
+  .fo-new-thread
+  .fo-viewer-panel-body:has(.fo-new-thread-list) {
+  overflow: visible;
 }
 [data-color-scheme] .fo-new-thread-title {
   flex: 1;
@@ -483,13 +489,11 @@
   [data-color-scheme] .fo-new-thread .fo-viewer-panel-bar {
     padding: 14px 8px 0 16px;
   }
-  [data-color-scheme] .fo-new-thread .fo-viewer-panel-body {
-    padding: 0 16px 20px;
-  }
   /* The title stands in the middle of the 44px of Close, so the body moves
      up to it, and the clip's touch target is wider. */
-  [data-color-scheme] .fo-new-thread .fo-message-box-body {
+  [data-color-scheme] .fo-new-thread .fo-viewer-panel-body {
     margin-top: -10px;
+    padding: 0 16px 20px;
   }
   [data-color-scheme] .fo-new-thread .mbk-agent-composer-foot {
     margin-inline-start: -15px;

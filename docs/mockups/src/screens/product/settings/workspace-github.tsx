@@ -73,7 +73,7 @@ export function GitHubAccounts({
         </>
       )}
       {read === "read" && accountsValue(installation)}
-      {role !== "member" && (
+      {(role === "owner" || role === "admin") && (
         <Action
           label="Manage"
           instance="manage-github-accounts"

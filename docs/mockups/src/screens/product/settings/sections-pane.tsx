@@ -6,7 +6,8 @@ import { failureReference } from "../../../fixtures/product-states";
 import { MacWindowLinks } from "../mac-window";
 import { Action, Pending, Section, StateMessage } from "../page-parts";
 
-import { paneScreenPath, panes, sections } from "./panes";
+import { paneScreenPath, panes, sections, workspacePanes } from "./panes";
+import type { PaneId } from "./panes";
 import { SettingsSurface } from "./surface";
 
 /**
@@ -19,11 +20,19 @@ import { SettingsSurface } from "./surface";
 function SectionIndex({
   waiting = false,
   accountOnly = false,
+  hidden = [],
 }: {
   waiting?: boolean;
   accountOnly?: boolean;
+  /** The panes that the reader cannot reach. */
+  hidden?: readonly PaneId[];
 }) {
-  const visibleSections = accountOnly ? ["You"] : sections;
+  const listed = panes.filter((pane) => !hidden.includes(pane.id));
+  const visibleSections = accountOnly
+    ? ["You"]
+    : sections.filter((section) =>
+        listed.some((pane) => pane.section === section),
+      );
   return (
     <div className="fo-stack">
       {visibleSections.map((section) => (
@@ -32,7 +41,7 @@ function SectionIndex({
             <ContentList
               moklyInstance={"settings-section-" + section.toLowerCase()}
               label={section + " settings"}
-              rows={panes
+              rows={listed
                 .filter((pane) => pane.section === section)
                 .map((pane) => ({
                   id: pane.id,
@@ -55,10 +64,13 @@ function SectionsPane({
   viewport,
   screen,
   macApp,
+  hidden = [],
 }: {
   state: ScreenState;
   viewport: Viewport;
   screen?: string;
+  /** The panes that the reader cannot reach, which no list names. */
+  hidden?: readonly PaneId[];
   /** Whether the page draws the Mac app window around settings. */
   macApp?: boolean;
 }) {
@@ -70,6 +82,7 @@ function SectionsPane({
       title="Settings"
       screen={screen}
       macApp={macApp}
+      hidden={hidden}
     >
       {state === "loading" ? (
         <Pending label="Loading settings" labelMode="screen-reader-only">
@@ -109,7 +122,7 @@ function SectionsPane({
           </StateMessage>
         </div>
       ) : (
-        <SectionIndex />
+        <SectionIndex hidden={hidden} />
       )}
     </SettingsSurface>
   );
@@ -141,6 +154,26 @@ export function SettingsSectionsErrorScreen({
   viewport: Viewport;
 }) {
   return <SectionsPane viewport={viewport} state="error" />;
+}
+
+/**
+ * The index that a guest of one project opens over it. The guest belongs to no
+ * workspace, so the rail and the index leave its section out, and the project
+ * that the guest opened settings over keeps its own.
+ */
+export function SettingsSectionsGuestScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <SectionsPane
+      viewport={viewport}
+      state="default"
+      screen="app/settings/sections/guest"
+      hidden={workspacePanes}
+    />
+  );
 }
 
 const macAppPath = "app/settings/sections/mac-app";

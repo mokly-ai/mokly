@@ -200,7 +200,8 @@ With no ready publication, the project and alias rows show the stage of the
 for every project and plan.
 
 A project is in scope for the Project panes when the viewer beneath names one,
-or when an account or onboarding route names it with `settingsProject`.
+or when an account, onboarding or settings route names it with
+`settingsProject`.
 “You need access to this project” is the message the recovery carries; it never
 names the project, its workspace or its publications.
 

@@ -42,6 +42,10 @@ pub trait SidecarPool: Send + Sync {
     fn release_generation(&self, generation: &str, epoch: u64);
     /// Apply the served-recipe write rule after the core directly reuses a live state.
     fn served_generation(&self, generation: &str, epoch: u64);
+    /// The digest of the repository files that Node loads before a process in `source_root`, if any.
+    fn preloads(&self, _source_root: &Path) -> Option<String> {
+        None
+    }
     /// Record a store-served render without sending a call or starting a process.
     fn record_served_render(&self, _source_root: &Path, _call: Call) {}
     /// Record a final PostCSS context release without waiting for a worker.

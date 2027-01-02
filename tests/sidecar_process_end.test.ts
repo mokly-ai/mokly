@@ -22,7 +22,12 @@ const openPort = `
 `;
 
 /** Evaluate `code` of a consumer in a sidecar, and send `shutdown`. */
-async function shutDown(context: TestContext, root: string, code: string) {
+async function shutDown(
+  context: TestContext,
+  root: string,
+  code: string,
+  hello = {},
+) {
   await write(
     path.join(root, "home.mockup.tsx"),
     `${code}
@@ -30,9 +35,10 @@ async function shutDown(context: TestContext, root: string, code: string) {
     export default definePage({ path: "home", title: "Home", description: "", render: () => "<p>Home</p>" });`,
   );
   const sidecar = startSidecar(context);
-  let stderr = "";
+  let [stdout, stderr] = ["", ""];
+  sidecar.child.stdout.on("data", (chunk) => (stdout += String(chunk)));
   sidecar.child.stderr.on("data", (chunk) => (stderr += String(chunk)));
-  await sidecar.call("hello");
+  await sidecar.call("hello", hello);
   const { generation } = await sidecar.call<BundleResult>(
     "bundle",
     bundleParams({
@@ -46,7 +52,7 @@ async function shutDown(context: TestContext, root: string, code: string) {
   await installBindings(sidecar, generation);
   const closed = once(sidecar.child, "close");
   assert.equal(await sidecar.call("shutdown"), null);
-  return { closed, stderr: () => stderr };
+  return { closed, stdout: () => stdout, stderr: () => stderr };
 }
 
 test("a sidecar ends after shutdown while an open message port of the consumer keeps it", async (context) => {
@@ -58,6 +64,18 @@ test("a sidecar ends after shutdown while an open message port of the consumer k
   );
   assert.deepEqual(await closed, [0, null]);
   assert.equal(stderr(), "");
+});
+
+test("a sidecar that ends itself writes no mark without a frame", async (context) => {
+  const root = await nativeRoot(context);
+  const { closed, stdout } = await shutDown(context, root, openPort, {
+    marks: true,
+  });
+  assert.deepEqual(await closed, [0, null]);
+  const lines = stdout().split("\n");
+  assert.equal(lines.pop(), "");
+  for (const line of lines)
+    assert.match(line.replace("\x1e", "marked "), /^marked \{/);
 });
 
 for (const [name, port] of [

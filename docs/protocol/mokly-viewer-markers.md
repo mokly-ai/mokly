@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A marker that waits for a boundary read still shows at the place of its old target, until the pending marker item (`plans/follow-ups/pending-marker-keeps-old-target-placement.md`) places it.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher.
 
 ## Purpose And Boundary
 
@@ -75,8 +75,10 @@ A target with a missing field, or with a field of another type, is
 is `unavailable`, and its state has an empty `id`.
 
 While a measurement is pending, its marker keeps its last state and place, and
-the other markers follow their own frames. The first states of a prop value
-wait until every marker has one.
+the other markers follow their own frames. A marker whose target changed draws
+nothing until its new target is measured, so its content never stands at the
+place of the old one. The first states of a prop value wait until every marker
+has one, and the markers that have a place already draw.
 
 Unavailable markers do not cause navigation, scrolling or fallback to another
 instance. Marker evaluation does not emit inspection,
