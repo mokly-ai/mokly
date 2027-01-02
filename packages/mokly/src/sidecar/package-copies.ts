@@ -1,7 +1,7 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { lookupPlace } from "./lookup-places.js";
+import { folderAt, lookupPlace } from "./lookup-places.js";
 import { missingImports } from "./missing-imports.js";
 import type { PathLookup } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -85,11 +85,14 @@ function packageCopy(
   const absent: string[] = [];
   const present: string[] = [];
   const folders = new Map<string, string>();
+  const root = lookupPlace(paths, folder)?.file;
   for (const file of missingImports(paths).copyPlaces(folder, target, lookup)) {
     const place = lookupPlace(paths, file);
-    if (!place?.missing) present.push(file);
-    // A base can hold a file that the installation lacks.
-    else if (!existsSync(place.file)) {
+    // No file takes the place of the package folder itself.
+    const hidden =
+      place?.missing === false && place.file !== root && folderAt(place.file);
+    if (!place?.missing && !hidden) present.push(file);
+    else if (place && vacant(place.file)) {
       absent.push(place.file);
       let at = path.dirname(file);
       while (at !== folder && lookupPlace(paths, at)?.missing !== false)
@@ -100,6 +103,11 @@ function packageCopy(
   }
   const real = realpathSync(folder);
   return { place: folder, folder: real, absent, folders, present };
+}
+
+/** A base can hold a file that the installation lacks. */
+export function vacant(file: string): boolean {
+  return !existsSync(file) || folderAt(file);
 }
 
 /** Whether `selected` is a file of a copy, which can be a link that leads out of it. */

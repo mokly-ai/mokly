@@ -1,11 +1,15 @@
-import { existsSync } from "node:fs";
-
-import { lookupPlace } from "./lookup-places.js";
+import { folderAt, lookupPlace } from "./lookup-places.js";
 import { MissingImports } from "./missing-imports.js";
 import type { LookupOrder } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
-import { cameSince, realPath, recordPassedFile } from "./package-copies.js";
+import {
+  cameSince,
+  realPath,
+  recordPassedFile,
+  vacant,
+} from "./package-copies.js";
 import { packageDirectories } from "./package-lookup.js";
+import { inside } from "./path-scope.js";
 import { namedPackage } from "./specifier.js";
 
 /** A record of more bytes of places could take the reply past its limit. */
@@ -132,9 +136,13 @@ function betterPlaces(
         better.present.push(...present);
         break;
       }
-      // A base can hold a file that the installation lacks.
+      // No file takes the place of a folder that holds the selected file.
+      const folder = !place.missing && folderAt(place.file);
+      const hidden = folder && !inside(place.file, selected);
       if (
-        place.missing ? !existsSync(place.file) : cameSince(file, copy, since)
+        place.missing
+          ? vacant(place.file)
+          : hidden || cameSince(file, copy, since)
       )
         absent.push(place.file);
       else if (!place.missing) present.push(file);

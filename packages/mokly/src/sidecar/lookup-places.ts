@@ -25,11 +25,20 @@ export function lookupPlace(
   }
 }
 
+/** Whether a folder is at `file`, where a lookup needs a file. So the file is absent. */
+export function folderAt(file: string): boolean {
+  try {
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    return stat?.isDirectory() === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Record a place where a file wins the next lookup, although this lookup chose
- * another file. Return the real path of the file that is there. A folder is no
- * file, so its place is absent. A place that a request cannot read or report is
- * no input and fails nothing.
+ * another file. Return the real path of the file that is there. A place that a
+ * request cannot read or report is no input and fails nothing.
  */
 export function recordLookupPlace(
   paths: ModulePaths,
@@ -37,20 +46,22 @@ export function recordLookupPlace(
 ): string | undefined {
   const place = lookupPlace(paths, file);
   if (!place) return;
-  if (!place.missing && !paths.lookups.files.has(file))
-    try {
-      const stat = fs.statSync(place.file);
-      if (stat.isDirectory()) place.missing = true;
-      else if (stat.isFile()) fs.accessSync(place.file, fs.constants.R_OK);
-      else return;
-    } catch {
-      return;
-    }
-  if (!place.missing) {
-    paths.lookups.file(file);
-    return place.file;
+  if (place.missing || folderAt(place.file)) {
+    paths.lookups.vacancy(place.file);
+    return;
   }
-  paths.lookups.vacancy(place.file);
+  if (!paths.lookups.files.has(file) && !readableFile(place.file)) return;
+  paths.lookups.file(file);
+  return place.file;
+}
+
+function readableFile(file: string): boolean {
+  try {
+    fs.accessSync(file, fs.constants.R_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /** Record a directory where a new file can win the next lookup. */
