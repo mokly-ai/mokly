@@ -48,7 +48,7 @@ export async function resolveViteStylesheet(
       options,
     );
   const local = await listVitePath(lookup, target, from, true);
-  const copies = vitePackageCopies(paths, plan, target, options);
+  const copies = vitePackageCopies(paths, plan, target, options, true);
   const preferred = await preferRelative(source, from);
   // A bare name also selects a local file, which wins over the package.
   const chosen = preferred && viteFile(preferred);

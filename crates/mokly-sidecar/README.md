@@ -834,7 +834,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   text. `Error::sentence` holds each sentence that an error and its runtime
   diagnostic share. `Error::Remote` carries the
   `FailedLookups` of [`src/failed_lookups.rs`](./src/failed_lookups.rs): the
-  files whose change can repair the failed request. `Error::Postcss` carries
+  files whose change can repair the failed request. The state `LIMITED` marks a
+  [limited package place](../../docs/protocol/mokly-watch-denial.md#limited-package-places).
+  `Error::Postcss` carries
   the `PostcssRepairs` of that file, which add the folders that the plugins
   reported. No text names them.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate`, which

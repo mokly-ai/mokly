@@ -7,7 +7,7 @@ import type { TemplateImport } from "../generated/sidecar/TemplateImport.js";
 import { everyInput } from "./file-digests.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
-import type { LookupRecord } from "./resolution-lookups.js";
+import { limitedFiles } from "./resolution-lookups.js";
 import { matchedEntries } from "./template-imports.js";
 import type { TemplateLookup } from "./template-imports.js";
 
@@ -18,7 +18,7 @@ const skipped = (folder: string) =>
 /** The evidence of the template imports of a compile. */
 type Templates = Pick<
   CompiledGeneration,
-  "passedFolders" | "templateImports" | "templateStarts"
+  "limitedPlaces" | "passedFolders" | "templateImports" | "templateStarts"
 >;
 
 /** The lookups that a reuse check repeats. No name exists for a folder outside the roots. */
@@ -60,12 +60,26 @@ export function templateEvidence(
   };
 }
 
-/** The evidence of `templates`, with the linked folders that the package lookups passed. */
-export function withLinkedFolders(
+/** The names of the limited places of `requests`. */
+export function limitedPlaces(
+  ...requests: readonly ModulePaths[]
+): Pick<CompiledGeneration, "limitedPlaces"> {
+  const files = limitedFiles(requests.map(({ lookups }) => lookups));
+  const names = requests.flatMap((paths) =>
+    [...paths.lookups.limited]
+      .filter((file) => files.has(file))
+      .map((file) => paths.name(file)),
+  );
+  return names.length ? { limitedPlaces: [...new Set(names)].sort() } : {};
+}
+
+/** The evidence of `templates`, with that of the package lookups of `requests`. */
+export function withPackages(
   templates: Templates,
-  ...lookups: ReadonlyArray<Pick<LookupRecord, "folders">>
+  ...requests: readonly ModulePaths[]
 ): Templates {
-  const linked = lookups.flatMap(({ folders }) => [...folders]);
+  templates = { ...templates, ...limitedPlaces(...requests) };
+  const linked = requests.flatMap(({ lookups }) => [...lookups.folders]);
   if (!linked.length) return templates;
   const starts = { ...Object.fromEntries(linked), ...templates.templateStarts };
   const passed = linked

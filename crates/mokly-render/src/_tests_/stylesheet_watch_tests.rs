@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use mokly_css::error::{CssError, InternalError};
 use mokly_css::resolution::Resolution;
 use mokly_css::types::StylesheetRoot;
+use mokly_sidecar::failed_lookups::{FailedLookups, LIMITED};
 use mokly_sidecar::methods::ModuleResolution;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::read_states::{FileState, FileStatesMock, ReadStates};
@@ -50,7 +51,7 @@ fn both_optional_watch_mapping_stages_preserve_cancellation() {
             deferred_sources: None,
         };
         let error = compiler
-            .watch_files(&BTreeSet::from([input.into()]))
+            .watch_files(&BTreeSet::from([input.into()]), &FailedLookups::new())
             .unwrap_err();
         let CssError::Internal(InternalError::Provider { source }) = error else {
             panic!("watch cancellation must retain the source error");
@@ -110,7 +111,10 @@ fn escaped_local_candidates_keep_only_the_written_repair_path() {
         deferred_sources: None,
     };
     let inputs = compiler
-        .watch_files(&BTreeSet::from(["tokens.preferred.css".into()]))
+        .watch_files(
+            &BTreeSet::from(["tokens.preferred.css".into()]),
+            &FailedLookups::new(),
+        )
         .unwrap();
     assert_eq!(
         inputs.files,
@@ -155,7 +159,7 @@ fn a_mapped_stylesheet_and_its_real_file_get_their_states_at_the_mapping() {
         deferred_sources: None,
     };
     compiler
-        .watch_files(&BTreeSet::from(["theme.css".into()]))
+        .watch_files(&BTreeSet::from(["theme.css".into()]), &FailedLookups::new())
         .unwrap();
     for path in [ALIAS, REAL] {
         assert!(!reads.changed(Path::new(path)), "{path}");
@@ -164,6 +168,13 @@ fn a_mapped_stylesheet_and_its_real_file_get_their_states_at_the_mapping() {
     for path in [ALIAS, REAL] {
         assert!(reads.changed(Path::new(path)), "{path}");
     }
+    assert!(reads.limited().is_empty());
+    let limit = FailedLookups::from([("theme.css".into(), Some(LIMITED.into()))]);
+    compiler
+        .watch_files(&BTreeSet::from(["theme.css".into()]), &limit)
+        .unwrap();
+    let limited = [REAL, ALIAS].map(Path::new);
+    assert!(reads.limited().iter().eq(limited));
 }
 
 /// The repository holds only `app/style.css`, with the source `css`.

@@ -68,6 +68,7 @@ fn sharing_code_keeps_different_unmapped_directory_records() {
                         template_imports: Vec::new(),
                         template_starts: Default::default(),
                         passed_folders: Default::default(),
+                        limited_places: Default::default(),
                     }),
                 })))
             }))

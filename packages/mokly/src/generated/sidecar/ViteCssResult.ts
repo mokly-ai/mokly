@@ -38,6 +38,10 @@ importLinks?: Array<string>,
  */
 metadataInputs: { [key in string]: string | null },
 /**
+ * The source names of the metadata inputs where Serve limits the rebuilds of a new file.
+ */
+limitedPlaces?: Array<string>,
+/**
  * The inputs that a plugin loaded through Node during this transform and that no lookup of
  * Mokly read, also when the plugin reports them. A plugin can write such a file again after
  * its use.

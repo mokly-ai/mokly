@@ -186,7 +186,9 @@ a later release.
   [`src/plan/template_ways.rs`](./src/plan/template_ways.rs) holds the links that
   lead to these folders and to the files in them, the links that lead nowhere, and
   those to a folder that a plugin reported, with the same kind of watch. `Limit` names
-  what counts the changes of a way.
+  what counts the changes of a way. A way with `Limit::Place` ends at a place that
+  needs a file. `Plan::limits` finds such a place, which then is no ancestor of the
+  exact inputs below it.
 - [`src/observer.rs`](./src/observer.rs) defines `Observer`, the boundary that
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use mokly_catalogue::config::relative;
 use mokly_css::error::InternalError;
 use mokly_css::watch_inputs::WatchInputs;
-use mokly_sidecar::failed_lookups::FailedLookups;
+use mokly_sidecar::failed_lookups::{FailedLookups, LIMITED};
 use mokly_source_interface::error::Result;
 use mokly_source_interface::read_states::{FileState, ReadStates};
 use mokly_source_interface::tree::{FileKind, SourceTree};
@@ -65,6 +65,10 @@ impl Reads<'_> {
         if let Some(None) = failed {
             for place in places {
                 self.states.absent(place);
+            }
+        } else if failed.and_then(Option::as_deref) == Some(LIMITED) {
+            for place in places {
+                self.states.limit(place);
             }
         } else if let Some(state) = consumed.or(failed.and_then(Option::as_ref)) {
             let state = FileState::from(state.clone());

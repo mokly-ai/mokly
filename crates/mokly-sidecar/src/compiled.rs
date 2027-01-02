@@ -225,6 +225,11 @@ pub struct CompiledGeneration {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     #[ts(optional, as = "Option<BTreeSet<String>>")]
     pub passed_folders: BTreeSet<String>,
+    /// The source names of the metadata inputs with no file where Serve limits the rebuilds of a new
+    /// one: a folder is there, or the package that the import takes is one file.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[ts(optional, as = "Option<BTreeSet<String>>")]
+    pub limited_places: BTreeSet<String>,
 }
 
 /// One lookup of a template import, such as ``import(`./l/${name}.js`)``. esbuild bundles each
@@ -279,6 +284,7 @@ impl CompiledGeneration {
             && self.template_imports == other.template_imports
             && self.template_starts == other.template_starts
             && self.passed_folders == other.passed_folders
+            && self.limited_places == other.limited_places
             && self.unmapped_dependency_directories == other.unmapped_dependency_directories
     }
 }

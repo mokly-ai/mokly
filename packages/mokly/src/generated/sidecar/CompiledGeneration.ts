@@ -109,4 +109,9 @@ templateStarts?: { [key in string]: string },
  * The folders of `templateStarts` where no template import starts. A lookup passed the package
  * copy that holds each of them.
  */
-passedFolders?: Array<string>, };
+passedFolders?: Array<string>,
+/**
+ * The source names of the metadata inputs with no file where Serve limits the rebuilds of a new
+ * one: a folder is there, or the package that the import takes is one file.
+ */
+limitedPlaces?: Array<string>, };

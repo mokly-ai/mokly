@@ -43,7 +43,7 @@ pub(crate) struct DeferredCompiler {
 #[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, WatchFolders, WatchDirectories, DeferRoot]))]
 pub(crate) trait RootCompiler: Send + Sync {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation>;
-    fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
+    fn watch_files(&self, files: &BTreeSet<String>, _limit: &FailedLookups) -> Result<WatchInputs> {
         Ok(WatchInputs {
             files: files.clone(),
             ..WatchInputs::default()
@@ -51,7 +51,7 @@ pub(crate) trait RootCompiler: Send + Sync {
     }
     /// Map the candidate Storybook folders of a stylesheet and the links on their way.
     fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {
-        self.watch_files(folders)
+        self.watch_files(folders, &FailedLookups::new())
     }
     /// Map the lookup directories of a stylesheet, with the file names in each.
     fn watch_directories(
@@ -116,8 +116,8 @@ impl RootCompiler for CapturingCompiler {
         self.compile_with(root, None, &TransformedInputs::default)
     }
 
-    fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        self.watched(files.iter().map(Name::from), None, &BTreeSet::new())
+    fn watch_files(&self, files: &BTreeSet<String>, limit: &FailedLookups) -> Result<WatchInputs> {
+        self.watched(files.iter().map(Name::from), Some(limit), &BTreeSet::new())
     }
 
     fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {

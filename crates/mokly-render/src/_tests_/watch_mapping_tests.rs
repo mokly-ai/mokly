@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_sidecar::failed_lookups::FailedLookups;
+use mokly_sidecar::failed_lookups::{FailedLookups, LIMITED};
 use mokly_sidecar::methods::ModuleResolution;
 use mokly_source_interface::read_states::{FileState, FileStatesMock, ReadStates};
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
@@ -47,6 +47,7 @@ fn a_file_that_changed_after_the_failed_request_saw_it_counts_as_changed() {
         ("lib/edited.ts".into(), Some("1:1:1:1".into())),
         ("lib/gone.ts".into(), None),
         ("lib/created.ts".into(), None),
+        ("lib/limited.ts".into(), Some(LIMITED.into())),
     ]);
     let reads = Reads {
         states: &states,
@@ -69,6 +70,7 @@ fn a_file_that_changed_after_the_failed_request_saw_it_counts_as_changed() {
         ("lib/edited.ts", true),
         ("lib/gone.ts", false),
         ("lib/created.ts", true),
+        ("lib/limited.ts", true),
     ] {
         assert_eq!(
             states.changed(&Path::new("/repo").join(file)),
@@ -76,6 +78,8 @@ fn a_file_that_changed_after_the_failed_request_saw_it_counts_as_changed() {
             "{file}"
         );
     }
+    let limited = Path::new("/repo/lib/limited.ts");
+    assert!(states.limited().iter().eq([limited]));
 }
 
 #[test]

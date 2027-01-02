@@ -8,16 +8,21 @@ import type { ViteLookup } from "./vite-resolution.js";
 import { recordVitePackage, recordViteSupplier } from "./vite-search-plan.js";
 import type { ViteSearchPlan } from "./vite-search-plan.js";
 
-/** The copies of the package `target` in the order of the search, before the lookup. */
+/**
+ * The copies of the package `target` in the order of the search, before the lookup. Only the
+ * stylesheet lookup of Vite takes a package that is one file, such as `ui.css`.
+ */
 export function vitePackageCopies(
   paths: ModulePaths,
   { folders }: ViteSearchPlan,
   target: string,
   { extensions = [], mainFields = [], tryPrefix }: VitePathOptions,
+  oneFile = false,
 ): readonly PackageCopy[] {
   return packageCopies(paths, folders, target, {
     mainFields,
     resolveExtensions: extensions,
+    oneFile,
     ...(tryPrefix && { prefix: tryPrefix }),
   });
 }

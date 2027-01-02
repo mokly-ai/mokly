@@ -6,6 +6,7 @@ import { metadataDigest } from "./file-digests.js";
 import type { LayoutFact } from "./layout-facts.js";
 import { metadataPath, skippedDigest } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
+import { limitedPlaces } from "./template-evidence.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
@@ -187,11 +188,9 @@ export class ViteCssTransform {
       const importedBy: ViteCssResult["importedBy"] = {};
       const reported = new Set<string>();
       const dependencyDigests = new Map<string, string | null>();
-      const pluginReports = setup.pluginReports.forModule(
-        environment,
-        active.id,
-      );
-      for (const lookups of setup.pluginReports.lookups(environment, active.id))
+      const reports = setup.pluginReports;
+      const pluginReports = reports.forModule(environment, active.id);
+      for (const lookups of reports.lookups(environment, active.id))
         keepViteLookups(input.paths, lookups);
       const inputs = new Set([
         ...pluginReports.keys(),
@@ -240,8 +239,8 @@ export class ViteCssTransform {
       if (!ownDigest || active.text === undefined)
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
-        const { vacancies, loads } = input.paths.lookups;
-        const unchecked = [vacancies, loads, setup.state.resolved];
+        const { vacancies, limited, loads } = input.paths.lookups;
+        const unchecked = [vacancies, limited, loads, setup.state.resolved];
         if (unchecked.some((files) => files.has(name))) continue;
         // An install that ends now starts a rebuild. It is no reason to fail.
         if (input.install.files.has(name)) continue;
@@ -274,6 +273,7 @@ export class ViteCssTransform {
           importedBy,
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
+          ...limitedPlaces(input.paths),
           ...recordLateInputs(metadata, metadata.inputs),
           ...(await writtenInputs(input.paths, uses)),
           ...(changedLayouts.length && {

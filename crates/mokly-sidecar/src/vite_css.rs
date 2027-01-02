@@ -1,6 +1,6 @@
 //! The request to transform one stylesheet through the side's Vite setup, and its result.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -57,6 +57,10 @@ pub struct ViteCss {
     pub import_links: Vec<String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
+    /// The source names of the metadata inputs where Serve limits the rebuilds of a new file.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[ts(optional, as = "Option<BTreeSet<String>>")]
+    pub limited_places: BTreeSet<String>,
     /// The inputs that a plugin loaded through Node during this transform and that no lookup of
     /// Mokly read, also when the plugin reports them. A plugin can write such a file again after
     /// its use.

@@ -115,6 +115,10 @@ impl InputStamp {
             .chain(&self.passed_folders)
             .map(|path| size_of_val(path) + path.capacity())
             .sum();
+        let limited = self.limited_places.iter();
+        let absent = limited.fold(absent, |sum, name| {
+            sum + size_of_val(name) + name.capacity()
+        });
         (files + directories + memberships + assets + projections + physical + vite_env + previews)
             .saturating_add(absent)
             .saturating_add(templates)

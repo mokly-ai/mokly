@@ -1,13 +1,14 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { lookupPlace } from "./lookup-places.js";
+import { folderAt, lookupPlace } from "./lookup-places.js";
+import { mappedFiles } from "./mapped-selection.js";
 import { missingImports } from "./missing-imports.js";
 import type { PathLookup } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageDirectories } from "./package-lookup.js";
 import { inside } from "./path-scope.js";
-import { namedPackage } from "./specifier.js";
+import { namedPackage, packageName } from "./specifier.js";
 
 /** One installed copy of a package on the search of a lookup. */
 export interface PackageCopy {
@@ -17,6 +18,10 @@ export interface PackageCopy {
   readonly folder: string;
   /** The absent files of the copy that can each supply the import. */
   readonly absent: readonly string[];
+  /** As `absent`, where a folder has the place of the file. */
+  readonly hidden: readonly string[];
+  /** Whether the package is one file beside the folders, such as `ui.js`. */
+  readonly oneFile?: boolean;
   /** The linked folders on the way to these files, with their real paths. */
   readonly folders: ReadonlyMap<string, string>;
   /** The files and folders that are at these places. */
@@ -33,6 +38,9 @@ export interface BundleCopies {
   bytes: number;
 }
 
+/** How a lookup searches the copies. A Vite stylesheet can take a package that is one file. */
+type CopyLookup = PathLookup & { readonly oneFile?: boolean };
+
 /** A record of more bytes of places could take the reply past its limit. */
 const PLACES_LIMIT = 8 * 1024 * 1024;
 
@@ -46,34 +54,103 @@ export function packageCopies(
   paths: ModulePaths,
   folders: readonly string[],
   target: string,
-  lookup: PathLookup,
+  lookup: CopyLookup,
   after?: { bundle: BundleCopies; selected: string },
 ): readonly PackageCopy[] {
   const name = namedPackage(target);
   if (!name) return [];
   const copies = new Map<string, string>();
-  for (const folder of packageDirectories(paths, name, ...folders)) {
+  const places = [...packageDirectories(paths, name, ...folders)];
+  for (const folder of places) {
     const place = lookupPlace(paths, folder);
     if (place && !place.missing && !copies.has(place.file))
       copies.set(place.file, folder);
   }
-  if (copies.size < 2) return [];
+  const asked = after
+    ? ![...copies.keys()].some((copy) => inside(copy, after.selected))
+    : lookup.oneFile;
+  const file = asked
+    ? oneFilePackage(places, target, lookup, after?.selected)
+    : undefined;
+  if (copies.size < (file ? 1 : 2)) return [];
   const searched: PackageCopy[] = [];
+  const reached = (folder: string) =>
+    file && places.indexOf(folder) >= places.indexOf(file.place);
   try {
     for (const folder of copies.values()) {
+      if (file && reached(folder) && !searched.includes(file)) {
+        searched.push(file);
+        if (after) return searched;
+      }
       const key = JSON.stringify([folder, target]);
       const copy =
         after?.bundle.states.get(key) ??
         packageCopy(paths, folder, target, lookup);
       after?.bundle.states.set(key, copy);
       searched.push(copy);
-      if (after && supplies(copy, after.selected)) break;
+      if (after && supplies(copy, after.selected)) return searched;
     }
-    return searched;
+    return file && !searched.includes(file) ? [...searched, file] : searched;
   } catch {
     // The lookup itself gives the error of a copy that cannot be read.
     return [];
   }
+}
+
+/** The package of `target` that is one file, and that file is `selected` when a lookup gave it. */
+function oneFilePackage(
+  places: readonly string[],
+  target: string,
+  { resolveExtensions }: PathLookup,
+  selected?: string,
+): PackageCopy | undefined {
+  if (packageName(target) !== target) return;
+  for (const place of places)
+    for (const file of mappedFiles(place, resolveExtensions)) {
+      const real = folderAt(file) ? undefined : realPath(file);
+      if (real && real === (selected ?? real))
+        return {
+          place,
+          folder: real,
+          absent: [],
+          hidden: [],
+          oneFile: true,
+          folders: new Map(),
+          present: [file],
+        };
+    }
+  return;
+}
+
+/** A place in a package copy where a lookup needs a file. */
+interface CopyPlace {
+  /** The mapped real path of the place. */
+  readonly file: string;
+  /** A folder can hide the place. A base can hold a file that the installation lacks. */
+  readonly state: "absent" | "hidden" | "installed" | "present";
+}
+
+/** What is at `file`. No file takes the place of a folder that holds `kept`. */
+export function copyPlace(
+  paths: ModulePaths,
+  file: string,
+  kept: string,
+): CopyPlace | undefined {
+  const place = lookupPlace(paths, file);
+  if (!place) return;
+  const state = place.missing
+    ? existsSync(place.file)
+      ? "installed"
+      : "absent"
+    : folderAt(place.file) && !inside(place.file, kept)
+      ? "hidden"
+      : "present";
+  // A file can also take the place of a link that leads to the folder.
+  const above = state === "hidden" && lookupPlace(paths, path.dirname(file));
+  return {
+    file: above ? path.join(above.file, path.basename(file)) : place.file,
+    state,
+  };
 }
 
 function packageCopy(
@@ -83,14 +160,16 @@ function packageCopy(
   lookup: PathLookup,
 ): PackageCopy {
   const absent: string[] = [];
+  const hidden: string[] = [];
   const present: string[] = [];
   const folders = new Map<string, string>();
+  const real = realpathSync(folder);
+  const kept = lookupPlace(paths, folder)?.file ?? real;
   for (const file of missingImports(paths).copyPlaces(folder, target, lookup)) {
-    const place = lookupPlace(paths, file);
-    if (!place?.missing) present.push(file);
-    // A base can hold a file that the installation lacks.
-    else if (!existsSync(place.file)) {
-      absent.push(place.file);
+    const place = copyPlace(paths, file, kept);
+    if (!place || place.state === "present") present.push(file);
+    else if (place.state !== "installed") {
+      (place.state === "hidden" ? hidden : absent).push(place.file);
       let at = path.dirname(file);
       while (at !== folder && lookupPlace(paths, at)?.missing !== false)
         at = path.dirname(at);
@@ -98,8 +177,7 @@ function packageCopy(
       if (real && real !== at) folders.set(at, real);
     }
   }
-  const real = realpathSync(folder);
-  return { place: folder, folder: real, absent, folders, present };
+  return { place: folder, folder: real, absent, hidden, folders, present };
 }
 
 /** Whether `selected` is a file of a copy, which can be a link that leads out of it. */
@@ -121,25 +199,35 @@ export function recordPassedCopies(
   let supplier = copies.findIndex((copy) => supplies(copy, selected));
   if (supplier < 0)
     supplier = copies.findIndex(({ folder }) => inside(folder, selected));
-  for (const { place, absent, folders, present } of copies.slice(
+  const limited = copies[supplier]?.oneFile;
+  for (const { place, absent, hidden, folders, present } of copies.slice(
     0,
     Math.max(supplier, 0),
   )) {
     for (const [link, real] of folders) paths.lookups.folder(link, real);
     if (!bundle) {
-      for (const file of absent) paths.lookups.vacancy(file);
+      for (const file of absent)
+        if (limited) paths.lookups.limit(file);
+        else paths.lookups.vacancy(file);
+      for (const file of hidden) paths.lookups.limit(file);
       for (const file of present) recordPassedFile(paths, file);
       continue;
     }
     const came = present
       .filter((file) => cameSince(file, place, bundle.since))
       .flatMap((file) => lookupPlace(paths, file)?.file ?? []);
-    for (const file of [...absent, ...came]) {
-      if (paths.lookups.vacancies.has(file)) continue;
-      bundle.bytes += Buffer.byteLength(file);
-      if (bundle.bytes > PLACES_LIMIT) return;
-      paths.lookups.vacancy(file);
-    }
+    const { vacancies, limited: places } = paths.lookups;
+    for (const [files, record] of [
+      [[...absent, ...came], limited ? places : vacancies],
+      [hidden, places],
+    ] as const)
+      for (const file of files) {
+        if (record.has(file)) continue;
+        bundle.bytes += Buffer.byteLength(file);
+        if (bundle.bytes > PLACES_LIMIT) return;
+        if (record === places) paths.lookups.limit(file);
+        else paths.lookups.vacancy(file);
+      }
   }
 }
 

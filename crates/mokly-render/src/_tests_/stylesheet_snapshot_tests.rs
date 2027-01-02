@@ -104,6 +104,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                             template_imports: Vec::new(),
                             template_starts: Default::default(),
                             passed_folders: Default::default(),
+                            limited_places: Default::default(),
                             unmapped_dependency_directories: None,
                         }),
                         generation: "bundle".into(),

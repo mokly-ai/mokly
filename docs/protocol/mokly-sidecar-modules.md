@@ -1,6 +1,6 @@
 # Sidecar Module Sources
 
-Status: When a project loads a file whose name equals another import with its suffix, such as `value.mjs#own.mjs` beside `value.mjs`, the module graph, the reuse evidence, and the source locations can still name the wrong one of the two. The suffixed name item (`plans/follow-ups/file-name-equals-suffixed-import.md`) decides whether that stays. Serve can also miss a better file of a nearer package copy in two cases. In the first, the import takes a package that is one file, such as `node_modules/ui.js`, until the one-file package item (`plans/follow-ups/serve-misses-a-package-that-is-one-file.md`) records the better file. In the second, a folder has the place of the better file, until the folder place item (`plans/follow-ups/folder-in-place-of-a-package-file-hides-it.md`) records that place.
+Status: When a project loads a file whose name equals another import with its suffix, such as `value.mjs#own.mjs` beside `value.mjs`, the module graph, the reuse evidence, and the source locations can still name the wrong one of the two. The suffixed name item (`plans/follow-ups/file-name-equals-suffixed-import.md`) decides whether that stays.
 
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots
@@ -127,10 +127,12 @@ build does not watch these paths, but the [repair watch](./mokly-watch-runtime.m
 
 For each import of a package that a bundle resolves, these files are metadata
 inputs: the `package.json` of each nearer copy, present or absent, each absent
-file there that can supply the import, and each absent file of the supplying copy
-that the lookup tries before the selected one. So Serve rebuilds when a better
-file appears. A place that a link puts outside the allowed roots, or that cannot
-be read, is not an input and fails no request.
+file there that can supply the import, and each absent file of the supplying
+copy that the lookup tries before the selected one. So Serve rebuilds when a
+better file appears. A folder in its place counts as absent too. `limitedPlaces`
+names each [limited place](./mokly-watch-denial.md#limited-package-places). A
+place that a link puts outside the allowed roots, or that cannot be read, is not
+an input and fails no request.
 
 Source-side tsconfig paths take precedence over package lookup. A mapped bare
 package resolves inside its selected package scope, with the same conditions,
@@ -211,25 +213,23 @@ source file names resolve from the configuration directory before conversion
 to repository-relative invocation paths.
 
 On the esbuild path, the core scopes each `*.module.css` stylesheet after
-PostCSS. The
-[Vite adapter stylesheet rules](./mokly-vite-adapter-styles.md#css-modules)
-define the CSS Modules of a Vite compile. The core supplies all class maps
-with `cssModules` before `describe` evaluates the bundle.
-`cssModules` installs the maps without bundling or reading source files. A
-root import and a subpath import of a style library use the same package copy
-of its style registry. Wrappers keep the importer's CommonJS default-import interop:
-Node's rule for `.mjs` and `.mts` importers, the `__esModule` default otherwise.
-The rule matches unwrapped imports in the same Mokly bundle.
-A wrapper diagnostic names the importer's logical source path as its location
-and the wrapped file's logical name when it describes that module's exports.
-Peers resolve from the configuration directory. When `@storybook/react` does
-not resolve there, it resolves under the
-[framework lookup](./mokly-storybook-main.md#the-framework-lookup). Virtual
-modules do not enter the source inventory. CSS Modules in dependencies use the
-same logical dependency names as their graph records.
-A changed map uses a new evaluation digest and retains the old generation
-until its final graph or request releases it.
-An evaluation-only change reuses compiled code without another compilation.
+PostCSS. The [Vite adapter stylesheet
+rules](./mokly-vite-adapter-styles.md#css-modules) define the CSS Modules of a
+Vite compile. The core supplies all class maps with `cssModules` before
+`describe` evaluates the bundle. `cssModules` installs the maps without bundling
+or reading source files. A root import and a subpath import of a style library
+use the same package copy of its style registry. Wrappers keep the importer's
+CommonJS default-import interop: Node's rule for `.mjs` and `.mts` importers,
+the `__esModule` default otherwise. The rule matches unwrapped imports in the
+same Mokly bundle. A wrapper diagnostic names the importer's logical source path
+as its location and the wrapped file's logical name when it describes that
+module's exports. Peers resolve from the configuration directory. When
+`@storybook/react` does not resolve there, it resolves under the [framework
+lookup](./mokly-storybook-main.md#the-framework-lookup). Virtual modules do not
+enter the source inventory. CSS Modules in dependencies use the same logical
+dependency names as their graph records. A changed map uses a new evaluation
+digest and retains the old generation until its final graph or request releases
+it. An evaluation-only change reuses compiled code without another compilation.
 Replays never compile the current filesystem for an old generation.
 
 The bundle keeps the authored name of every function and class, also when

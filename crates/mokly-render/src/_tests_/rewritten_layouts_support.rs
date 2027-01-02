@@ -111,6 +111,7 @@ impl Disk {
             import_links: Vec::new(),
             metadata_inputs: BTreeMap::from([(LAYOUT.into(), read)]),
             late_inputs: Vec::new(),
+            limited_places: Default::default(),
             written_inputs: Vec::new(),
             metadata_directories: BTreeMap::new(),
             changed_directories: BTreeMap::new(),

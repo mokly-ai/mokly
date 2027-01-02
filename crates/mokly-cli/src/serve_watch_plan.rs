@@ -26,8 +26,8 @@ use crate::serve_watch_ways::{self, Unobserved};
 
 /// The module resolution inputs of a prepared generation.
 #[derive(PartialEq)]
-struct Resolution<'a> {
-    files: Cow<'a, BTreeSet<String>>,
+pub(super) struct Resolution<'a> {
+    pub(super) files: Cow<'a, BTreeSet<String>>,
     /// Resolution directories with the file names they hold.
     directories: Cow<'a, BTreeMap<String, BTreeSet<String>>>,
     /// The dependency folder that admits each file and directory.
@@ -46,8 +46,8 @@ pub(super) struct PlanInputs<'a> {
     sources: Cow<'a, [String]>,
     pub(super) directories: Cow<'a, [DirectoryDependency]>,
     resources: BTreeSet<String>,
-    resolution: Option<Resolution<'a>>,
-    stylesheet_resolution: WatchInputs,
+    pub(super) resolution: Option<Resolution<'a>>,
+    pub(super) stylesheet_resolution: WatchInputs,
     /// The files that end the way to a Storybook folder.
     blocked: BTreeSet<PathBuf>,
     /// The real folder of each rule folder behind a link.

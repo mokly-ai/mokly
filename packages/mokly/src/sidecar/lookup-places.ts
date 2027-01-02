@@ -25,6 +25,15 @@ export function lookupPlace(
   }
 }
 
+/** Whether a folder is at `file`, where a lookup needs a file. */
+export function folderAt(file: string): boolean {
+  try {
+    return fs.statSync(file).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Record a place where a file wins the next lookup, although this lookup chose
  * another file. Return the real path of the file that is there. A folder is no

@@ -128,6 +128,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                     template_imports: Vec::new(),
                     template_starts: Default::default(),
                     passed_folders: Default::default(),
+                    limited_places: Default::default(),
                     unmapped_dependency_directories: None,
                 }),
                 generation: "base-bundle".into(),

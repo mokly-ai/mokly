@@ -1,6 +1,6 @@
 # Watch Denial Rules
 
-Status: After Serve attaches its watcher, it checks for changes that the watcher missed. That check can read the modification time of a linked file outside the watched folders and start a rebuild. The linked file time item (`plans/follow-ups/linked-file-time-read-leaves-watch-bounds.md`) decides which file the check reads. Serve stays on the farther copy of a package when a linked folder of a nearer copy gets another target and a stylesheet of the Vite adapter imports the package, until the moved package folder item (`plans/follow-ups/vite-stylesheet-misses-a-moved-package-folder-link.md`) adds the watch. Under the Vite adapter, Serve misses a new target of each link to a reported folder, until the scan scope item (`plans/follow-ups/vite-tailwind-scan-scopes.md`) records such folders.
+Status: After Serve attaches its watcher, it checks for changes that the watcher missed. That check can read the modification time of a linked file outside the watched folders and start a rebuild. The linked file time item (`plans/follow-ups/linked-file-time-read-leaves-watch-bounds.md`) decides which file the check reads. Serve stays on the farther copy of a package when a linked folder of a nearer copy gets another target and a stylesheet of the Vite adapter imports the package, until the moved package folder item (`plans/follow-ups/vite-stylesheet-misses-a-moved-package-folder-link.md`) adds the watch. Under the Vite adapter, Serve misses a new target of each link to a reported folder, until the scan scope item (`plans/follow-ups/vite-tailwind-scan-scopes.md`) records such folders. A move on the way to a reported folder, or a new file in the folder, can stay unseen when it comes after a plugin listed the folder and before that compile ends. The folder list item (`plans/follow-ups/stylesheet-keeps-a-folder-list-from-before-a-change.md`) compiles the stylesheet again.
 
 This page continues the [watched catalogue contract](./mokly-watch.md). It
 defines the directories that watch traversal prunes, the exact inputs that it
@@ -76,6 +76,43 @@ row, each at most 30 seconds after the one before. The time of the rebuilds does
 count. A later change waits for the next rebuild, or counts again after a pause of
 30 seconds. A way that a template import also needs has no such limit.
 
+## Limited Package Places
+
+An import of a package can also pass a place where a file wins the next lookup, and
+where no file is for one of these reasons:
+
+- A folder stands in the place of the file.
+- The import takes a package that is one file, such as `node_modules/ui.js`, and a
+  nearer copy of the package has no such file.
+
+Serve watches these places as it watches a
+[missing file behind a link](#links-without-a-target). A rebuild starts when a file
+takes the place. A build can turn such a place into a file and back in each run. So the
+two limits of that section hold here too: for each place, one more rebuild for the
+changes during rebuilds, and ten rebuilds in a row for the changes after them. A build
+can fill another place in each run, so all these places share the count of ten. A second
+change during rebuilds can thus stay unseen until the next save.
+
+A place that another lookup needs has no limit, such as a file that a failed import
+names. The same holds for such a file in the folder that stands in a limited place. When
+only the folder moves, a rebuild starts when one of these files changed.
+
+After a failed build, Serve watches the limited places of the last good build, and those
+that the failure names. A failed bundle of the default compiler names none. The last
+good build can have read a file that the failed one did not find. Serve keeps the watch
+of that file and its limits, but the file has a count of ten of its own. So the writes of
+a program at other places do not hide its repair.
+
+A build can also fill a limited place and write one of its other inputs again in each
+run. Each of these writes would start a rebuild with another result. So while a limited
+place holds a file that the last build did not find, the changes of inputs during
+rebuilds start at most ten rebuilds in a row too.
+
+Decision: a limit for these places. Rejected: the exact watch of other missing files,
+because a build that fills such a place in each run then starts rebuilds without end.
+Rejected also: no watch, because Serve then shows the file of the farther copy until
+the next save.
+
 ## Links To A Reported Folder
 
 A [plugin can report a folder](./mokly-imported-styles-postcss.md#dependency-inventory)
@@ -89,10 +126,11 @@ The same link that comes again starts none. Only the first failed build that rep
 [replaced folder](./mokly-watch-runtime.md#moved-folders), and starts one more attempt.
 
 At the limit of the platform, Serve gives up these watches first, like those of the
-last section. The limits of that section hold too, with one difference. A plugin can
-report a new folder in each run, so all these ways share one count of ten rebuilds in
-a row. Decision: a shared count. Rejected: one count for each way, because a plugin
-with a new folder in each run then starts rebuilds without end.
+[links without a target](#links-without-a-target). The limits of those links hold too,
+with one difference. A plugin can report a new folder in each run, so all these ways
+share one count of ten rebuilds in a row. Decision: a shared count. Rejected: one count
+for each way, because a plugin with a new folder in each run then starts rebuilds
+without end.
 
 ## Resource Discovery
 

@@ -276,9 +276,13 @@ pub(super) fn moved_since(mut before: TemplateWay, now: &TemplateWay) -> Templat
 /// As in the record of the bundle, a folder that is gone keeps its written path.
 pub(super) fn present(written: &Path, limit: Limit, files: &dyn Observers) -> TemplateWay {
     let real = files.identity(written).ok().flatten();
+    let Route { end, mut places } = route(written, files);
+    if let Some(end) = end.filter(|end| limit == Limit::Place && !files.entry(end).file) {
+        places.entry(end).or_insert(None);
+    }
     TemplateWay {
         directory: real.unwrap_or_else(|| written.into()),
-        places: route(written, files).places,
+        places,
         limit,
     }
 }
