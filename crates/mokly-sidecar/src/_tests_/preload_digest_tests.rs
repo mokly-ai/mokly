@@ -85,7 +85,7 @@ fn preloads(root: &Path, options: &str) -> Preloads {
         .collect();
     let answers = PreloadAnswers {
         modules,
-        loader: String::new(),
+        options: vec![],
     };
     Preloads::new(root.into(), options, Some(answers), root.into())
 }

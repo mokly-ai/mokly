@@ -12,10 +12,11 @@ import { pathToFileURL } from "node:url";
 import { isInternalThread } from "node:worker_threads";
 
 import { addressFile, PreloadPackages } from "./preload-packages.js";
-import type { Parent } from "./resolve-paths.js";
+import type { Parent, ResolveOptions } from "./resolve-paths.js";
 
-const loader = new URL("./base-preload-loader.js", import.meta.url).href;
-const packages = PreloadPackages.ofProcess();
+const packages = PreloadPackages.ofThread();
+/** The errors of lookups in folders that the caller gives. */
+const final = new WeakSet<object>();
 if (packages) {
   answerRequires(packages);
   // The thread of the asynchronous loaders takes no such hook. There, the loader has this work.
@@ -27,7 +28,12 @@ function answerRequires(packages: PreloadPackages): void {
   const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
   if (typeof native !== "function") return;
   Reflect.set(nodeModule, "_resolveFilename", (...args: unknown[]) => {
-    const [request, parent] = args as [string, Parent];
+    const [request, parent, , options] = args as [
+      string,
+      Parent,
+      boolean?,
+      ResolveOptions?,
+    ];
     const importer = parent?.filename ?? undefined;
     let found: unknown;
     try {
@@ -35,12 +41,20 @@ function answerRequires(packages: PreloadPackages): void {
     } catch (error) {
       const place = packages.place(request, importer, error);
       if (!place) throw error;
+      const paths = options?.paths?.map((folder) => packages.installed(folder));
       try {
-        found = packages.side(createRequire(place).resolve(request));
+        const answer = createRequire(place).resolve(
+          request,
+          paths && { paths },
+        );
+        found = packages.side(answer);
       } catch {
         // The error of Node names the importer of the base.
       }
-      if (found === undefined) throw error;
+      if (found === undefined) {
+        if (paths) final.add(error as object);
+        throw error;
+      }
     }
     if (typeof found === "string") packages.follow(found, importer);
     return found;
@@ -56,7 +70,7 @@ function answerImports(packages: PreloadPackages): void {
         found = next(specifier, context);
       } catch (error) {
         const place = packages.place(specifier, importer, error);
-        if (!place) throw error;
+        if (!place || final.has(error as object)) throw error;
         const parentURL = pathToFileURL(place).href;
         try {
           found = packages.sideAnswer(
@@ -77,15 +91,25 @@ function answerImports(packages: PreloadPackages): void {
 function answerRegister(packages: PreloadPackages): void {
   const { register } = nodeModule;
   if (typeof register !== "function") return;
+  const loader = new URL("./base-preload-loader.js", import.meta.url);
+  loader.search = packages.text;
   nodeModule.register = ((...args: Parameters<typeof register>) => {
-    const [, parent] = args;
-    const from =
-      typeof parent === "object" && "parentURL" in parent
-        ? parent.parentURL
-        : parent;
-    const data = addressFile(String(from));
-    if (data !== undefined && packages.inBase(data)) register(loader, { data });
+    const file = registrant(...args);
+    if (file !== undefined && packages.inBase(file))
+      register(loader, { data: file });
     return register(...args);
   }) as typeof register;
   syncBuiltinESMExports();
+}
+
+/** The file that registers a loader, or the loader itself when its address tells no such file. */
+function registrant(
+  specifier: string | URL,
+  parent?: string | URL | { parentURL?: string | URL | undefined } | null,
+): string | undefined {
+  const from =
+    parent && typeof parent === "object" && "parentURL" in parent
+      ? parent.parentURL
+      : parent;
+  return addressFile(String(from)) ?? addressFile(String(specifier));
 }

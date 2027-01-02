@@ -9,6 +9,6 @@ export type PreloadAnswers = {
  */
 modules: Array<PreloadAnswer>,
 /**
- * The address of the asynchronous loader of a base process.
+ * The options that a base process needs in front of the modules, to find their imports.
  */
-loader: string, };
+options: Array<string>, };

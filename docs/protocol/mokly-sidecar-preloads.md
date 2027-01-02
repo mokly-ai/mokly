@@ -43,9 +43,10 @@ finds no package in the base sources, so Mokly loads a module of its own first. 
 module finds the package in the working installation, and the file of the base for a
 workspace package. It serves only the modules of `NODE_OPTIONS`, the files of the base
 that these load, and the loaders that they register with `module.register`. Each
-process that a base process starts gets it too. No process of the working tree gets
-it. When the base cannot load its own file for an absolute path in this way, this path
-stays.
+process that a base process starts with this `NODE_OPTIONS` gets it too, because a
+`--conditions` option of the value names the two source folders for it. No process of
+the working tree gets it. When the base cannot load its own file for an absolute path
+in this way, this path stays, and the other rules still apply.
 
 Mokly reads the quotes and the backslashes of the value as Node does, and every
 other option keeps its text. A configuration of the base that reads
@@ -62,7 +63,7 @@ can need them, for example to load TypeScript.
 
 Decision: a value that works in the base sources stays. To know this, Mokly
 starts Node there with the value, which runs the modules one more time. It does so
-twice when the file of an absolute path does not load. It then stops this process
+up to three times when the file of an absolute path does not load. It then stops this process
 and each process that the modules started there. The value also stays when Node gives
 no answer in 30 seconds.
 Rejected: to change each name that Node alone does not find, because a hook of

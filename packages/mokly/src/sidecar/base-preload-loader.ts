@@ -8,14 +8,13 @@ import { pathToFileURL } from "node:url";
 
 import { addressFile, PreloadPackages } from "./preload-packages.js";
 
-const packages = PreloadPackages.ofProcess();
+const packages = new PreloadPackages(new URL(import.meta.url).search.slice(1));
 
-export const initialize: InitializeHook<string | undefined> = (importer) => {
-  if (importer !== undefined) packages?.follow(importer);
+export const initialize: InitializeHook<string | undefined> = (file) => {
+  if (file !== undefined) packages.followLoader(file);
 };
 
 export const resolve: ResolveHook = async (specifier, context, next) => {
-  if (!packages) return next(specifier, context);
   const importer = addressFile(context.parentURL);
   let found;
   try {

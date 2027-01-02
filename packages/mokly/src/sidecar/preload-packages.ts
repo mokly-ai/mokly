@@ -1,41 +1,42 @@
 /**
  * The modules of `NODE_OPTIONS` run in a base process before the hooks of Mokly, and the base
  * sources have no installed packages. This finds the packages of these modules in the working
- * installation. It knows only these modules and the files of the base that they load, so each other
+ * installation. It follows only these modules and the files of the base that they load, so each other
  * lookup keeps the answer of Node.
  */
 import { realpathSync } from "node:fs";
 import type { ResolveFnOutput } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { getEnvironmentData, setEnvironmentData } from "node:worker_threads";
 
 import { inside } from "./path-scope.js";
-import { baseFile, isFile } from "./preload-addresses.js";
+import { baseFile, isFile, sideMark } from "./preload-addresses.js";
+import type { PreloadSide } from "./preload-addresses.js";
 import { bareSpecifier } from "./specifier.js";
 
-/** The variable with the folders of a base process, for it and for each process that it starts. */
-const variable = "MOKLY_BASE_PRELOADS";
-
 export class PreloadPackages {
-  private readonly files = new Set<string>();
+  private readonly files: Set<string>;
+  private readonly base: string;
+  private readonly installation: string;
 
-  private constructor(
-    private readonly base: string,
-    private readonly installation: string,
-  ) {}
+  /** `text` is the condition that `preloadAnswers` names. */
+  constructor(readonly text: string) {
+    const json = decodeURIComponent(text.slice(sideMark.length));
+    const side = JSON.parse(json) as PreloadSide;
+    this.base = side.base;
+    this.installation = side.installation;
+    this.files = new Set(side.files);
+  }
 
-  /** The packages for this process, or nothing outside a base process. */
-  static ofProcess(): PreloadPackages | undefined {
-    const folders = process.env[variable];
-    if (!folders) return undefined;
-    const { base, installation } = JSON.parse(folders) as {
-      base: string;
-      installation: string;
-    };
-    return new PreloadPackages(
-      realpathSync.native(base),
-      realpathSync.native(installation),
-    );
+  /** The packages for this thread. A thread can lack the variables of its process. */
+  static ofThread(): PreloadPackages | undefined {
+    const options = process.env["NODE_OPTIONS"] ?? "";
+    const text =
+      /mokly-base:[^\s"]+/.exec(options)?.[0] ?? getEnvironmentData(sideMark);
+    if (typeof text !== "string") return undefined;
+    setEnvironmentData(sideMark, text);
+    return new PreloadPackages(text);
   }
 
   /** Where the installation has `importer`, when Node did not find its package `request`. */
@@ -49,8 +50,14 @@ export class PreloadPackages {
       return undefined;
     if (!importer || !bareSpecifier(request) || !this.follows(importer))
       return undefined;
-    const file = folder(importer) ? path.join(importer, "any.js") : importer;
-    return path.join(this.installation, path.relative(this.base, file));
+    return this.installed(importer);
+  }
+
+  /** The same place in the installation, for a place of the base. */
+  installed(place: string): string {
+    return this.inBase(place)
+      ? path.join(this.installation, path.relative(this.base, place))
+      : place;
   }
 
   /** The file for this side, or nothing when the base lacks a file of the repository. */
@@ -72,29 +79,29 @@ export class PreloadPackages {
     return { ...answer, url: url.href };
   }
 
-  /** Follow a file that a module of `NODE_OPTIONS` loads, or such a module, without an importer. */
-  follow(file: string, importer?: string): void {
-    if (importer === undefined || this.follows(importer)) this.files.add(file);
+  /** Follow a file that a followed file loads. */
+  follow(file: string, importer: string | undefined): void {
+    if (importer !== undefined && this.follows(importer)) this.files.add(file);
   }
 
-  followAnswer({ url }: ResolveFnOutput, importer?: string): void {
+  followAnswer({ url }: ResolveFnOutput, importer: string | undefined): void {
     const file = addressFile(url);
     if (file !== undefined) this.follow(file, importer);
+  }
+
+  /** Follow a loader that a module of `NODE_OPTIONS` registers. */
+  followLoader(file: string): void {
+    this.files.add(file);
+  }
+
+  follows(importer: string): boolean {
+    return this.inBase(importer) && this.files.has(importer);
   }
 
   inBase(file: string): boolean {
     return inside(this.base, file);
   }
-
-  /** Node names the folder of the process as the importer of a module of `NODE_OPTIONS`. */
-  private follows(importer: string): boolean {
-    return (
-      this.inBase(importer) && (this.files.has(importer) || folder(importer))
-    );
-  }
 }
-
-const folder = (name: string) => /[\\/]$/.test(name);
 
 /** The file of a module address, or nothing for another address. */
 export function addressFile(address: string | undefined): string | undefined {

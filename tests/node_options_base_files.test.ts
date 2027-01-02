@@ -121,8 +121,11 @@ test("a base loads its own modules of NODE_OPTIONS with the installed packages",
     },
   );
   // The base cannot load its own file, so this name keeps the file of the working tree.
+  // The base still has no module that its commit lacks.
   const gone = `--require=${path.join(root, "gone.cjs").replaceAll("\\", "/")}`;
-  const kinds = await changes(gone, "--require=./required.cjs");
+  const added = `--import=${at("added.mjs")}`;
+  const kinds = await changes(gone, "--require=./required.cjs", added);
+  assert.equal(kinds["added"], "changed");
   assert.equal(kinds["gone"], "unmodified");
   assert.equal(kinds["required"], "unmodified");
 });
