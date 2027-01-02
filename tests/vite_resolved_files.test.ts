@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import { withSetupWatch } from "./fixtures/vite_setup_watch.js";
 import { component, stylesheetConfig } from "./fixtures/vite_stylesheets.js";
+import { installPackage } from "./helpers/installed_package.js";
 import { consumer } from "./helpers/mokly_serve.js";
+import { link } from "./helpers/native_resolution.js";
 import { build, git, write } from "./helpers/static_changes.js";
 
 const page = (
@@ -39,17 +43,15 @@ export const read = (name: string) => JSON.parse(fs.readFileSync(resolve("../dat
     ),
     "src/installed.mockup.ts": page(
       "installed",
-      'import text from "installed";',
+      'import text from "fixture-found-data";',
       "text",
     ),
     "src/other.mockup.ts": page("other", "", '"other"'),
   });
-  await write(
-    root,
-    "node_modules/installed/index.js",
-    `const { resolve } = require("node:module").createRequire(process.cwd() + "/src/read.ts");
+  await installPackage(context, root, "fixture-found-data", {
+    "index.js": `const { resolve } = require("node:module").createRequire(process.cwd() + "/src/read.ts");
 module.exports = JSON.parse(require("node:fs").readFileSync(resolve("../data/installed.json"), "utf8"));`,
-  );
+  });
   for (const args of [
     ["init", "-q"],
     ["config", "user.name", "Mokly Test"],
@@ -83,12 +85,23 @@ test("Serve shows each edit of a file that a Vite setup finds with `require.reso
   const root = await consumer(context, {
     "mokly.config.json": stylesheetConfig([]),
     "data/copy.json": '"before"',
+    "themes/first/value.json": "{}",
+    "themes/second/value.json": "{}",
     "vite.config.ts": `import fs from "node:fs";
 import { createRequire } from "node:module";
 const { resolve } = createRequire(import.meta.url);
-export default { define: { COPY: fs.readFileSync(resolve("./data/copy"), "utf8") } };`,
-    "src/card.mockup.tsx": component("", "<p>{COPY}</p>"),
+const [, theme] = /(\\w+)[\\\\/]value\\.json$/u.exec(resolve("./theme/value.json"))!;
+export default { define: {
+  COPY: fs.readFileSync(resolve("./data/copy"), "utf8"), THEME: JSON.stringify(theme),
+} };`,
+    "src/card.mockup.tsx": component("", "<p>{COPY} {THEME}</p>"),
   });
+  const theme = path.join(root, "theme");
+  const select = async (name: string) => {
+    await fs.rm(theme, { recursive: true, force: true });
+    await link(path.join(root, "themes", name), theme);
+  };
+  await select("first");
   const route = "card/index.mobile.html";
   await withSetupWatch(context, root, async ({ publish, read, write }) => {
     assert.match(await read(route), /before/u);
@@ -98,7 +111,10 @@ export default { define: { COPY: fs.readFileSync(resolve("./data/copy"), "utf8")
       ["copy.js", "third"],
     ] as const) {
       await publish(() => write(`data/${file}`, JSON.stringify(text)));
-      assert.match(await read(route), new RegExp(text, "u"));
+      assert.match(await read(route), new RegExp(`${text}.* first`, "u"));
     }
+    // Both files have the same text, and the setup shows the folder.
+    await publish(() => select("second"));
+    assert.match(await read(route), /third.* second/u);
   });
 });

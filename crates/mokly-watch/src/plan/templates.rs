@@ -59,7 +59,7 @@ impl Plan {
 
     /// Whether a template import needs a watch.
     pub fn has_templates(&self) -> bool {
-        !self.template_folders.is_empty() || self.template_places().next().is_some()
+        !self.template_folders.is_empty() || self.leads_to_template(&self.repository)
     }
 
     /// This plan without the watches that only template imports need.
@@ -67,6 +67,7 @@ impl Plan {
         Self {
             template_folders: BTreeMap::new(),
             template_ways: BTreeMap::new(),
+            way_places: BTreeSet::new(),
             ..self.clone()
         }
     }
@@ -81,11 +82,10 @@ impl Plan {
     /// Only a template import reads the entries of the target or follows a link there, and a file
     /// there needs its parent.
     pub(crate) fn spares(&self, path: &Path, directory: &Path) -> bool {
-        // A plan can have thousands of files, and the last check reads each way.
         (directory == path || !self.exact.contains_key(path))
             && !self.resolution_directories.contains_key(path)
             && (self.template_folders.contains_key(path)
-                || self.template_places().any(|at| at == path))
+                || self.way_places.contains(path) && self.follows(path))
     }
 
     /// The folders of the template imports with their lookups.
@@ -95,7 +95,7 @@ impl Plan {
 
     /// Whether `path` is a folder of a template import, a link to one, or lies above these.
     pub fn leads_to_template(&self, path: &Path) -> bool {
-        if self.template_places().any(|place| place.starts_with(path)) {
+        if self.places_below(path).next().is_some() {
             return true;
         }
         let mut below = self.template_folders.range(path.to_owned()..);

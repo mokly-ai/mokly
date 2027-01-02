@@ -93,7 +93,7 @@ export function replacedDigest(
   return fact.present ? goneDigest : null;
 }
 
-function realPath(file: string): string | undefined {
+export function realPath(file: string): string | undefined {
   return unlessUnreadable(() => fs.realpathSync.native(file));
 }
 

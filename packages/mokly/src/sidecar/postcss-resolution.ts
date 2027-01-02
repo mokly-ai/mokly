@@ -1,26 +1,29 @@
-import { createRequire } from "node:module";
+import nodeModule, { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { build, transformSync } from "esbuild";
+import { build } from "esbuild";
 
 import { detail } from "./errors.js";
 import { importPath } from "./importer-resolution.js";
 import { resolveRecorded } from "./missing-imports.js";
 import { ModulePaths } from "./module-paths.js";
 import type { ModuleSources } from "./module-paths.js";
+import { commonJsNames, importedNames } from "./postcss-common-js.js";
 import { moduleBytes } from "./postcss-evidence.js";
+import { importAddress } from "./postcss-import-address.js";
 import { localModule } from "./postcss-local-imports.js";
+import { ownLookups } from "./postcss-own-lookups.js";
+import { moklyCopy, otherSide, samePackage } from "./postcss-package-copy.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
 import { postcssRequireTarget } from "./postcss-require-target.js";
-import { postcssScriptLoaders } from "./postcss-source.js";
 import { resolutionOptions } from "./resolution.js";
 import { bareSpecifier } from "./specifier.js";
+import { mappedSide } from "./vite-node-files.js";
 
 let sources: ModulePaths;
 const dynamicFiles = new Set<string>();
 const commonJs = new Map<string, { exports: unknown }>();
-const namespaces = new WeakMap<object, Record<string, unknown>>();
 const requiredFiles = new Map<
   string,
   { named: Set<string>; byPackage: boolean }
@@ -30,6 +33,8 @@ export async function configureResolution(
   params: ModuleSources,
 ): Promise<ModulePaths> {
   sources = await ModulePaths.create(params);
+  if (mappedSide(sources) && typeof nodeModule.registerHooks === "function")
+    (await import("./postcss-base-loads.js")).mapBaseLoads(sources);
   return sources;
 }
 
@@ -96,12 +101,13 @@ export async function importPlugin(
 ): Promise<Record<string, unknown>> {
   if (path.isAbsolute(file) && sources.repositoryOwned(file)) {
     const { importPostcssModule } = await import("./postcss-module.js");
-    const { module, modules } = await importPostcssModule(file, sources, {
-      kind: "import",
-      specifier,
-    });
+    const { module, modules, commonJs } = await importPostcssModule(
+      file,
+      sources,
+      { kind: "import", specifier },
+    );
     modules.forEach((file) => dynamicFiles.add(file));
-    return module;
+    return commonJs ? importedNames(module) : module;
   }
   const url = path.isAbsolute(file) ? pathToFileURL(file).href : file;
   return postcssNativeImport(url, () => import(url));
@@ -118,19 +124,13 @@ function requireLocal(file: string): unknown {
   commonJs.set(file, module);
   dynamicFiles.add(file);
   try {
-    const code = transformSync(moduleBytes(file).toString(), {
-      loader: postcssScriptLoaders[path.extname(file)] ?? "js",
-      format: "cjs",
-      sourcefile: file,
-      define: {
-        "import.meta.url": JSON.stringify(pathToFileURL(file).href),
-        "import.meta.dirname": JSON.stringify(path.dirname(file)),
-        "import.meta.filename": JSON.stringify(file),
-      },
-    }).code;
-    localModule(code, (name, options, missing) =>
-      importProject(file, name, options, missing),
-    )(module, module.exports, context(file).require, path.dirname(file), file);
+    const { require, resolve } = context(file);
+    localModule(
+      moduleBytes(file).toString(),
+      file,
+      (...request) => importProject(file, ...request),
+      resolve,
+    )(module, module.exports, require, path.dirname(file), file);
     return module.exports;
   } catch (error) {
     commonJs.delete(file);
@@ -143,19 +143,26 @@ async function importProject(
   file: string,
   name: string,
   options: ImportCallOptions | undefined,
-  missing: unknown,
+  absentPackage: () => Promise<unknown>,
 ): Promise<unknown> {
   // Node gives the error that a plugin can expect for a missing file.
-  const absent = () => {
-    if (!/^\.\.?\//.test(name)) throw missing;
-    return import(new URL(name, pathToFileURL(file)).href, options);
-  };
+  const absent = () =>
+    /^\.\.?\//.test(name)
+      ? import(new URL(name, pathToFileURL(file)).href, options)
+      : absentPackage();
   let target;
+  const copy = bareSpecifier(name)
+    ? ownLookups.run(() => moklyCopy(name))
+    : undefined;
   try {
     target = await resolvePlugin(name, file);
-  } catch {
-    return absent();
+  } catch (error) {
+    if (!copy || !otherSide(sources, copy)) return absent();
+    ownLookups.run(() => importAddress(sources, name, file));
+    throw error;
   }
+  // One copy of a package stays one instance.
+  if (copy && samePackage(copy, target)) return absent();
   if (path.isAbsolute(target)) dynamicFiles.add(target);
   if (Object.keys(options?.with ?? {}).length) {
     const url = pathToFileURL(target).href;
@@ -171,36 +178,21 @@ async function importProject(
       specifier: name,
     });
   } catch (error) {
-    if (unbuilt.has(error as object)) return absent();
-    throw error;
+    if (!unbuilt.has(error as object)) throw error;
+    return bareSpecifier(name)
+      ? import(pathToFileURL(target).href, options)
+      : absent();
   }
   loaded.modules.forEach((file) => dynamicFiles.add(file));
   return loaded.commonJs ? commonJsNames(loaded.module) : loaded.module;
-}
-
-/** The names that Node gives to a CommonJS module. The bundle has only the default export. */
-function commonJsNames(
-  module: Record<string, unknown>,
-): Record<string, unknown> {
-  let names = namespaces.get(module);
-  if (!names) {
-    names = Object.defineProperties(
-      {},
-      {
-        ...Object.getOwnPropertyDescriptors(Object(module.default)),
-        default: { value: module.default, enumerable: true },
-      },
-    ) as Record<string, unknown>;
-    namespaces.set(module, names);
-  }
-  return names;
 }
 
 /** Keep synchronous requires and asynchronous imports rooted at the mapped module. */
 export function context(file: string) {
   const native = createRequire(file);
   const resolve = (name: string, options?: { paths?: string[] }) =>
-    postcssRequireTarget(sources, name, file, options).file;
+    ownLookups.run(() => postcssRequireTarget(sources, name, file, options))
+      .file;
   const require = Object.assign(
     (name: string) => {
       if (
@@ -208,12 +200,8 @@ export function context(file: string) {
         fileURLToPath(new URL("./postcss-resolution.js", import.meta.url))
       )
         return { context };
-      const { file: target, named } = postcssRequireTarget(
-        sources,
-        name,
-        file,
-        undefined,
-        true,
+      const { file: target, named } = ownLookups.run(() =>
+        postcssRequireTarget(sources, name, file, undefined, true),
       );
       if (!path.isAbsolute(target) || !sources.repositoryOwned(target))
         return native(target);
@@ -233,6 +221,8 @@ export function context(file: string) {
   );
   return {
     require,
+    resolve: (name: unknown, parent?: unknown) =>
+      ownLookups.run(() => importAddress(sources, name, file, parent)),
     async import(value: unknown, options?: ImportCallOptions) {
       const name = String(value);
       const resolved = name.startsWith("file:")

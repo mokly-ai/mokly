@@ -8,11 +8,12 @@ import type {
 import { fileURLToPath } from "node:url";
 
 import { answerResolve, registerSideHooks } from "./base-resolve-hooks.js";
+import { hookResolves } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
 import { bareSpecifier, withoutSuffix } from "./specifier.js";
-import { withNativePackagePaths } from "./storybook-vite-files.js";
+import { withNativeFiles } from "./storybook-vite-files.js";
 import { authoredImport } from "./vite-config-specifier.js";
 import { probeNodeImport } from "./vite-import-probes.js";
 import { observeSelections, recordSelection } from "./vite-late-loads.js";
@@ -21,6 +22,7 @@ import {
   moduleUrl,
   nameQuery,
   nativeRequire,
+  required,
   resolveNodeFile,
   sideModule,
 } from "./vite-node-files.js";
@@ -44,8 +46,10 @@ interface Scope {
   postcss?: SetupLoad;
   /** The files that `tsx` loads for a config itself. */
   compiled?: SetupLoad;
-  /** What `require.resolve` finds, where Node runs no hook for it. */
+  /** What `require.resolve` finds. */
   resolved?: SetupLoad;
+  /** The record for a module that a hook of the project loads while Node answers that call. */
+  nested?: SetupRecord;
 }
 
 /** Include installed preset modules in a Storybook setup's input record. */
@@ -96,7 +100,7 @@ async function recordSetup<T>(
     return await active.run(scope, run);
   } finally {
     compiled.join(record);
-    resolved.joinResolved(record);
+    withNativeFiles(() => resolved.joinResolved(record, scope.storybook));
     delete scope.record;
   }
 }
@@ -130,16 +134,24 @@ function registerSetupHooks(): void {
   registerSideHooks(() => active.getStore() && { base: basePaths() }, {
     resolve(specifier, context, nextResolve, resolving = false) {
       const scope = active.getStore();
-      const setup = scope?.record;
-      const load =
-        setup &&
-        (resolving
-          ? scope.resolved
-          : [scope.postcss, scope.compiled].find((load) =>
-              load?.imports(specifier, context.parentURL),
-            ));
-      if (load) scope.record = load.record;
+      const outer = scope?.record;
+      const nested = scope?.nested;
+      // Only a newer release of Node runs this hook for the call itself.
+      const found =
+        !!outer && !resolving && required(context.conditions) && hookResolves();
+      const finds = resolving || found;
+      const setup = finds ? outer : (nested ?? outer);
+      const own =
+        outer &&
+        [scope.postcss, scope.compiled].find((load) =>
+          load?.imports(specifier, context.parentURL),
+        );
+      const load = outer && (finds ? scope.resolved : own);
+      if (outer) scope.record = load?.record ?? nested ?? outer;
+      if (found) scope.nested = nested ?? own?.record ?? outer;
       let selected: string | undefined;
+      // The lookup of a package changes the importer.
+      const asked = { ...context };
       try {
         const select = () => selectModule(specifier, context, nextResolve);
         const result =
@@ -150,19 +162,22 @@ function registerSetupHooks(): void {
           select();
         selected = result.url;
         recordSetupReact(specifier, context, result.url);
-        if (scope) recordNodeImport(context, result.url);
-        if (scope?.record)
-          recordLocalModule(
-            scope.record,
-            scope.lookup.paths,
-            result.url,
-            scope.storybook,
-          );
-        if (setup && !resolving) load?.add(result.url, setup);
+        withNativeFiles(() => {
+          if (scope) recordNodeImport(context, result.url);
+          if (scope?.record)
+            recordLocalModule(
+              scope.record,
+              scope.lookup.paths,
+              result.url,
+              scope.storybook,
+            );
+        });
+        if (setup && !finds) load?.add(result.url, setup);
         return result;
       } finally {
-        if (!resolving) recordSelection(specifier, context, selected);
-        if (scope && setup) scope.record = setup;
+        if (!resolving)
+          recordSelection(specifier, asked, selected, scope?.lookup.paths);
+        if (outer) Object.assign(scope, { record: outer, nested });
       }
     },
     load(url, context, nextLoad) {
@@ -255,7 +270,7 @@ function resolveConfigModule(
     return nextResolve(specifier, context);
   // The query of `tsx` is no part of a package name.
   const source = withoutSuffix(specifier, nameQuery(specifier));
-  const url = withNativePackagePaths(() =>
+  const url = withNativeFiles(() =>
     scope.lookup.sync(source, importer, (_, parentURL) =>
       active.exit(() =>
         Array.from(context.conditions).includes("require")

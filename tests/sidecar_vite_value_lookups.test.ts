@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { testViteVersions } from "./fixtures/vite/support.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
+import { installPackage } from "./helpers/installed_package.js";
 
 const page = "src/review.mockup.ts";
 const transformers = ["postcss", "lightningcss"];
@@ -75,26 +76,22 @@ testViteVersions(
         context,
         vite,
         transformer,
-        '@import "palette/theme.css";',
+        '@import "fixture-palette/theme.css";',
       );
-      await fixture.write(
-        "node_modules/palette/package.json",
-        '{"name":"palette","version":"1.0.0"}',
-      );
-      await fixture.write(
-        "node_modules/palette/theme.css",
-        ".palette { color: teal }",
-      );
+      await installPackage(context, fixture.root, "fixture-palette", {
+        "package.json": '{"name":"fixture-palette","version":"1.0.0"}',
+        "theme.css": ".palette { color: teal }",
+      });
       const first = await compileValue(fixture);
       assert.match(first.html, /color: teal/u, transformer);
       assert.ok(
         Object.hasOwn(
           first.result.compiled.metadataDirectories ?? {},
-          "src/palette",
+          "src/fixture-palette",
         ),
       );
       await fixture.write(
-        "src/palette/theme.css",
+        "src/fixture-palette/theme.css",
         ".palette { color: maroon }",
       );
       assert.match((await compileValue(fixture)).html, /color: maroon/u);

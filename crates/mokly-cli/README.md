@@ -770,6 +770,9 @@ changed.
   files of a build behind a
   [link without a target](../../docs/protocol/mokly-watch-denial.md#links-without-a-target),
   and gives each one such a way.
+  [`src/serve_watch_folders.rs`](./src/serve_watch_folders.rs) does the same for the
+  [links to a reported folder](../../docs/protocol/mokly-watch-denial.md#links-to-a-reported-folder),
+  also for a move during the build that reported it.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
