@@ -169,6 +169,7 @@ export function ComponentWorkspace({
     canvas: { mode: views.mode, picks },
     comparisonActive: comparing,
     data,
+    delivery: workspace.detailDelivery,
     invalidSelection: Boolean(data.removed || variant?.removed),
     onLabel: views.selectLabel,
     owner,

@@ -123,7 +123,17 @@ export function useShellDataStore(input: ShellDataStoreInput): ShellDataStore {
       controller.request(withExtraRequests(requests, extra));
   }, [controller, extra, input.interactive, requests]);
   // The controller of a replaced source stops its loads and its stream.
-  useEffect(() => () => controller.abortLoads(), [controller]);
+  const mounted = useRef<ShellDataController>(undefined);
+  useEffect(() => {
+    mounted.current = controller;
+    return () => {
+      mounted.current = undefined;
+      // StrictMode mounts again before this turn, and its loads go on.
+      queueMicrotask(() => {
+        if (mounted.current !== controller) controller.abortLoads();
+      });
+    };
+  }, [controller]);
   useEffect(() => {
     if (input.interactive) return controller.connect();
   }, [controller, input.interactive]);

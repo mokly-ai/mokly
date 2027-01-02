@@ -244,6 +244,7 @@ impl HtmlComposer {
             Err(source) => Err(error::HtmlError::Attempt {
                 source: Box::new(source),
                 warnings: engine.warnings,
+                repository_loads: engine.repository_loads,
             }),
         }
     }

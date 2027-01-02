@@ -52,6 +52,7 @@ interface HostHandleInput {
   registry: ShellFrameRegistry | undefined;
   report: ReturnType<typeof viewerFailures>;
   reportElement(error: unknown): Error;
+  reportInstance(error: unknown): Error;
   root: RefObject<HTMLElement | null>;
   visibleCurrentSessions(): readonly ShellFrameSession[];
 }
@@ -74,6 +75,7 @@ export function useViewerHostHandle({
   registry,
   report,
   reportElement,
+  reportInstance,
   root,
   visibleCurrentSessions,
 }: HostHandleInput): void {
@@ -104,7 +106,7 @@ export function useViewerHostHandle({
         } catch (error) {
           if (registry?.elements.reportedPickError(error))
             throw reportElement(error);
-          throw report(error, "frame");
+          throw reportInstance(error);
         }
       },
       async scrollToElement(element) {
@@ -218,6 +220,7 @@ export function useViewerHostHandle({
       registry,
       report,
       reportElement,
+      reportInstance,
       root,
       visibleCurrentSessions,
     ],

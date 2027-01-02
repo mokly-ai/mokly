@@ -29,7 +29,7 @@ owns catalogue decisions, caching, invalidation, comparison, and output.
   descendants, and in Serve also after 500 renders, under the
   [memory sampling](./mokly-sidecar-memory.md) rules. Finish in-flight work
   before recycling. Reload generations on demand.
-- `shutdown` drains in-flight work; the binary kills survivors after two seconds.
+- `shutdown` drains in-flight work. The sidecar then ends when nothing keeps it, or ends itself after half a second in which only open message ports, such as those of a module hook, kept it. Node does not report work in a worker thread or in its thread pool, so beside an open port such work gets only that half second. The binary kills survivors after two seconds.
 
 A sidecar never outlives its binary, on every platform. Pipe closure or parent
 death terminates even a blocked render. PostCSS children use the same
@@ -44,7 +44,7 @@ exactly one of `result` or `error`; a method without a return value uses
 `result: null`. An event has `event` and `params` and no `id`. A `mainLoad` event names the [files and folders that a load of `main.*` read and changed](./mokly-storybook-main.md#files-that-a-load-changes). Requests on one
 sidecar run in order; the pool spreads independent requests across sidecars. A request waiting for its affine slot does not block the first later request that can use another slot.
 The `error` of a `bundle`, `processCss`, or `transformViteCss` request can hold `lookups`: the logical name of each file that the request read or did not find, with the
-state of the file before its read as `device:file:length:modified`, or `null` when the file is absent or changed after its read. A file that a PostCSS plugin read and that is gone at the failure has the state `gone`, so its removal counts as a change. The `error` of a `processCss` request can also hold `folders`, the directory dependencies that the plugins reported before the failure. No message shows them. They serve the [repair watch](./mokly-watch-runtime.md#rebuilds) of Serve. A failed Vite request can also give [`changedLayouts`](./mokly-watch-runtime.md#changes-during-a-vite-request). A Vite request also sends a `mainLoad` event when a [state file of the installation](./mokly-vite-adapter-packages.md#a-plugin-that-writes-a-state-file) changed while it ran.
+state of the file before its read as `device:file:length:modified`, or `null` when the file is absent or changed after its read. A file that a PostCSS plugin read and that is gone at the failure has the state `gone`, so its removal counts as a change. The `error` of a `processCss` request can also hold `folders`, the directory dependencies that the plugins reported before the failure. No message shows them. They serve the [repair watch](./mokly-watch-runtime.md#rebuilds) of Serve. A failed Vite request can also give [`changedLayouts`](./mokly-watch-runtime.md#changes-during-a-vite-request). A failed render of a base can also give [`repositoryLoads`](./mokly-vite-adapter-installed-packages.md#loads-during-a-render). A Vite request also sends a `mainLoad` event when a [state file of the installation](./mokly-vite-adapter-packages.md#a-plugin-that-writes-a-state-file) changed while it ran.
 
 Decision: each side trusts the frames that the other side of the same version
 writes, and checks only author data. JSON decoding, the hello and version

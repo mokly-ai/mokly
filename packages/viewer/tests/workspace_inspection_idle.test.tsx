@@ -84,6 +84,7 @@ function Highlight({
     },
     comparisonActive: false,
     data: DATA,
+    delivery: { status: "ready" },
     highlightRef: { current: null },
     invalidSelection: false,
     views,

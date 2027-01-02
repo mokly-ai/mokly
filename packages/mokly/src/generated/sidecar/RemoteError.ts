@@ -30,4 +30,9 @@ folders?: Array<Dependency>,
  * The state at the end of a failed Vite request of each file that changed while it ran and
  * that Vite or a plugin can keep in memory.
  */
-changedLayouts?: { [key in string]: string | null }, };
+changedLayouts?: { [key in string]: string | null },
+/**
+ * The repository files that Node loaded for a failed render of a base, as a failed story gives
+ * them.
+ */
+repositoryLoads?: { [key in string]: string }, };

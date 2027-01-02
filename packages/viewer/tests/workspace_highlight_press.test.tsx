@@ -96,6 +96,7 @@ function HighlightWorkspace({
     canvas: { mode: views.mode, picks },
     comparisonActive: false,
     data,
+    delivery: { status: "ready" },
     highlightRef,
     invalidSelection: false,
     onLabel: views.selectLabel,

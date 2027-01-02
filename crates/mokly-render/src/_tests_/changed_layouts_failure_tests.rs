@@ -75,6 +75,7 @@ fn failure(changed_layouts: Digests) -> RenderError {
             message: "broken".into(),
             lookups: None,
             changed_layouts,
+            repository_loads: Default::default(),
         },
     }
 }

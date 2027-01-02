@@ -79,5 +79,6 @@ fn attempt(source: HtmlError) -> HtmlError {
     HtmlError::Attempt {
         source: Box::new(source),
         warnings: Vec::new(),
+        repository_loads: Default::default(),
     }
 }

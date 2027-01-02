@@ -48,6 +48,7 @@ fn rejected_restore_retires_only_its_token_then_bundles_once() {
                         message: "rejected".into(),
                         lookups: None,
                         changed_layouts: Default::default(),
+                        repository_loads: Default::default(),
                     })
                 }
                 Call::Bundle(_) => {
@@ -192,6 +193,7 @@ fn a_restore_retirement_store_fault_reports_unavailable_for_an_incomplete_result
                     message: "rejected".into(),
                     lookups: None,
                     changed_layouts: Default::default(),
+                    repository_loads: Default::default(),
                 }),
                 Call::Bundle(_) => {
                     let mut result = answer("partial", false);

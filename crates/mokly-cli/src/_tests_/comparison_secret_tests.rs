@@ -59,6 +59,7 @@ pub(super) fn html(source: HtmlError) -> GraphError {
             source: HtmlError::Attempt {
                 source: Box::new(source),
                 warnings: vec![],
+                repository_loads: Default::default(),
             },
         }),
     }
