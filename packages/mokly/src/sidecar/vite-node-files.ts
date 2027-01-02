@@ -210,7 +210,7 @@ function undefinedImport(error: unknown): boolean {
 }
 
 /** Whether Node loads a source that a compiler normally reads. */
-function loadable(file: string): boolean {
+export function loadable(file: string): boolean {
   if (/\.[jt]sx$/.test(file)) return false;
   return !/\.[cm]?ts$/.test(file) || !!process.features.typescript;
 }

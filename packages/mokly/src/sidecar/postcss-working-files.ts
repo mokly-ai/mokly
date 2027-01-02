@@ -34,17 +34,15 @@ export function unchangedBuild(
 ): boolean {
   const real = realFile(file);
   const parent = realFile(importer);
-  if (
-    [...builds].some((folder) => inside(folder, real) && inside(folder, parent))
-  )
-    return true;
   const found = working(paths, specifier, real);
-  if (
-    !found?.owner ||
-    fs.existsSync(baseFile(paths, found.root, real)) ||
-    !uncommittable(found.root, real)
-  )
-    return false;
+  if (!found) return false;
+  const inBase = fs.existsSync(baseFile(paths, found.root, real));
+  const build = [...builds].find(
+    (folder) => inside(folder, real) && inside(folder, parent),
+  );
+  // The build can name a file that is new in the package. The base does not have such a file.
+  if (build) return inBase || uncommittable(found.root, real, build);
+  if (!found.owner || inBase || !uncommittable(found.root, real)) return false;
   const { directory } = found.owner;
   const packages = new Set([directory]);
   for (const folder of packages) {
@@ -81,6 +79,46 @@ export function workingFile(
   throw new Error(
     `module ${logical(root, found.file)} has no build in this side and no source that Node can load, and ${logical(root, changed)} of its package ${name} differs; set moduleResolution.sourcePackages for ${name}, or give the package a source that Node can load`,
   );
+}
+
+/** The folder of this side for a package folder of the working tree, or nothing without one. */
+export function basePackage(
+  paths: ModulePaths,
+  folder: string,
+): string | undefined {
+  const root = paths.repositoryRoots.find((root) => sourceFile(root, folder));
+  if (root === undefined || inside(paths.sourceRoot, folder)) return;
+  const base = baseFile(paths, root, folder);
+  return fs.existsSync(path.join(base, "package.json")) ? base : undefined;
+}
+
+/**
+ * The folder of this side for the package that the import names, when its manifest selects files
+ * in another way than the one of the working tree, which gave `file`.
+ */
+export function otherManifest(
+  paths: ModulePaths,
+  specifier: string,
+  file: string,
+): string | undefined {
+  const owner = working(paths, specifier, realFile(file))?.owner;
+  const base = owner && basePackage(paths, owner.directory);
+  const [own, other] = [base, owner?.directory].map((folder) => {
+    const { exports, main } = folder ? readManifest(folder) : {};
+    return JSON.stringify([exports, main]);
+  });
+  return own === other ? undefined : base;
+}
+
+/** The real folder of the package that Node finds for an importer. */
+export function linkedPackage(
+  importer: string,
+  name: string,
+): string | undefined {
+  const link = (createRequire(importer).resolve.paths("package") ?? [])
+    .map((folder) => path.join(folder, name))
+    .find((link) => fs.existsSync(link));
+  return link && fs.realpathSync.native(link);
 }
 
 /** A file of the working tree, or nothing for a file of this side or of an installed package. */
@@ -133,21 +171,19 @@ function equal(file: string, other: string): boolean {
 
 /** The folders of the workspace packages that the manifest of a package names. */
 function dependencies(folder: string, root: string): string[] {
-  const file = path.join(folder, "package.json");
-  const manifest = JSON.parse(
-    fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""),
-  ) as Record<string, Record<string, unknown> | undefined>;
-  const names = Object.keys(manifest)
-    .filter((field) => /dependencies$/i.test(field))
-    .flatMap((field) => Object.keys(manifest[field] ?? {}));
-  const folders = createRequire(file).resolve.paths("package") ?? [];
+  const names = Object.entries(readManifest(folder))
+    .filter(([field]) => /dependencies$/i.test(field))
+    .flatMap(([, packages]) => Object.keys(packages ?? {}));
   return names.flatMap((name) => {
-    const link = folders
-      .map((folder) => path.join(folder, name))
-      .find((link) => fs.existsSync(link));
-    const real = link && fs.realpathSync.native(link);
+    const real = linkedPackage(path.join(folder, "package.json"), name);
     return real && sourceFile(root, real) ? [real] : [];
   });
+}
+
+function readManifest(folder: string): Record<string, unknown> {
+  const file = path.join(folder, "package.json");
+  const text = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
+  return JSON.parse(text) as Record<string, unknown>;
 }
 
 function baseFile(paths: ModulePaths, root: string, file: string): string {
