@@ -1,6 +1,6 @@
 # Vite Adapter Setups
 
-Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this. The error of a failed setup can name the caller of a module that an earlier setup loaded, or of some generated modules. The cached and generated module item (`plans/follow-ups/vite-setup-error-misses-cached-and-generated-modules.md`) records the fix.
+Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this. The error of a failed setup can name the caller of a module that an earlier setup loaded, or of some generated modules. The cached and generated module item (`plans/follow-ups/vite-setup-error-misses-cached-and-generated-modules.md`) records the fix. Each `import` of an ES module that a plugin loads through Node counts as one that runs while the module starts, also an `import()` that runs later. The late import item (`plans/follow-ups/vite-es-module-late-imports-count-as-start-imports.md`) decides this rule.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the setup of each part, the app setup, and the command, the mode, and
@@ -114,7 +114,10 @@ a file, such as one of a `data:` address. These files are then inputs:
 - the module that Node loads, and each repository module that it loads while it starts. A file that
   a resolve hook of the project only looks up is no input. Each query of an ES module has its own imports;
 - for a workspace package that a name selects, also the `package.json` that selects the module;
-- for a path that gives no file, each candidate of the lookup, as an absent file.
+- for a path or a `#` import, also the `package.json` whose `main` or `imports` decides, and each path
+  to these files through a link;
+- for a path or a `#` import that gives no file, the `package.json` that the lookup read, and each
+  candidate as an absent file.
 
 A file that a plugin loads for a stylesheet is an input of each stylesheet whose transform used it,
 also when Node keeps the module from an earlier stylesheet. A file that a plugin loads for a module
@@ -142,10 +145,10 @@ because Serve and Changes then miss an edit when another module gets the value f
 
 ## Files That A Setup Finds With `require.resolve`
 
-A setup can find a file with `require.resolve` and read it itself. Mokly does not
-see that read. So each repository file that the call finds while the setup loads is
-an input of the setup, and also each name that the call tried before it. An edit of the
-file, a new target of a link to it, or a new file at such a name loads the setup again.
+A setup can find a file with `require.resolve` and read it itself. Mokly does not see that read. So
+each repository file that the call finds while the setup loads is an input of the setup, and also
+each name that the call tried before it. An edit of the file, a new target of a link to it, or a new
+file at such a name loads the setup again.
 
 A setup can also write such a file:
 
@@ -162,9 +165,9 @@ A setup can also write such a file:
 A file that a config also loads with `require` or `import` must keep its state after
 that load. Otherwise, the setup fails as changed during the compile.
 
-A package that only a package root has is found too, such as a PostCSS plugin that
-a config names as text. Before Node 24.15, a resolver that the project installs
-after the start of the setup gets the error of Node first.
+A package that only a package root has is found too, such as a PostCSS plugin that a config names as
+text. Before Node 24.15, a resolver that the project installs after the start of the setup gets the
+error of Node first.
 
 Decision: the found file is an input, because a setup normally reads it. This also applies to a
 module of a page, such as the target of an alias, so an edit of it renders each page again. A setup
@@ -174,11 +177,10 @@ imports the file, because the setup can read its text too, and the page is then 
 
 ## Folders That A Setup Searches
 
-A config, a module that it loads, and a plugin can call `require.resolve` with
-`paths`. The call then gives the answer of Node for these folders, as in
-`vite build`. So a folder without the package gives the error of Node, also when
-the folder of the caller has the package. Each supported Node release gives the
-same answer. A call without `paths` starts at the folder of the caller.
+A config, a module that it loads, and a plugin can call `require.resolve` with `paths`. The call
+then gives the answer of Node for these folders, as in `vite build`. So a folder without the package
+gives the error of Node, also when the folder of the caller has the package. Each supported Node
+release gives the same answer. A call without `paths` starts at the folder of the caller.
 
 A project can replace the resolver of Node, for example for an alias. Its resolver can answer
 `require` and `require.resolve` with the name of a builtin module, such as `fs`, or with another
@@ -196,14 +198,12 @@ it replaces the absolute path of the checkout:
 - For each other file, the URL is `/@fs/` and the path from the repository root,
   such as `/@fs/shared/worklet.js`.
 
-When the Vite root is a folder above the repository, a path from that root holds
-the name of the checkout folder. A setup with its own `server.origin` keeps
-Vite's URL, also with the path of the checkout, because a page can load the file
-from the server at that origin. Mokly serves no file at these URLs. An import of
-a file with an asset type follows the
-[asset rules](./mokly-imported-assets.md#imported-types), and a `url()` inside a
-stylesheet value follows the
-[stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-values).
+When the Vite root is a folder above the repository, a path from that root holds the name of the
+checkout folder. A setup with its own `server.origin` keeps Vite's URL, also with the path of the
+checkout, because a page can load the file from the server at that origin. Mokly serves no file at
+these URLs. An import of a file with an asset type follows the [asset
+rules](./mokly-imported-assets.md#imported-types), and a `url()` inside a stylesheet value follows
+the [stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-values).
 
 Decision: a file outside the Vite root has the same URL in each checkout, so
 Changes does not list a page only because it reads the base from another folder.
