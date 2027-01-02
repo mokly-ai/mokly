@@ -11,7 +11,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   const request = JSON.parse(line);
   if (request.method === "hello")
     process.stdout.write(
-      JSON.stringify({ id: request.id, result: { version } }) + "\n",
+      "\x1e" + JSON.stringify({ id: request.id, result: { version } }) + "\n",
     );
   else process.exit(42);
 });

@@ -48,7 +48,7 @@ fn package(root: &Path, workspace: &Path) -> PathBuf {
     .unwrap();
     let target = workspace.join("packages/mokly/dist/sidecar.js");
     fs::write(package.join("dist/sidecar.js"), format!(
-            "const write=process.stdout.write.bind(process.stdout); process.stdout.write=(chunk,...args)=>{{try{{const value=JSON.parse(String(chunk)); if(value.event==='operation'&&['esbuild','postcss-start'].includes(value.params.operation)) process.stderr.write('fixture-'+value.params.operation+'\\n');}}catch{{}} return write(chunk,...args);}}; await import({});",
+            "const write=process.stdout.write.bind(process.stdout); process.stdout.write=(chunk,...args)=>{{try{{const value=JSON.parse(String(chunk).slice(1)); if(value.event==='operation'&&['esbuild','postcss-start'].includes(value.params.operation)) process.stderr.write('fixture-'+value.params.operation+'\\n');}}catch{{}} return write(chunk,...args);}}; await import({});",
             serde_json::to_string(Url::from_file_path(&target).unwrap().as_str()).unwrap()
         )).unwrap();
     package

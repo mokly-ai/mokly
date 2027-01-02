@@ -23,7 +23,10 @@ const version = (
   ) as { version: string }
 ).version;
 guardParentOutput();
-const write = process.stdout.write.bind(process.stdout);
+const deliver = process.stdout.write.bind(process.stdout);
+/** A mark starts each frame, because project code can write other text to the same output. */
+const write = (frame: string, done?: (error?: Error | null) => void) =>
+  deliver(`\x1e${frame}`, done);
 const output = timingOutput(process.stderr);
 const timings = new Timings(performance, output, process.pid, randomUUID());
 globalThis.console = new Console(process.stderr, process.stderr);

@@ -1,10 +1,13 @@
-# Modules Of NODE_OPTIONS In A Base
+# Modules Of NODE_OPTIONS
 
 This page continues the
 [source worker environment](./mokly-sidecar-modules.md#source-root-workers).
 It defines which files a process of the base loads for the modules that the
-project names in `NODE_OPTIONS`. The
+project names in `NODE_OPTIONS`, when such a file renders a page again, and
+where the output of these modules goes. The
 [comparison sides](./mokly-comparison.md#sides) define the base.
+
+## Files Of A Base
 
 Node looks up the module of `--import`, `--require`, `-r`, `--loader`, and
 `--experimental-loader` from the folder in which a process starts, before any
@@ -52,3 +55,38 @@ an earlier module can answer it with another file.
 Decision: the working installation gives the packages. Rejected: the
 installation of the base, because the command of the working tree names these
 modules, and a base installation can lack them or their install scripts.
+
+## Render Keys
+
+A page can show a value that one of these modules sets, and no import names the
+module. So the digest of each such file of the repository is a part of every
+[render input key](./mokly-watch.md#invalidation-through-the-render-graph) of its
+side. A page then shows the value of its own side, also when only the module
+changed. The digest holds the files that the value names, and not the files that
+these import. Mokly reads each file once for a side, because a process loads it
+once. So Serve shows an edit of such a file after a restart.
+
+A module of a package, or outside the repository, moves no key, because both
+sides load the same file. Serve can thus show a stored render of an earlier
+version of such a tool. Mokly knows such a module by its name and starts no process for
+it.
+
+Decision: the keys hold the files that the value names. Rejected: to record each
+file that Node loads before Mokly, because this needs one more module in every
+process of the project. Rejected: to render each page on both sides, because
+Changes then takes up to two times as long in each such project.
+
+## Output
+
+Such a module can write to the standard output at any time and from any thread, as
+a logger does. So the sidecar writes the record separator, the character U+001E,
+before each [frame](./mokly-sidecar.md#transport). JSON holds this character only
+in its escaped form. Mokly shows all text outside the frames in the same way as the
+standard error of the sidecar. A broken frame still stops the command, also when
+another text got into a frame that the sidecar was still writing.
+
+Decision: each frame has a mark. Rejected: one line that starts the frames,
+because a logger also writes after the start, and a thread of the sidecar loads
+the modules again. Rejected: to skip each line that holds no frame, because a
+broken frame then disappears without an error. Rejected: a pipe of its own for the
+frames, because Windows needs another way to give it to the process.

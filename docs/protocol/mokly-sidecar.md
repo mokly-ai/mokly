@@ -38,7 +38,7 @@ protection, including on the historical side.
 ## Transport
 
 Frames are newline-delimited UTF-8 JSON, with at most 64 MiB of JSON bytes
-per frame, excluding its LF delimiter. A request has `id`, `method`, and
+per frame, excluding its LF delimiter. The sidecar writes [a mark](./mokly-sidecar-preloads.md#output) before each of its frames. A request has `id`, `method`, and
 `params`, and a [warm-up](./mokly-sidecar-return-warmup.md#warm-up-steps) call also has `quiet: true`; a method without parameters uses `{}`. A response repeats `id` with
 exactly one of `result` or `error`; a method without a return value uses
 `result: null`. An event has `event` and `params` and no `id`. A `mainLoad` event names the [files and folders that a load of `main.*` read and changed](./mokly-storybook-main.md#files-that-a-load-changes). Requests on one

@@ -28,15 +28,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [sidecar memory contract](../../../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
   owns the rule.
 - [`src/sidecar/preload-lookup.ts`](./preload-lookup.ts) is a program of its
-  own. The core runs it before a process of a base, and it writes the results of
-  `preloadAddresses` in
+  own. The core runs it to find the modules of `NODE_OPTIONS` for one side, and it
+  writes the results of `preloadAnswers` in
   [`src/sidecar/preload-addresses.ts`](./preload-addresses.ts). That function
-  asks Node for each module of `NODE_OPTIONS`, first from the base sources and
-  then from the working repository, by the
-  [base preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md).
+  asks Node for each module, first from the sources of the side and then from the
+  working repository, by the
+  [preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md). It gives
+  the address that a process of a base needs, and the digest of each file of the
+  repository for the render keys.
   [`src/sidecar/preload-trial.ts`](./preload-trial.ts) is the program that the
-  core then starts with the inherited `NODE_OPTIONS`. Its output tells that Node
-  loaded each module of them.
+  core starts with the inherited `NODE_OPTIONS` before a process of a base. Its
+  output tells that Node loaded each module of them.
 - [`src/sidecar/timing-output.ts`](./timing-output.ts) holds `timingOutput`,
   which wraps standard error: timing records start on their own line and use
   the original writer, and its `quiet` control drops every other write.

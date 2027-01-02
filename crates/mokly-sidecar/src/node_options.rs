@@ -32,6 +32,8 @@ pub(crate) struct NodeOptions {
     places: Vec<Place>,
     /// The modules to look up, in their order. An absolute name is not in the list.
     pub(crate) preloads: Vec<Preload>,
+    /// The modules with an absolute name, which each side loads from the same address.
+    pub(crate) absolute: Vec<Preload>,
     /// The options that change a lookup, as arguments of Node.
     pub(crate) lookup: Vec<String>,
 }
@@ -61,7 +63,8 @@ impl NodeOptions {
     /// Split a value, or return `None` when Node refuses it.
     pub(crate) fn parse(text: String) -> Option<Self> {
         let mut tokens = tokens(&text)?.into_iter().peekable();
-        let (mut places, mut preloads, mut lookup) = (vec![], vec![], vec![]);
+        let (mut places, mut preloads) = (vec![], vec![]);
+        let (mut absolute, mut lookup) = (vec![], vec![]);
         while let Some(token) = tokens.next() {
             let (option, joined) = match token.text.split_once('=') {
                 Some((option, value)) if option.starts_with("--") => (option, Some(value)),
@@ -102,17 +105,18 @@ impl NodeOptions {
             };
             match kind {
                 None => lookup.push(format!("--conditions={value}")),
-                Some(kind) if !absolute(&value) => {
+                Some(kind) if !is_absolute(&value) => {
                     preloads.push(Preload { kind, name: value });
                     places.push(place);
                 }
-                Some(_) => {}
+                Some(kind) => absolute.push(Preload { kind, name: value }),
             }
         }
         Some(Self {
             text,
             places,
             preloads,
+            absolute,
             lookup,
         })
     }
@@ -185,7 +189,7 @@ fn lookup_flag(option: &str) -> bool {
 
 /// A path from a root, a Windows drive, or an address with a scheme names the same module in each
 /// folder.
-fn absolute(name: &str) -> bool {
+pub(crate) fn is_absolute(name: &str) -> bool {
     name.starts_with(['/', '\\'])
         || name.split_once(':').is_some_and(|(scheme, _)| {
             scheme.starts_with(|first: char| first.is_ascii_alphabetic())

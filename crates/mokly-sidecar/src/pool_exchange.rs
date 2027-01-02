@@ -1,18 +1,30 @@
 //! Request execution, retries, recycling, and release publication.
 
 use std::path::Path;
-use std::sync::Weak;
+use std::sync::{PoisonError, Weak};
 
 use crate::error::{Error, FailureKind, Result};
 use crate::methods::Call;
 use crate::pool::{Pool, ReturnWake, SidecarPool};
 use crate::pool_bundle_cache::BundleAttempt;
 use crate::pool_claim::CallClaim;
+use crate::pool_options::Launch;
 use crate::pool_recycle::replace;
 use crate::pool_releases::Release;
 use crate::wire::MethodResult;
 
 impl SidecarPool for Pool {
+    fn preloads(&self, source_root: &Path) -> Option<String> {
+        let mut preloads = self.preloads.lock().unwrap_or_else(PoisonError::into_inner);
+        let launch = || Launch {
+            repository: source_root.into(),
+            ..self.launch.clone()
+        };
+        preloads
+            .entry(source_root.into())
+            .or_insert_with(|| self.factory.preloads(&launch()))
+            .clone()
+    }
     fn record_served_render(&self, source_root: &Path, call: Call) {
         self.record_stored_render(source_root, call);
     }

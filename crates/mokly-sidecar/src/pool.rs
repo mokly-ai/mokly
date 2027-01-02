@@ -1,7 +1,7 @@
 //! Lazy bounded sidecar pool, queueing, retry, recycling, and cancellation.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 
@@ -42,6 +42,10 @@ pub trait SidecarPool: Send + Sync {
     fn release_generation(&self, generation: &str, epoch: u64);
     /// Apply the served-recipe write rule after the core directly reuses a live state.
     fn served_generation(&self, generation: &str, epoch: u64);
+    /// The digest of the repository files that Node loads before a process in `source_root`, if any.
+    fn preloads(&self, _source_root: &Path) -> Option<String> {
+        None
+    }
     /// Record a store-served render without sending a call or starting a process.
     fn record_served_render(&self, _source_root: &Path, _call: Call) {}
     /// Record a final PostCSS context release without waiting for a worker.
@@ -77,6 +81,8 @@ pub struct Pool {
     pub(super) ready: Arc<Condvar>,
     pub(super) bundle_store: Option<Arc<dyn BundleStore>>,
     pub(super) source_digests: Arc<dyn SourceDigests>,
+    /// The digest for each source root from its first use, because a process loads the files once.
+    pub(super) preloads: Mutex<BTreeMap<PathBuf, Option<String>>>,
 }
 
 impl Pool {
@@ -102,6 +108,7 @@ impl Pool {
             releases: Some(sender),
             bundle_store: None,
             source_digests: Arc::new(SystemSourceDigests),
+            preloads: Mutex::default(),
         };
         pool.start_releases(receiver);
         pool

@@ -5,7 +5,7 @@ import type { Preload } from "./Preload.js";
 // prettier-ignore
 export type PreloadRequest = {
 /**
- * The source folder in which the base process starts.
+ * The source folder in which a process of the side starts.
  */
 base: string,
 /**

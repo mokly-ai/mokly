@@ -94,6 +94,14 @@ impl NodeFactory {
 }
 
 impl NodeFactory {
+    /// The Node program of a launch.
+    pub(super) fn node(launch: &Launch) -> Result<PathBuf> {
+        let path = env::var_os("PATH").unwrap_or_default();
+        programs::resolve(&launch.node, &path, &env::current_dir).map_err(|_| Error::Unavailable {
+            part: launch.node.display().to_string(),
+        })
+    }
+
     /// Prepare Node with the canonical source directory as its working
     /// directory and `PWD`. `dunce::canonicalize` avoids the Windows `\\?\` verbatim form
     /// that `std::fs::canonicalize` returns, which many Node tools do not handle.
@@ -119,15 +127,7 @@ impl NodeFactory {
                 });
             }
         };
-        let path = env::var_os("PATH").unwrap_or_default();
-        let node = match programs::resolve(&launch.node, &path, &env::current_dir) {
-            Ok(node) => node,
-            Err(_) => {
-                return Err(Error::Unavailable {
-                    part: launch.node.display().to_string(),
-                });
-            }
-        };
+        let node = Self::node(launch)?;
         let mut command = Command::new(&node);
         command
             .arg(&launch.entry)
@@ -212,9 +212,10 @@ impl NodeFactory {
         let phases = PhaseState::default();
         let diagnostic_phases = phases.clone();
         let frame_discovery = discover_memory.clone();
+        let text = reporting.clone();
         let tasks: Vec<Box<dyn FnOnce() + Send>> = vec![
             Box::new(move || write_frames(stdin, outgoing_frames)),
-            Box::new(move || read_frames(stdout, incoming_frames, frame_discovery)),
+            Box::new(move || read_frames(stdout, incoming_frames, frame_discovery, text)),
             Box::new(move || {
                 read_diagnostics(stderr, diagnostics, timings, diagnostic_phases);
                 let _ = drained.send(());
@@ -272,6 +273,10 @@ impl NodeFactory {
 }
 
 impl WorkerFactory for NodeFactory {
+    fn preloads(&self, launch: &Launch) -> Option<String> {
+        self.repository_preloads(launch)
+    }
+
     fn spawn(&self, launch: &Launch) -> std::result::Result<Spawned, SpawnFailure> {
         let (command, node) = match self.command(launch) {
             Ok(prepared) => prepared,

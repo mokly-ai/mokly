@@ -95,7 +95,8 @@ inputs changes, and only then:
   closure module or of its parents, up to its source or dependency root. A
   resolution file outside all of these directories, such as the React
   manifest, moves every key;
-- the bundle settings, the selected dependency installation, or the
+- the bundle settings, the selected dependency installation, the
+  [repository files that `NODE_OPTIONS` names](./mokly-sidecar-preloads.md#render-keys), or the
   resolved path of a package that the sidecar loads at render time, such as
   React. These move every key. Such a package other than React counts
   through its path only, and its manifest only on a closure module's
@@ -104,9 +105,8 @@ inputs changes, and only then:
   files that it loads, when Mokly reads `main.*` to resolve `@storybook/react`
   in the [framework lookup](./mokly-storybook-main.md#the-framework-lookup).
   These move every key;
-- under Storybook's merged setup, the mode, automock or spy, of each `sb.mock()`
-  call whose mocked module the setup compiles without a `__mocks__` file. It is
-  an input of the setup, so it moves the key of every entry that it compiles.
+- under Storybook's merged setup, the mode, automock or spy, of each `sb.mock()` call
+  whose mocked module the setup compiles without a `__mocks__` file. It is an input of the setup, so it moves the key of every entry that it compiles.
 
 Decision: the key of an entry module holds the closure of the renderer of its
 own part only, so that an edit of one part's renderer moves only the keys of

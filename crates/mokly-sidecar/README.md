@@ -341,11 +341,14 @@ environment values are inherited, and PostCSS children inherit this environment.
 `NodeFactory::with_installation` names the working repository. A process with
 another source root then gets addresses in `NODE_OPTIONS` in place of the module
 names, by the
-[base preload rules](../../docs/protocol/mokly-sidecar-preloads.md). When the
+[preload rules](../../docs/protocol/mokly-sidecar-preloads.md). When the
 value has such a name, `NodeFactory` runs `dist/sidecar/preload-lookup.js` once
 before the process. When that gives an address, it runs `dist/sidecar/preload-trial.js`
 with the inherited value in the base sources. The value changes only when the trial
-does not start. Each run ends after at most 30 seconds. The source directory
+does not start. Each run ends after at most 30 seconds. `SidecarPool::preloads`
+gives the digest of the repository files that `NODE_OPTIONS` names for one source
+root, for the render keys. It runs the lookup once for each root, and only when a
+name can give such a file. The source directory
 uses `dunce::canonicalize` for Windows path compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent
 launch thread for Linux parent-death signals. The Node watchdog observes
@@ -660,6 +663,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   which reads `NODE_OPTIONS` as Node does and puts addresses in the place of
   module names. [`src/base_preloads.rs`](./src/base_preloads.rs) runs the
   lookup of these addresses and the trial for a base process.
+  [`src/preload_digest.rs`](./src/preload_digest.rs) gives the digest of the
+  repository files among these modules.
 - [`src/workers.rs`](./src/workers.rs) defines the injected `WorkerFactory`,
   `Worker`, `Clock`, and `Diagnostics` traits. It also defines `SpawnFailure`,
   the factory error that says whether a child process started.
@@ -685,6 +690,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `results::Bundle` or a short `RestoredBundle`. The private
   [`src/bundle_reply_decode.rs`](./src/bundle_reply_decode.rs) decodes either
   form in one typed pass.
+- [`src/marked_frames.rs`](./src/marked_frames.rs) keeps the marked frames of the
+  output of a sidecar, and sends all other text to the diagnostics.
 - [`src/codec.rs`](./src/codec.rs) frames NDJSON messages within
   `MAX_FRAME_BYTES`. After each complete frame, its `Decoder` keeps at most
   16 KiB of buffer capacity.
