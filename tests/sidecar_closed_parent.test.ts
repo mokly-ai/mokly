@@ -32,7 +32,7 @@ for (const operation of [false, true])
         child.stdin.write(
           JSON.stringify({ id: 0, method: "hello", params: {} }) + "\n",
         );
-        assert.equal(JSON.parse((await hello)[0].slice(1)).id, 0);
+        assert.equal(JSON.parse((await hello)[0]).id, 0);
         lines.close();
       }
       const readClosed = once(child.stdout, "close");
