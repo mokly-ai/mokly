@@ -167,20 +167,25 @@ the agent reads serve's errors through its Mokly MCP server
   shows that [ready target](./viewer-read-model.md#ready-target) at once, and
   the pill names its short SHA. An agent branch follows
   [The Stage And The Pill](#the-stage-and-the-pill) instead.
-- The app polls the shown reference every 60 seconds in a visible tab. At a
-  project address, it polls the branch that the address
+- In a visible tab, the app asks for the newest commit of the shown reference
+  as the page opens, and then every 60 seconds. At a project address, it asks
+  about the branch that the address
   [shows on open](./viewer-address-state.md#entry-and-resolution). When that is
   another branch than the shown one, the bar offers the commit of its ready
   target first, also when the stage shows the same commit, and View latest
   shows that branch. Otherwise the offer follows the head of that branch.
   Over the screens of an agent branch, this poll offers only another branch,
   before a newer publication of the agent branch.
+- The ask as the page opens, or as the stage changes its commit or reference,
+  offers only a commit that is ready. It shows nothing of another commit and
+  starts nothing for it. The next ask does that, 60 seconds later or when the
+  tab becomes visible. Decision: a short visit starts no view sandbox.
 - A push does not change the live screens of a pinned view sandbox, even after
   a resume. The viewer prepares and offers the new commit instead.
 - A visible viewer that finds a head with no ready publication asks the
   [background start route](./view-sandboxes.md#routes) about that exact
   commit. It waits for a build or follows the sandbox record that the route
-  returns. Each viewer asks when it mounts and finds the head. It keeps
+  returns. Each viewer asks for itself when it finds the head. It keeps
   following a returned sandbox when that sandbox's `open` build begins.
   It reports no reader. A paused sandbox stays paused and its reads wait
   60 seconds between polls.
