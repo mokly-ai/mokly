@@ -60,11 +60,12 @@ function together(
 const noThreads: Resource<readonly Thread[]> = { status: "ready", value: [] };
 
 /**
- * The archived threads, for a reader with a `place`. Each later read of the
- * active list starts one more read of them, because a thread that leaves one
- * list can join the other. That read waits for the one that runs, so a row of
- * notices never holds the list back. When it fails, the list stays, as the
- * active one does, unless the reader has no threads here any more.
+ * The archived threads, for a reader with a `place`. Once they are listed, a
+ * later read of the active list starts one more read of them, because a thread
+ * that leaves one list can join the other. That read waits for the one that
+ * runs, so a row of notices never holds the list back. When that later read
+ * fails, the list stays, as the active one does, unless the reader has no
+ * access to the threads any more. Every other failed read shows its failure.
  */
 function useArchivedThreads(
   projectId: string,
@@ -74,21 +75,21 @@ function useArchivedThreads(
   const answers = useKeptPaletteReads()?.archived;
   const listReads = place?.threads.listReads;
   const readAt = useRef<number>(undefined);
-  const last = useRef<{ projectId: string; items: readonly Thread[] }>(
+  /** The list that a later read keeps when it fails. */
+  const later = useRef<{ projectId: string; items: readonly Thread[] }>(
     undefined,
   );
   const { state, reload } = useResource(
     async (): Promise<readonly Thread[]> => {
       readAt.current = listReads;
+      const held = later.current;
+      later.current = undefined;
       try {
-        const { items } = await everyThread(projectId, "archived");
-        last.current = { projectId, items };
-        return items;
+        return (await everyThread(projectId, "archived")).items;
       } catch (caught) {
-        const held = last.current;
         const error = asApiError(caught);
-        if (held?.projectId !== projectId || (error && refusesThreads(error)))
-          throw caught;
+        const refused = error && (error.signedOut || refusesThreads(error));
+        if (held?.projectId !== projectId || refused) throw caught;
         return held.items;
       }
     },
@@ -97,11 +98,16 @@ function useArchivedThreads(
     [],
     { kept: answers && { answers, key: projectId } },
   );
-  const settled = state.status === "ready" && !state.refreshing;
+  const listed =
+    enabled && state.status === "ready" && !state.refreshing
+      ? state.value
+      : undefined;
   useEffect(() => {
-    if (settled && listReads !== undefined && listReads !== readAt.current)
-      reload();
-  }, [settled, listReads, reload]);
+    if (!listed || listReads === undefined || listReads === readAt.current)
+      return;
+    later.current = { projectId, items: listed };
+    reload();
+  }, [listed, listReads, projectId, reload]);
   return { state, reload };
 }
 

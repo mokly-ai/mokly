@@ -112,8 +112,9 @@ placeholders. A palette that opens again lists the last answer at once, and its
 read updates the rows in place, also after a move to another branch. Each
 project has its own answers, which last until the reader leaves the pages of
 projects, signs out or loads the page again. A failed read shows the failure and Try
-again, as every viewer panel does, also in place of an earlier answer. The
-reads that [live notices](./threads.md#live-notices) start keep the list instead.
+again, as every viewer panel does, also in place of an earlier answer. A
+later read of the archived threads follows the
+[live notices](./threads.md#live-notices) instead.
 
 ## Current Row
 

@@ -90,7 +90,7 @@ async function openPalette(t: TestContext) {
         shown: undefined,
         canOpen: true,
       };
-      return usePaletteWork("project", place, true).state;
+      return usePaletteWork("project", place, true);
     },
     {
       wrapper: ({ children }: { children: ReactNode }) =>
@@ -111,7 +111,7 @@ async function openPalette(t: TestContext) {
   });
   const ids = (threads: readonly Thread[]) => threads.map(({ id }) => id);
   const listed = () => {
-    const state = view.result.current;
+    const { state } = view.result.current;
     return state.status === "ready"
       ? { active: ids(state.value.active), archived: ids(state.value.archived) }
       : state.status;
@@ -121,6 +121,7 @@ async function openPalette(t: TestContext) {
     listed,
     lists: (active: string[], archived: string[]) =>
       waitFor(() => assert.deepEqual(listed(), { active, archived })),
+    retry: () => act(async () => view.result.current.reload()),
     /** Another person archives or restores a thread, which sends a notice. */
     async changed(id: string, archived: boolean) {
       server.threads = server.threads.map((item) =>
@@ -145,8 +146,10 @@ test("a thread that another person archives or restores moves between the lists 
   await palette.lists(["cards", "footer"], []);
   await palette.changed("cards", true);
   await palette.lists(["footer"], ["cards"]);
+  const { archivedReads } = palette.server;
   await palette.changed("cards", false);
   await palette.lists(["cards", "footer"], []);
+  assert.equal(palette.server.archivedReads, archivedReads + 1);
 });
 
 test("a new read of the archived threads waits for the one that runs", async (t) => {
@@ -164,16 +167,26 @@ test("a new read of the archived threads waits for the one that runs", async (t)
   assert.equal(palette.server.archivedReads, before + 2);
 });
 
-test("a later read of the archived threads that fails keeps the list, and a refusal does not", async (t) => {
+test("a later read of the archived threads that fails keeps the list", async (t) => {
   const palette = await openPalette(t);
   await palette.changed("cards", true);
   await palette.lists(["footer"], ["cards"]);
-  const before = palette.server.archivedReads;
+  const { archivedReads } = palette.server;
   palette.server.refusal = "unavailable";
   await palette.changed("footer", true);
-  await waitFor(() => assert.equal(palette.server.archivedReads, before + 1));
+  assert.equal(palette.server.archivedReads, archivedReads + 1);
   await palette.lists([], ["cards"]);
-  palette.server.refusal = "permission-denied";
-  await palette.changed("footer", false);
-  await waitFor(() => assert.equal(palette.listed(), "error"));
 });
+
+for (const refusal of ["permission-denied", "session-expired"] as const)
+  test(`a later read that ends with ${refusal} drops the list, also after a failed retry`, async (t) => {
+    const palette = await openPalette(t);
+    await palette.changed("cards", true);
+    await palette.lists(["footer"], ["cards"]);
+    palette.server.refusal = refusal;
+    await palette.changed("footer", true);
+    await waitFor(() => assert.equal(palette.listed(), "error"));
+    palette.server.refusal = "unavailable";
+    await palette.retry();
+    await waitFor(() => assert.equal(palette.listed(), "error"));
+  });
