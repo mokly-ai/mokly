@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { newNavigation } from "../../navigation/navigation-id";
+import { removeQueryKeys, setQueryValue } from "../../navigation/query";
 import { viewerPageHref } from "../../navigation/viewer-path";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
@@ -15,6 +16,21 @@ import type {
 
 import { sharedScreen } from "./address-state";
 import type { ViewerAddressState } from "./address-state";
+
+const panelKeys = new Set(["panel"]);
+
+/** The page's own address with this panel open, or none: no other byte changes. */
+export function panelHref(
+  pathname: string,
+  search: string,
+  panel?: PanelId,
+): string {
+  const query =
+    panel === undefined
+      ? removeQueryKeys(search, panelKeys)
+      : setQueryValue(search, "panel", panel);
+  return query.length > 0 ? `${pathname}?${query}` : pathname;
+}
 
 /**
  * The viewer's writes of its own address: a change of the selection or of
@@ -64,17 +80,17 @@ export function usePanelAddress(input: {
       closeMenus();
       const opener = openingOpener(panel, next);
       if (opener !== undefined) overlayOpening(opener);
-      go({ selection, panel: next }, panel === undefined);
+      writeAddress(panelHref(pathname, search, next), panel !== undefined);
     },
-    [closeMenus, go, selection, panel],
+    [closeMenus, pathname, search, panel],
   );
   // Undo the entry the trigger pushed rather than writing another over it, so
   // one press of Back leaves the publication instead of retracing a step that
   // does nothing.
   const closePanel = useCallback(() => {
     if (undoAddress()) return;
-    go({ selection }, false);
-  }, [go, selection]);
+    writeAddress(panelHref(pathname, search), true);
+  }, [pathname, search]);
   const selectScreen = (screen?: string) =>
     go({ selection: sharedScreen(selection, screen), panel }, false);
   // A previous version belongs to one publication, so it ends when the reader

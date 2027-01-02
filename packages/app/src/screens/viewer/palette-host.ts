@@ -13,12 +13,12 @@ import type { ViewerSelection } from "../../viewer/host";
 import type { PaletteActionInput } from "../../viewer/panels/palette-actions";
 import type { PaletteScreens } from "../../viewer/panels/palette-screens";
 import type { PaletteTab } from "../../viewer/panels/palette-tabs";
-import { viewerHref } from "../../viewer/selection";
 import type { PanelId } from "../../viewer/selection";
 import type { NewThreadPlace } from "../../viewer/threads/threads-panel";
 
 import { sharedScreen } from "./address-state";
 import type { ViewerAddressState } from "./address-state";
+import { panelHref } from "./panel-address";
 import type { ViewerCatalogue } from "./viewer-catalogue";
 
 /** What the palette reads of the viewer screen, beyond the open panel. */
@@ -89,7 +89,7 @@ export function usePaletteHost(
   input: PaletteWrites,
 ): PaletteHost {
   const theme = useThemeChoice();
-  const { pathname, search, defaults } = address;
+  const { pathname, search } = address;
   const selection = address.state.selection;
   const { go, closePanel } = input;
   // The page beneath the palette: this address as it is, with no panel.
@@ -98,8 +98,7 @@ export function usePaletteHost(
   const newThread = slots.newThread;
   const router = useRouter();
   return {
-    tabHref: (tab) =>
-      viewerHref(pathname, { selection, panel: tab }, defaults, search),
+    tabHref: (tab) => panelHref(pathname, search, tab),
     onTab: input.openPanel,
     screens: paletteScreens(catalogue),
     onSelectScreen: (path) =>

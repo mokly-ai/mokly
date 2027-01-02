@@ -195,10 +195,11 @@ the reference at one commit, as
 
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without
-changing the publication. The live app makes the screen behind an overlay inert,
-traps focus and returns it to the trigger on a dismissal. The exact geometry is
-the viewer top bar and panel compositions in [Viewer
-compositions](./folio-viewer.md).
+changing the publication. To open or close an overlay changes only the `panel`
+key of the address, and every other byte stays. The live app makes the screen
+behind an overlay inert, traps focus and returns it to the trigger on a
+dismissal. The exact geometry is the viewer top bar and panel compositions in
+[Viewer compositions](./folio-viewer.md).
 
 The pill and History open tabs of the [command
 palette](./viewer-chrome-palette.md), which ⌘K also opens. That page gives
