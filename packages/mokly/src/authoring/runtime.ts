@@ -1,5 +1,4 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 
 import type * as React from "react";
@@ -9,7 +8,13 @@ import type { InstanceEdit } from "../generated/sidecar/InstanceEdit.js";
 import type { RemovedField } from "../generated/sidecar/RemovedField.js";
 import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 
-import { failOnAuthoringErrors, runningSession } from "./errors.js";
+import {
+  earlierCompileHint,
+  failOnAuthoringErrors,
+  runsInAnotherCompile,
+  runningSession,
+} from "./errors.js";
+import { linkToken } from "./link-tokens.js";
 import type { RenderContext } from "./types.js";
 import type { SourcePaths } from "./usage.js";
 
@@ -149,7 +154,14 @@ export class AuthoringRuntime {
     styles: React.Context<StyleCapture | null>;
   };
 
-  constructor(react?: typeof React) {
+  /**
+   * `compile` is one object for all runtimes of one evaluated compile. The
+   * default runtime, which code outside each compile uses, has none.
+   */
+  constructor(
+    react?: typeof React,
+    readonly compile?: object,
+  ) {
     if (react) this.reactValue = react;
   }
 
@@ -178,7 +190,9 @@ export class AuthoringRuntime {
   session(): RenderSession {
     const session = this.currentSession();
     if (!session)
-      throw new Error("Mokly markers require a sidecar render context");
+      throw new Error(
+        `Mokly markers require a sidecar render context${runsInAnotherCompile(this) ? earlierCompileHint : ""}`,
+      );
     return session;
   }
 
@@ -198,7 +212,7 @@ export class AuthoringRuntime {
   definitionLink(target: unknown, fragment?: string, source?: string): string {
     const active = this.currentSession();
     if (active) return active.link(target, fragment, source);
-    const token = `mock:mokly-reference-${randomBytes(24).toString("hex")}`;
+    const token = linkToken(this.compile !== undefined);
     this.links.set(token, {
       target,
       ...(fragment !== undefined ? { fragment } : {}),

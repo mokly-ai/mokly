@@ -206,7 +206,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   synchronous and an `AsyncLocalStorage` is empty or out of date in a listener
   of another async context. `AuthoringRuntime.currentSession` reads this record
   first. Outside a render, such as in a loader of a story, it reads the
-  `AsyncLocalStorage` that `withSession` fills. A helper
+  `AsyncLocalStorage` that `withSession` fills. Each evaluation gives its
+  runtimes one `compile` object, so `runsInAnotherCompile` knows when a listener
+  of an earlier compile runs in a render, and the error names that cause.
+  [`src/authoring/link-tokens.ts`](../authoring/link-tokens.ts) makes the tokens
+  of `mockLink()` calls outside a render. `logicalLink` of
+  [`src/sidecar/render-session.ts`](./render-session.ts) gives a token of an
+  earlier compile a name of its own, and the composition in `mokly-html` adds
+  the same words to its error for that name. A helper
   reads its props outside `withAuthoringErrors`, so an error of an author's
   getter gets no mark.
 - [`src/sidecar/page-render.ts`](./page-render.ts) holds `renderPage`, which

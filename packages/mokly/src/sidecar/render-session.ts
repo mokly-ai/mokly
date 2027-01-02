@@ -1,4 +1,5 @@
 import { withAuthoringErrors } from "../authoring/errors.js";
+import { earlierCompileLink } from "../authoring/link-tokens.js";
 import { validateDestination } from "../authoring/links.js";
 import { nestedSite } from "../authoring/nested-renders.js";
 import { definitionData } from "../authoring/runtime.js";
@@ -156,12 +157,26 @@ export function renderSession(
     },
     logicalLink(value) {
       const deferred = runtime.links.get(value);
-      return deferred
-        ? session.link(deferred.target, deferred.fragment, deferred.source)
-        : value;
+      if (deferred)
+        return session.link(
+          deferred.target,
+          deferred.fragment,
+          deferred.source,
+        );
+      return madeInCompile(generation, value)
+        ? value
+        : (earlierCompileLink(value) ?? value);
     },
   };
   return session;
+}
+
+/** Whether a runtime of this compile made a link token, also with a later fragment. */
+function madeInCompile(generation: Generation, value: string): boolean {
+  const token = value.split("#", 1)[0]!;
+  return [generation, ...generation.graphs.values()].some(({ runtime }) =>
+    runtime.links.has(token),
+  );
 }
 
 export function unknownLinkDefinition(

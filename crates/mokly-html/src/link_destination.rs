@@ -123,7 +123,20 @@ pub(crate) fn resolve_path(
 /// The words of a catalogue link whose target does not exist, with the path
 /// as input.
 pub(crate) fn missing_target(path: &str) -> MessageText {
-    MessageText::from(fixed!("link target "))
+    let message = MessageText::from(fixed!("link target "))
         .input(path)
-        .fixed(fixed!(" does not exist"))
+        .fixed(fixed!(" does not exist"));
+    if !is_earlier_compile_link(path) {
+        return message;
+    }
+    message.fixed(fixed!(
+        "; the code can belong to an earlier compile, so remove its event listener when the module runs again"
+    ))
+}
+
+/// Whether the sidecar named this path for a `mockLink()` result of a compile
+/// that the running render does not belong to.
+fn is_earlier_compile_link(path: &str) -> bool {
+    path.strip_prefix("mokly-earlier-compile-")
+        .is_some_and(|token| token.len() == 48 && token.bytes().all(|b| b.is_ascii_hexdigit()))
 }

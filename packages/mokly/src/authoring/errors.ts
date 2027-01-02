@@ -30,6 +30,15 @@ export function runningSession(
   return render?.session;
 }
 
+/** Ends the error of a helper that no render of its own compile runs. */
+export const earlierCompileHint =
+  "; the code can belong to an earlier compile, so remove its event listener when the module runs again";
+
+/** Whether a render of another compile runs the code of this runtime's compile. */
+export function runsInAnotherCompile({ compile }: AuthoringRuntime): boolean {
+  return !!compile && !!running && running.runtime.compile !== compile;
+}
+
 /**
  * Whether React calls a component again, without props or hooks, only to name it
  * in the trace of another error. React names the caller for its own trace.

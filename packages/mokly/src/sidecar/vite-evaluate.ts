@@ -81,7 +81,7 @@ async function replay(
   } catch {
     /* Page-only consumers need no React. */
   }
-  generation.runtime = new AuthoringRuntime(react);
+  generation.runtime = new AuthoringRuntime(react, {});
   const graphs = recipe.folderGraphs ?? [];
   if (!graphs.length) {
     generation.exports = await replayGraph(
@@ -98,7 +98,7 @@ async function replay(
   const stories: BundleExports["stories"] = {};
   const previews: NonNullable<BundleExports["previews"]> = {};
   for (const graph of graphs) {
-    const runtime = new AuthoringRuntime(react);
+    const runtime = new AuthoringRuntime(react, generation.runtime.compile);
     const exports = await replayGraph(
       generation,
       {

@@ -30,7 +30,7 @@ export function evaluate(generation: Generation): BundleExports {
     } catch {
       /* Page-only consumers need no React. */
     }
-    generation.runtime = new AuthoringRuntime(react);
+    generation.runtime = new AuthoringRuntime(react, {});
     const storyUses = new StoryUses(generation, {
       runtime: generation.runtime,
       folder: "",
