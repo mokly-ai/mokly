@@ -26,6 +26,7 @@ use crate::fragments::Fragments;
 use crate::imported_assets;
 use crate::leases::FinishPreparation;
 use crate::runtime::Runtime;
+use crate::runtime_base::LoadedPreloads;
 use crate::source_lease::LeasedTree;
 use crate::stylesheets::StylesheetAttempt;
 use crate::{bundle_styles, declarations, module_styles, sources, stylesheets};
@@ -109,7 +110,7 @@ impl JavaScriptGraph {
             CompilerName::Vite => true,
         };
         let mut side = self.runtime.side(config);
-        let cache = self.runtime.cache_handle(&config.repo_root, vite);
+        let mut cache = self.runtime.cache_handle(&config.repo_root, vite);
         let assets = sources::reader(&self.runtime, config, &side);
         let mut inputs = DeliveryInputs {
             persistence: None,
@@ -138,6 +139,9 @@ impl JavaScriptGraph {
                 .get(&generation.css_context)
                 .and_then(Weak::upgrade)
             {
+                if let Some(preloads) = &prepared.preloads {
+                    cache = cache.with_inputs(Arc::new(LoadedPreloads(preloads.clone())));
+                }
                 attempt = Some(StylesheetAttempt {
                     compiler: prepared.compiler.clone(),
                     context: prepared.context.clone(),

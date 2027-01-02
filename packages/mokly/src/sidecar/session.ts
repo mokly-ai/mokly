@@ -13,6 +13,7 @@ import { bundleResult, restore, reuse, restoredResult } from "./compiled.js";
 import { describe } from "./describe.js";
 import { SidecarError, detail, protocol } from "./errors.js";
 import { KeptContext } from "./kept-context.js";
+import { observeLateLoads } from "./late-preload-loads.js";
 import { watchMainFolders } from "./load-storybook-main.js";
 import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
@@ -84,6 +85,8 @@ export class Session {
         "generation" in request.params
           ? this.generations.get(request.params.generation)
           : undefined;
+      if (generation && !generation.compiled.vite)
+        observeLateLoads(generation.params.sourceRoot);
       const run = () =>
         withStorybookIo(() =>
           withViteNodePeers(generation, () => this.dispatch(request)),

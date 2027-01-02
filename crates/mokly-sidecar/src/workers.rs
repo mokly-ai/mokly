@@ -8,6 +8,7 @@ use mokly_model::message_text::MessageText;
 use crate::error::{Error, Result};
 use crate::operations::Operation;
 use crate::pool_options::Launch;
+use crate::preload_key::PreloadKey;
 use crate::storybook::MainLoad;
 use crate::wire::{MethodResult, Request};
 
@@ -107,8 +108,8 @@ impl SpawnFailure {
 pub trait WorkerFactory: Send + Sync {
     /// Start one sidecar, preserving successful child creation in every failure.
     fn spawn(&self, launch: &Launch) -> std::result::Result<Spawned, SpawnFailure>;
-    /// The digest of the repository files that Node loads before a sidecar of `launch`, if any.
-    fn preloads(&self, _launch: &Launch) -> Option<String> {
+    /// What the keys of a sidecar of `launch` hold for the modules of `NODE_OPTIONS`, if any.
+    fn preloads(&self, _launch: &Launch) -> Option<PreloadKey> {
         None
     }
 }

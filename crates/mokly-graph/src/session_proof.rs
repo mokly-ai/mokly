@@ -36,6 +36,9 @@ impl Session {
     ) -> Option<ContentIdentity> {
         match read {
             ComparisonRead::Document | ComparisonRead::Closure => {
+                if !self.state.cache.holds() {
+                    return None;
+                }
                 let plan = self.state.plans.get(route)?;
                 let mut bytes = Vec::with_capacity(plan.key.0.len() + 32);
                 bytes.extend_from_slice(plan.key.0.as_bytes());

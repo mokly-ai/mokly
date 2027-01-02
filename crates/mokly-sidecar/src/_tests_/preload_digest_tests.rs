@@ -1,74 +1,13 @@
-//! The names that need no Node process to know that they give no file of the repository, and the key
-//! of the files that the other names give.
+//! The key of the files that the modules of `NODE_OPTIONS` load.
 
 use std::fs;
 use std::path::Path;
 
 use crate::base_preloads::{PreloadAnswer, PreloadAnswers};
 use crate::node_options::NodeOptions;
+use crate::preload_key::PreloadState;
 
-use super::{Preloads, installed};
-
-#[test]
-fn only_a_name_that_can_give_a_repository_file_needs_a_lookup() {
-    let folder = tempfile::tempdir().unwrap();
-    let root = dunce::canonicalize(folder.path()).unwrap();
-    let repository = root.join("repository");
-    for path in [
-        "repository/node_modules/tool",
-        "repository/node_modules/@scope/tool",
-        "repository/node_modules/itself",
-        "repository/packages/own",
-        "node_modules/above",
-    ] {
-        fs::create_dir_all(root.join(path)).unwrap();
-    }
-    for file in ["hooks.mjs", "node_modules/tool/index.js"] {
-        fs::write(repository.join(file), "").unwrap();
-    }
-    fs::write(root.join("outside.cjs"), "").unwrap();
-    fs::write(repository.join("package.json"), r#"{"name":"itself"}"#).unwrap();
-    fs::write(repository.join(".pnp.cjs"), "").unwrap();
-    let absolute = |path: &str| root.join(path).to_str().unwrap().to_owned();
-    let address = |path: &str| {
-        let start = if cfg!(windows) { "file:///" } else { "file://" };
-        format!("{start}{}", absolute(path))
-    };
-    for (name, expected) in [
-        ("tool".to_owned(), true),
-        ("tool/register".to_owned(), true),
-        ("@scope/tool/register".to_owned(), true),
-        ("above".to_owned(), true),
-        (absolute("outside.cjs"), true),
-        (absolute("repository/node_modules/tool/index.js"), true),
-        ("unknown".to_owned(), false),
-        ("itself/hooks".to_owned(), false),
-        ("./hooks.mjs".to_owned(), false),
-        ("./hooks".to_owned(), false),
-        ("../outside.cjs".to_owned(), true),
-        ("./node_modules/tool/index.js".to_owned(), true),
-        ("./node_modules/tool/index".to_owned(), true),
-        ("./gone".to_owned(), false),
-        (absolute("repository/.pnp.cjs"), true),
-        (absolute("repository/hooks.mjs"), false),
-        (address("repository/hooks.mjs"), false),
-        (address("repository/node_modules/tool/index.js"), true),
-        (address("repository/node_modules/tool/index.js?a"), false),
-    ] {
-        assert_eq!(installed(&repository, &name), expected, "{name}");
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn a_linked_workspace_package_needs_a_lookup() {
-    let folder = tempfile::tempdir().unwrap();
-    let root = dunce::canonicalize(folder.path()).unwrap();
-    fs::create_dir_all(root.join("packages/own")).unwrap();
-    fs::create_dir_all(root.join("node_modules")).unwrap();
-    std::os::unix::fs::symlink(root.join("packages/own"), root.join("node_modules/own")).unwrap();
-    assert!(!installed(&root, "own"));
-}
+use super::{Files, Preloads};
 
 /// The modules of `options` in a folder where each `./` name gives the file with this name.
 fn preloads(root: &Path, options: &str) -> Preloads {
@@ -85,9 +24,9 @@ fn preloads(root: &Path, options: &str) -> Preloads {
         .collect();
     let answers = PreloadAnswers {
         modules,
-        options: vec![],
+        ..Default::default()
     };
-    Preloads::new(root.into(), options, Some(answers), root.into())
+    Preloads::new(root.into(), root, options, answers, Files::default())
 }
 
 #[test]
@@ -98,7 +37,7 @@ fn the_key_holds_the_order_the_lookup_the_path_and_the_bytes_of_each_file() {
             fs::write(root.join(name), text).unwrap();
         }
     }
-    let key = |options: &str| preloads(folder.path(), options).current_key();
+    let key = |options: &str| preloads(folder.path(), options).digest();
     let first = key("--import=./a.mjs --import=./b.mjs");
     assert!(first.is_some());
     for changed in [
@@ -115,7 +54,7 @@ fn the_key_holds_the_order_the_lookup_the_path_and_the_bytes_of_each_file() {
     assert_eq!(key("--import=tool"), None);
 
     let same = preloads(other.path(), "--import=./a.mjs --import=tool -r ./b.mjs");
-    assert_eq!(same.current_key(), key("--import=./a.mjs -r ./b.mjs"));
+    assert_eq!(same.digest(), key("--import=./a.mjs -r ./b.mjs"));
 }
 
 #[test]
@@ -126,7 +65,7 @@ fn a_file_that_changes_during_a_run_gives_a_key_of_this_run_only() {
     let run = || preloads(folder.path(), "--import=./a.mjs");
     let key = |preloads: &Preloads| {
         preloads.check();
-        preloads.current_key()
+        preloads.digest()
     };
     let (first, second) = (run(), run());
     let before = key(&first);
@@ -144,26 +83,49 @@ fn a_file_that_changes_during_a_run_gives_a_key_of_this_run_only() {
 }
 
 #[test]
-fn a_failed_lookup_gives_a_key_of_this_run_only() {
-    let folder = tempfile::tempdir().unwrap();
-    let run = || {
-        let options = NodeOptions::parse("--import=./a.mjs".to_owned()).unwrap();
-        Preloads::new(folder.path().into(), options, None, folder.path().into()).current_key()
-    };
-    assert!(run().is_some());
-    assert_ne!(run(), run());
-}
-
-#[test]
 fn an_absolute_name_gives_both_sides_one_key() {
     let (folder, base) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     fs::write(folder.path().join("a.mjs"), "a").unwrap();
     let head = preloads(folder.path(), "--import=./a.mjs");
     let side = Preloads::new(
         head.installation.clone(),
+        base.path(),
         NodeOptions::parse("--import=./a.mjs".to_owned()).unwrap(),
-        Some(head.answers.clone()),
-        base.path().into(),
+        head.answers.clone(),
+        Files::default(),
     );
-    assert_eq!(head.current_key(), side.current_key());
+    assert_eq!(head.digest(), side.digest());
+}
+
+#[test]
+fn the_key_holds_the_bytes_of_each_loaded_file_and_the_versions_of_the_packages() {
+    let (folder, base) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let package = |version: &str| {
+        let text = format!(r#"{{"name":"tool","version":"{version}"}}"#);
+        fs::write(folder.path().join("tool.json"), text).unwrap();
+    };
+    for (root, value) in [(folder.path(), "one"), (base.path(), "one")] {
+        fs::write(root.join("a.mjs"), "").unwrap();
+        fs::write(root.join("value.json"), value).unwrap();
+    }
+    let side = |root: &Path| {
+        let options = NodeOptions::parse("--import=./a.mjs".to_owned()).unwrap();
+        let answers = PreloadAnswers::default();
+        let files = Files {
+            repository: [root.join("value.json")].into(),
+            manifests: [folder.path().join("tool.json")].into(),
+        };
+        Preloads::new(folder.path().into(), root, options, answers, files)
+    };
+    package("1.0.0");
+    let first = side(folder.path());
+    assert_eq!(first.digest(), side(base.path()).digest());
+
+    fs::write(base.path().join("value.json"), "two").unwrap();
+    assert_ne!(first.digest(), side(base.path()).digest());
+
+    package("2.0.0");
+    assert_ne!(first.digest(), side(folder.path()).digest());
+    first.check();
+    assert_ne!(first.digest(), side(folder.path()).digest());
 }

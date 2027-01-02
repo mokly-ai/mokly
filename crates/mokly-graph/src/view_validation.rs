@@ -106,6 +106,7 @@ impl ViewValidation {
                 let base = session.state.plans.get(route);
                 let head = slot.session.state.plans.get(slot.route);
                 matches!((base, head), (Some(base), Some(head)) if base.key == head.key)
+                    && slot.session.state.cache.holds()
             })
             .and_then(|slot| slot.validation.input(slot.route));
         let fallback = head.as_ref().map(|input| &input.document.artifact);

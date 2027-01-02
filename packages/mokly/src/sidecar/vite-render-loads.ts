@@ -2,6 +2,7 @@ import path from "node:path";
 
 import type { Generation } from "./bundle.js";
 import { SidecarError } from "./errors.js";
+import { withLateLoads } from "./late-preload-loads.js";
 import type { ModulePaths } from "./module-paths.js";
 import { partOfFile } from "./part-renderers.js";
 import {
@@ -41,8 +42,8 @@ export function withRepositoryLoads<T extends object>(
   handle: string,
   result: T,
 ): T & { repositoryLoads?: Record<string, string> } {
-  const { vite } = generation.compiled;
-  const since = vite && loadsSince();
+  if (!generation.compiled.vite) return withLateLoads(result);
+  const since = loadsSince();
   if (!since) return result;
   let known = renders.get(generation);
   if (!known) renders.set(generation, (known = new Map()));

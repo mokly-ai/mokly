@@ -11,4 +11,12 @@ modules: Array<PreloadAnswer>,
 /**
  * The options that a base process needs in front of the modules, to find their imports.
  */
-options: Array<string>, };
+options: Array<string>,
+/**
+ * The options that a trial needs in front of the modules, to tell the files that they load.
+ */
+record: Array<string>,
+/**
+ * The files of `loaded` that no commit has, because Git ignores them.
+ */
+ignored: Array<string>, };

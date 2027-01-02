@@ -18,6 +18,7 @@ use crate::pool_releases::Notice;
 use crate::pool_start::StartLease;
 use crate::pool_state::{Slot, State};
 use crate::pool_timing::Reason;
+use crate::preload_key::PreloadKey;
 use crate::source_digests::{SourceDigests, SystemSourceDigests};
 use crate::wire::MethodResult;
 use crate::workers::{Clock, SpawnFailure, WorkerFactory};
@@ -42,8 +43,8 @@ pub trait SidecarPool: Send + Sync {
     fn release_generation(&self, generation: &str, epoch: u64);
     /// Apply the served-recipe write rule after the core directly reuses a live state.
     fn served_generation(&self, generation: &str, epoch: u64);
-    /// The digest of the repository files that Node loads before a process in `source_root`, if any.
-    fn preloads(&self, _source_root: &Path) -> Option<String> {
+    /// What the keys of `source_root` hold for the modules of `NODE_OPTIONS`, if any.
+    fn preloads(&self, _source_root: &Path) -> Option<PreloadKey> {
         None
     }
     /// Record a store-served render without sending a call or starting a process.
@@ -185,6 +186,8 @@ impl Pool {
             }
             return Err(error);
         }
+        // An edit can come between the last check of these modules and their load in this process.
+        self.factory.preloads(&launch);
         self.lock().replacement_reasons.remove(&index);
         span.record("status", "ok");
         if let Some(recycle) = &recycle {

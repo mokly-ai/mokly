@@ -11,10 +11,11 @@ use crate::pool_claim::CallClaim;
 use crate::pool_options::Launch;
 use crate::pool_recycle::replace;
 use crate::pool_releases::Release;
+use crate::preload_key::PreloadKey;
 use crate::wire::MethodResult;
 
 impl SidecarPool for Pool {
-    fn preloads(&self, source_root: &Path) -> Option<String> {
+    fn preloads(&self, source_root: &Path) -> Option<PreloadKey> {
         self.factory.preloads(&Launch {
             repository: source_root.into(),
             ..self.launch.clone()
