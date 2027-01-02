@@ -50,15 +50,16 @@ that selects the override and process mode. The
 [file listing rule](../../docs/protocol/mokly-git.md#file-listings) gives the
 reason and the Git source evidence.
 
-The runner sets `GIT_NO_LAZY_FETCH=1` for ordinary commands. Promisor base reads
-first list metadata without blob sizes. They fetch missing requested blobs and
-attribute files before listing sizes. A Git build that ignores the lazy-fetch
-control can still fetch a missing tree during a tree query or sparse-index
-listing. So `ls-tree` and the listings keep `FullTree` when the repository has
-a promisor remote. `GitRepositories::open` reads `remote.*.promisor` and
-`extensions.partialClone` with one plain `config` command. The opened
-repository keeps the promisor remotes for its tree reads, its listings, and its
-object fetches.
+The runner sets `GIT_OPTIONAL_LOCKS=0` for every command, so `git status` does
+not write the index. It sets `GIT_NO_LAZY_FETCH=1` for ordinary commands.
+Promisor base reads first list metadata without blob sizes. They fetch missing
+requested blobs and attribute files before listing sizes. A Git build that
+ignores the lazy-fetch control can still fetch a missing tree during a tree
+query or sparse-index listing. So `ls-tree` and the listings keep `FullTree`
+when the repository has a promisor remote. `GitRepositories::open` reads
+`remote.*.promisor` and `extensions.partialClone` with one plain `config`
+command. The opened repository keeps the promisor remotes for its tree reads,
+its listings, and its object fetches.
 
 On Unix, the plain group avoids the exec hook that forces a fork of the core.
 Every other call keeps the session and Linux subreaper setup, including
