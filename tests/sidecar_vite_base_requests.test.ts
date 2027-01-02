@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import test from "node:test";
 
 import {
@@ -9,6 +10,7 @@ import {
   working,
 } from "./fixtures/vite_base_builds.js";
 import { reviewPage } from "./fixtures/vite_review.js";
+import { write } from "./helpers/native_resolution.js";
 
 const exported = (side: string) => ({
   "packages/local/package.json": JSON.stringify({
@@ -102,4 +104,33 @@ test("a refused load that a package handles gives the files that decided it at e
   await fixture.sidecar.call("shutdown");
   assert.equal(second.body, "MODULE_NOT_FOUND");
   assert.ok(second.rendered.includes(working(".gitignore")));
+});
+
+test("a base that a new process cannot evaluate gives the files that its modules loaded", async (context) => {
+  const theme = "tools/theme.cjs";
+  const fixture = await viteBase(
+    context,
+    `if (process.getBuiltinModule("node:fs").existsSync(__dirname + "/marker")) require("../../${theme}");
+     exports.value = () => "value";`,
+    {},
+    (side) => ({ [theme]: `throw new Error("${side} fails");` }),
+  );
+  const bundle = await fixture.compile();
+  const { generation } = bundle;
+  await fixture.sidecar.call("describe", { generation });
+  await write(path.join(fixture.head, "node_modules/reader/marker"), "");
+  await fixture.replaceWorker();
+  await fixture.sidecar.call("restoreGeneration", {
+    ...bundle,
+    params: fixture.params,
+  });
+  await assert.rejects(
+    fixture.sidecar.call("describe", { generation }),
+    (error: Error & { repositoryLoads?: Record<string, string> }) => {
+      assert.match(error.message, /base fails/u);
+      assert.ok(error.repositoryLoads?.[theme]);
+      return true;
+    },
+  );
+  await fixture.sidecar.call("shutdown");
 });

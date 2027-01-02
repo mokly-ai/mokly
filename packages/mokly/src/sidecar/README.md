@@ -1478,6 +1478,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   modules of a render to its result. It follows the module graph from the module
   of the handle, its renderer, and its preview, and returns at once in a process
   that loaded no repository file.
+  `baseRender` adds them to a failed story and to a thrown error of a base too, with each
+  file in whose place the base got other code. `failReplay` does this for the evaluation of
+  a base, which each new process repeats before it renders.
   [`vite-react-peers.ts`](./vite-react-peers.ts) builds that table after setup
   using the setup's aliases. A selected copy whose manifest links to itself gives
   `null` for the manifest and the known subpaths. Mokly's first resolver claims React imports and

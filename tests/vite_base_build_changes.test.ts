@@ -140,8 +140,13 @@ for (const [name, base, head, status] of [
     };
     assert.equal(changesStatus, status, stderr);
     const late = pages.find((page) => page.path === "late");
+    const html = path.join(
+      root,
+      "mokly-static/static/mokly-generated/late/index.html",
+    );
+    assert.match(await fs.readFile(html, "utf8"), /buildhead/u);
     assert.equal(
-      late?.changes?.kind,
+      late!.changes?.kind,
       status === "ready" ? "unmodified" : undefined,
     );
     assert.equal(/base fails/u.test(stderr), status === "unavailable", stderr);

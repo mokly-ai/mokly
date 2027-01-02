@@ -250,7 +250,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   hold the final Markdown allowlist and the URL policy of composed documents.
 - [`src/error.rs`](./src/error.rs) defines `HtmlError`, the typed composition
   failure with its authoring diagnostics.
-  Its `repository_loads` gives the repository files that Node loaded for a failed
+  Its `repository_loads` gives the
+  [repository files](../../docs/protocol/mokly-sidecar-render-records.md) of a failed
   document of a base.
   [`src/error_text.rs`](./src/error_text.rs) gives `HtmlError::text` and the
   text of its internal error as a `MessageText` of `mokly-model`: the crate

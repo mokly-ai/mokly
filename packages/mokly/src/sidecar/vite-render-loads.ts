@@ -7,6 +7,7 @@ import { partOfFile } from "./part-renderers.js";
 import {
   loadedFiles,
   loadsSince,
+  mappedPaths,
   nodeModules,
   reached,
   sidePaths,
@@ -65,7 +66,7 @@ export function withRepositoryLoads<T extends object>(
 
 /**
  * Run a render of a base. Its failure, a failed story or a thrown error, gets the repository files
- * that Node loaded, and a file in whose place the base got other code or an error has no digest. The
+ * of its modules, and a file in whose place the base got other code or an error has no digest. The
  * core compares them with the files of the head render before it shows that one in this place.
  */
 export async function baseRender<T extends object>(
@@ -74,32 +75,67 @@ export async function baseRender<T extends object>(
   handle: string,
   run: () => Promise<T>,
 ): Promise<T> {
-  const failed = <F extends object>(failure: F): F => {
+  const loads = () => {
     const file = handle.slice(0, handle.lastIndexOf("#"));
-    const roots = rootNames(generation, handle, file);
     const graph = graphOf(generation, file);
-    const replaced = replacedFiles(reached(moduleFiles(paths, graph, roots)));
-    const repositoryLoads = {
-      ...Object.fromEntries(replaced.map((name) => [name, ""])),
-      ...withRepositoryLoads(generation, handle, {}).repositoryLoads,
-    };
-    return Object.keys(repositoryLoads).length
-      ? Object.assign(failure, { repositoryLoads })
-      : failure;
+    const roots = rootNames(generation, handle, file);
+    return failureLoads(paths, moduleFiles(paths, graph, roots), (file) =>
+      graph.imports.has(paths.name(file)),
+    );
   };
   let result: T;
   try {
     result = await run();
   } catch (error) {
-    throw failed(
-      error instanceof SidecarError
-        ? error
-        : new SidecarError("render-failed", detail(error)),
-    );
+    throw withLoads(error, loads());
   }
-  return "reason" in result
-    ? failed(result)
-    : withRepositoryLoads(generation, handle, result);
+  if (!("reason" in result))
+    return withRepositoryLoads(generation, handle, result);
+  const repositoryLoads = loads();
+  return Object.keys(repositoryLoads).length
+    ? { ...result, repositoryLoads }
+    : result;
+}
+
+/**
+ * Rethrow the error of an evaluation. A new process evaluates a base again before it renders, so
+ * this error can be the one of each render of the base.
+ */
+export function failReplay(generation: Generation): (error: unknown) => never {
+  return (error) => {
+    const paths = mappedPaths(generation);
+    if (!paths) throw error;
+    const { modules, folderGraphs = [] } = generation.compiled.vite!;
+    const fetches = folderGraphs.flatMap(({ fetches }) => fetches);
+    const installed = nodeModules(paths, [...modules, ...fetches]);
+    const files = [...installed.values()];
+    throw withLoads(
+      error,
+      failureLoads(paths, files, () => false),
+    );
+  };
+}
+
+function failureLoads(
+  paths: ModulePaths,
+  files: readonly string[],
+  known: (file: string) => boolean,
+): Record<string, string> {
+  const replaced = replacedFiles(reached(files));
+  return {
+    ...Object.fromEntries(replaced.map((name) => [name, ""])),
+    ...loadedFiles(paths, files, known),
+  };
+}
+
+/** A page can freeze the error that it throws, so the loads belong to a new one. */
+function withLoads(error: unknown, loads: Record<string, string>): unknown {
+  if (!Object.keys(loads).length) return error;
+  const own = error instanceof SidecarError ? error : undefined;
+  const code = own?.code ?? "render-failed";
+  const failure = new SidecarError(code, detail(error), own?.postcss);
+  failure.repositoryLoads = loads;
+  return failure;
 }
 
 /** The graph names of the modules that a render starts from. */
