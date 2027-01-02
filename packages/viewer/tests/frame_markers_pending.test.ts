@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { MarkerState } from "../src/host/types.js";
+import type { FrameAway } from "../src/shell/frame_layout_context.js";
 import { ShellFrameMarkers } from "../src/shell/frame_markers.js";
 import {
   ShellFrameRegistry,
@@ -68,6 +69,12 @@ function markersFixture() {
     uniqueIds: true,
   };
   return {
+    /** Name why the frame of `compared` does not show. */
+    away: (cause: FrameAway) => {
+      for (const session of registry.values())
+        if (session.identity.entryPath === "compared")
+          session.layout = { ...session.layout, away: cause };
+    },
     compared,
     failed,
     host,
@@ -96,6 +103,27 @@ test("a pending marker keeps its state, and a marker whose frame leaves becomes 
   assert.deepEqual(states.slice(1), [
     [measured[0], { id: "compared", status: "unavailable", cause: "unknown" }],
   ]);
+});
+
+test("a pending marker keeps the latest cause of its state, also when only the cause changed", () => {
+  const { away, compared, markers, pending, show, states, targets, kept } =
+    markersFixture();
+  markers.update(targets);
+  show([kept]);
+  markers.changed();
+  away("other-view");
+  markers.changed();
+  const latest = [
+    { id: "kept", status: "hidden" },
+    { id: "compared", status: "unavailable", cause: "other-view" },
+  ];
+  assert.deepEqual(states.at(-1), latest);
+
+  const reported = states.length;
+  pending.add(compared);
+  show([kept, compared]);
+  markers.changed();
+  assert.deepEqual(states.slice(reported), []);
 });
 
 test("the first states of new markers wait until every marker has one", () => {

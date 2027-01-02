@@ -55,6 +55,10 @@ test("a mouse hovers the pill's frame until it leaves, and a touch does not", as
   assert.deepEqual(states(), rest);
   fireEvent.pointerEnter(frame, { pointerType: "mouse" });
   assert.deepEqual(states(), { ...rest, hovered: true });
+  // A touch during the hover ends nothing.
+  fireEvent.pointerEnter(frame, { pointerType: "touch" });
+  fireEvent.pointerLeave(frame, { pointerType: "touch" });
+  assert.deepEqual(states(), { ...rest, hovered: true });
   fireEvent.pointerLeave(frame, { pointerType: "mouse" });
   assert.deepEqual(states(), rest);
 });

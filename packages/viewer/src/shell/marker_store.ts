@@ -50,10 +50,6 @@ export class MarkerStore {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
-  /** The last placement of a marker, if the viewer measured it for this target. */
-  placed(target: MarkerTarget): MarkerPlacement | undefined {
-    return this.snapshot.find((item) => sameMarkerTarget(item.target, target));
-  }
   set(next: readonly MarkerPlacement[]): void {
     if (samePlacement(this.snapshot, next)) return;
     this.snapshot = next;

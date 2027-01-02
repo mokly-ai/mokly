@@ -61,6 +61,10 @@ export function PublicationPill({
   const theme = useSharedUiTheme();
   const quiet = useMemo(() => quietOnMutedUiTheme(theme), [theme]);
   const [hovered, setHovered] = useState(false);
+  // A touch hovers nothing, and ends no hover of a pointer that stays.
+  const hover = (next: boolean) => (event: PointerEvent) => {
+    if (event.pointerType !== "touch") setHovered(next);
+  };
   return (
     <span
       className={
@@ -68,10 +72,8 @@ export function PublicationPill({
       }
       data-hovered={hovered || undefined}
       data-pressed={pressed || undefined}
-      onPointerEnter={(event: PointerEvent) =>
-        setHovered(event.pointerType !== "touch")
-      }
-      onPointerLeave={() => setHovered(false)}
+      onPointerEnter={hover(true)}
+      onPointerLeave={hover(false)}
       title={title}
     >
       {waiting ? (

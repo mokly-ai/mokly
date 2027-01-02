@@ -12,6 +12,7 @@ import {
 } from "./frame_instances.js";
 import {
   markerElementDemand,
+  sameMarkerTarget,
   sameMarkerTargets,
 } from "./frame_marker_elements.js";
 import { measureMarker, showsScope } from "./frame_marker_measurement.js";
@@ -29,6 +30,11 @@ import type { MarkerPlacement, MarkerStore } from "./marker_store.js";
 export class ShellFrameMarkers {
   private targets: readonly MarkerTarget[] = [];
   private lastStates: readonly MarkerState[] | undefined;
+  /**
+   * The last placements, each with the latest state of its target. The store
+   * keeps an older one when a new state draws the same.
+   */
+  private placed: readonly MarkerPlacement[] = [];
   /** Whether each of the current targets had a state in one evaluation. */
   private settled = false;
   /** The current evaluation. A new list and disposal end it too. */
@@ -65,6 +71,7 @@ export class ShellFrameMarkers {
     this.pass += 1;
     if (invalid) {
       this.invalid = true;
+      this.placed = [];
       this.store.set([]);
       this.report(new Error("Marker ids must be unique."));
       return;
@@ -161,7 +168,9 @@ export class ShellFrameMarkers {
         visible: Boolean(rect),
       });
       if (status === "pending") {
-        const kept = this.store.placed(target);
+        const kept = this.placed.find((placement) =>
+          sameMarkerTarget(placement.target, target),
+        );
         if (kept) placements.push(kept);
         complete &&= this.settled;
         continue;
@@ -228,6 +237,7 @@ export class ShellFrameMarkers {
     placements: readonly MarkerPlacement[],
     complete: boolean,
   ): void {
+    this.placed = placements;
     this.store.set(placements);
     if (!complete) return;
     this.settled = true;

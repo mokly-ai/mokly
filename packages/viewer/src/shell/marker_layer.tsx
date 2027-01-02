@@ -32,10 +32,13 @@ export function MarkerLayer({ layerRef, markers, store }: MarkerLayerProps) {
   const current = useMemo(
     () =>
       new Map(
-        readMarkerTargets(markers).list.map((target, index) => [
-          target.id,
-          { content: markers[index]?.content, target },
-        ]),
+        // An entry without a usable id reads as one with an empty id, and
+        // never draws, so it must not hide a marker whose id is empty.
+        readMarkerTargets(markers).list.flatMap((target, index) =>
+          "unavailable" in target
+            ? []
+            : [[target.id, { content: markers[index]?.content, target }]],
+        ),
       ),
     [markers],
   );

@@ -108,3 +108,26 @@ test("the marker layer draws no content at a placement of an earlier target", (t
   view.rerender(<MarkerLayer markers={[marker([1])]} store={store} />);
   assertSameElement(view.queryByText("pin"), null);
 });
+
+test("an entry without a usable id hides no marker whose id is empty", (t) => {
+  let unmount = () => {};
+  t.after(() => unmount());
+  registerDom(t);
+  const markers = [
+    { id: "", element: mainElement("desktop"), content: <span>pin</span> },
+    { id: 42 } as unknown as ViewerMarker,
+  ];
+  const [target] = readMarkerTargets(markers).list;
+  const store = new MarkerStore();
+  store.set([
+    {
+      id: "",
+      rect: { left: 0, top: 20, width: 40, height: 20 },
+      status: "visible",
+      target: target!,
+    },
+  ]);
+  const view = render(<MarkerLayer markers={markers} store={store} />);
+  unmount = view.unmount;
+  assert.ok(view.getByText("pin"));
+});
