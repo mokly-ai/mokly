@@ -1,13 +1,13 @@
-import { realpathSync } from "node:fs";
 import nodeModule, {
   createRequire,
   isBuiltin,
   registerHooks,
 } from "node:module";
 import type { LoadHookSync } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
-import { earlyLookups } from "./early-lookups.js";
+import { earlyLookups, realFile } from "./early-lookups.js";
+import type { FilenameArguments } from "./early-lookups.js";
 import {
   recordFile,
   requestContext,
@@ -26,9 +26,8 @@ import {
   searchPaths,
   sideFile,
 } from "./resolve-paths.js";
-import type { Parent, ResolveOptions } from "./resolve-paths.js";
-import { viteMissingImport } from "./vite-lookup-paths.js";
-import { moduleUrl, nodeFile } from "./vite-node-files.js";
+import { refusedImport, viteMissingImport } from "./vite-lookup-paths.js";
+import { moduleUrl } from "./vite-node-files.js";
 import { recordReactPath } from "./vite-setup-react.js";
 
 /** The side that a hook serves now, with the paths of a base, or nothing outside its work. */
@@ -41,14 +40,6 @@ interface SideHook extends ActiveHook {
 interface ActiveBase extends ActiveHook {
   paths: ModulePaths;
 }
-
-/** The arguments of the function with which Node finds the file of a `require`. */
-type FilenameArguments = [
-  request: string,
-  parent?: Parent,
-  isMain?: boolean,
-  options?: ResolveOptions,
-];
 
 /** The registered hooks, with the newest one first, as Node runs them. */
 const hooks: SideHook[] = [];
@@ -73,7 +64,7 @@ export function registerSideHooks(
 export function answerResolve(): void {
   if (answered) return;
   answered = true;
-  const native = earlyLookups(() => servedBase() !== undefined);
+  const native = earlyLookups(() => activeBases().map(({ paths }) => paths));
   if (!native) return;
   const conditions = resolveConditions();
   if (!conditions)
@@ -228,7 +219,7 @@ function baseFile(
   const hooked =
     !chosen &&
     (decided(active) ||
-      active.some(({ paths }) => baseSource(paths, importer)));
+      active.some(({ paths }) => inside(paths.sourceRoot, importer)));
   let found: string | undefined;
   try {
     if (chosen && options?.paths)
@@ -240,7 +231,9 @@ function baseFile(
       );
     found ??= find(request, options);
   } catch (error) {
-    if (!hooked || !viteMissingImport(error)) throw error;
+    // A package in a folder above the base can also refuse the request.
+    if (!hooked || !(viteMissingImport(error) || refusedImport(error)))
+      throw error;
     try {
       return runHooks(active, conditions, call);
     } catch {
@@ -285,16 +278,3 @@ function mapFile(
     find: () => file,
   });
 }
-
-/** The real path of a file without the query of `tsx`, or the name itself without a file. */
-function realFile(name: string): string {
-  const file = nodeFile(pathToFileURL(name).href) ?? name;
-  try {
-    return realpathSync.native(file);
-  } catch {
-    return file;
-  }
-}
-
-const baseSource = (paths: ModulePaths, file: string): boolean =>
-  inside(paths.sourceRoot, file) && paths.repositoryOwned(file);

@@ -50,6 +50,18 @@ impl RenderError {
         }
     }
 
+    /// The repository files that Node loaded for a failed render of a base.
+    pub(crate) fn sidecar_loads(&self) -> Option<&BTreeMap<String, String>> {
+        match self {
+            Self::Sidecar {
+                source: Error::Remote {
+                    repository_loads, ..
+                },
+            } => Some(repository_loads),
+            _ => None,
+        }
+    }
+
     /// The failure of the transform of a stylesheet.
     pub(crate) fn into_transform(self) -> CssError {
         match self.diagnostic() {

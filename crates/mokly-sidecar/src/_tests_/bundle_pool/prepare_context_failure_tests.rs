@@ -188,6 +188,7 @@ fn each_prepare_context_failure_takes_the_recovery_of_its_error_kind() {
                     message: "fixture protocol failure".into(),
                     lookups: None,
                     changed_layouts: Default::default(),
+                    repository_loads: Default::default(),
                 })
             },
             events: &["first: prepareContext attempt", "first: kill"],
@@ -203,6 +204,7 @@ fn each_prepare_context_failure_takes_the_recovery_of_its_error_kind() {
                     message: "fixture preparation failed".into(),
                     lookups: None,
                     changed_layouts: Default::default(),
+                    repository_loads: Default::default(),
                 })
             },
             events: &[

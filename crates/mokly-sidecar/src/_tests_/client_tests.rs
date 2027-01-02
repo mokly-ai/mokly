@@ -13,7 +13,7 @@ use crate::methods::{Call, Empty, Hello};
 use crate::wire::{Event, Frame, MethodResult, Request, Response};
 
 #[test]
-fn hello_communicates_timing_opt_in_without_changing_default_wire_bytes() {
+fn hello_asks_for_marks_and_only_then_for_timings() {
     for enabled in [false, true] {
         let mock = Unimock::new((
             TransportMock::send
@@ -23,9 +23,9 @@ fn hello_communicates_timing_opt_in_without_changing_default_wire_bytes() {
                     assert_eq!(
                         wire["params"],
                         if enabled {
-                            json!({"timings":true})
+                            json!({"marks":true,"timings":true})
                         } else {
-                            json!({})
+                            json!({"marks":true})
                         }
                     );
                     Ok(())

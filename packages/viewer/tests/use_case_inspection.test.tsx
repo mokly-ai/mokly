@@ -7,6 +7,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
+import { createRef } from "react";
+
+import type { MoklyViewerHandle } from "../src/host/types.js";
+import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 
 import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -171,4 +175,91 @@ test("one step without usage disables the switch and says why, although another 
   within(viewer.container).getByText(
     "Component inspection is unavailable for this view.",
   );
+});
+
+for (const layout of ["full", "compact"] as const)
+  test(`in the ${layout} layout a use case opens on its opening views and step again after a page or a document`, async (t) => {
+    const ref = createRef<MoklyViewerHandle>();
+    const viewer = await renderHostedViewer(t, { ...TOUR, ref }, layout);
+    const select = async (screenPath: string) => {
+      act(() => ref.current?.select({ screenPath }));
+      await act(flush);
+    };
+    const checked = (name: string) =>
+      viewer.container.querySelector<HTMLInputElement>(
+        `[data-frames-toggle="${name}"]`,
+      )?.checked;
+    const picker = () =>
+      within(viewer.container).queryByRole<HTMLSelectElement>("combobox", {
+        name: "Frame",
+      });
+    const shown = () => ({
+      desktop: checked("desktop"),
+      mobile: checked("mobile"),
+      step: picker()?.value,
+    });
+    const opening = shown();
+    assert.deepEqual(
+      opening,
+      layout === "full"
+        ? { desktop: true, mobile: false, step: undefined }
+        : { desktop: false, mobile: true, step: "step-0-mobile-light" },
+    );
+    const other = layout === "full" ? "mobile" : "desktop";
+    for (const between of ["guide", "product"]) {
+      await press(
+        viewer.container.querySelector<HTMLInputElement>(
+          `[data-frames-toggle="${other}"]`,
+        )!,
+      );
+      const control = picker();
+      if (control)
+        await act(async () => {
+          fireEvent.change(control, {
+            target: { value: "step-1-desktop-light" },
+          });
+          await flush();
+        });
+      const changed = shown();
+      assert.equal(changed[other], true);
+      assert.equal(changed.step, control ? "step-1-desktop-light" : undefined);
+      await select(between);
+      assert.equal(checked("desktop"), undefined);
+      await select("tour");
+      assert.deepEqual(shown(), opening, between);
+    }
+  });
+
+test("a use case keeps its views while the window crosses the layout breakpoint and comes back", async (t) => {
+  let compact = false;
+  const listeners = new Set<() => void>();
+  const viewer = await renderHostedViewer(t, TOUR, undefined, () =>
+    t.mock.method(window, "matchMedia", (query: string) => ({
+      get matches() {
+        return query === NARROW_SHELL && compact;
+      },
+      addEventListener: (_type: string, listener: () => void) =>
+        listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) =>
+        listeners.delete(listener),
+    })),
+  );
+  const toggle = (name: string) =>
+    viewer.container.querySelector<HTMLInputElement>(
+      `[data-frames-toggle="${name}"]`,
+    )!;
+  const shown = () => ["desktop", "mobile"].map((name) => toggle(name).checked);
+  const cross = async (next: boolean) => {
+    compact = next;
+    await act(async () => {
+      for (const listener of listeners) listener();
+      await flush();
+    });
+  };
+  await press(toggle("mobile"));
+  assert.deepEqual(shown(), [true, true]);
+  await cross(true);
+  assert.deepEqual(shown(), [false, true]);
+  await cross(false);
+  assert.deepEqual(shown(), [true, true]);
 });

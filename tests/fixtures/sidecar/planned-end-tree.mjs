@@ -18,6 +18,6 @@ createInterface({ input: process.stdin }).on("line", async (line) => {
     method === "hello"
       ? { version: "test" }
       : { text: `${process.pid} ${descendant.pid}`, dependencies: [] };
-  process.stdout.write(`${JSON.stringify({ id, result })}\n`);
+  process.stdout.write(`\x1e${JSON.stringify({ id, result })}\n`);
 });
 setInterval(() => {}, 60_000);

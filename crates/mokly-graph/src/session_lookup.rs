@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use mokly_html::prepared_root::PreparedRoot;
-use mokly_model::runtime_diagnostic::RuntimeCode;
 
 use crate::base_files;
 use crate::cache::Artifact;
@@ -132,10 +131,8 @@ impl Session {
 /// build that the head loaded, and then the failure is a result of its own.
 fn stands_in(head: &Artifact, composed: &Result<Arc<Artifact>>) -> bool {
     match composed {
-        Ok(own) => !rendered(own) && !base_files::replaces(own, head),
-        Err(GraphError::Html { source }) => source
-            .runtime_diagnostic()
-            .is_none_or(|diagnostic| diagnostic.code != RuntimeCode::Bundle),
+        Ok(own) => !rendered(own) && !base_files::replaces(base_files::repository_loads(own), head),
+        Err(GraphError::Html { source }) => !base_files::replaces(&source.repository_loads(), head),
         Err(_) => true,
     }
 }

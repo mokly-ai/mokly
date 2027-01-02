@@ -35,6 +35,11 @@ pub(crate) fn finish(
     let inputs = bundle.stamp.vite_env.iter();
     let inputs = inputs.filter_map(|input| Some((&input.name, input.digest.as_ref()?)));
     repository_loads::observe(inputs, tree)?;
+    let mut environment = bundle.render.environment.clone();
+    if let Some(preloads) = runtime.pool.preloads(&side.source_root) {
+        environment.push(':');
+        environment.push_str(&preloads);
+    }
     let watch = bundle_watch::inputs(runtime, &side, &bundle, result)?;
     bundle_repairs::keep(runtime, &side, &bundle, &watch);
     let lease = Arc::new(PreparedLease {
@@ -63,7 +68,7 @@ pub(crate) fn finish(
             import_links: bundle.import_links.clone(),
             module_digests: bundle.module_digests.clone(),
             imported_assets: bundle.imported_assets.clone(),
-            environment: bundle.render.environment.clone(),
+            environment,
             resolution_digests: bundle.render.resolution_digests.clone(),
             storybook_previews: bundle.render.storybook_previews.clone(),
             root_modules: bundle.root_modules.clone(),

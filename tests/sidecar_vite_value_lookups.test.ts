@@ -78,7 +78,7 @@ testViteVersions(
         transformer,
         '@import "fixture-palette/theme.css";',
       );
-      await installPackage(context, fixture.root, "fixture-palette", {
+      await installPackage(fixture.root, "fixture-palette", {
         "package.json": '{"name":"fixture-palette","version":"1.0.0"}',
         "theme.css": ".palette { color: teal }",
       });

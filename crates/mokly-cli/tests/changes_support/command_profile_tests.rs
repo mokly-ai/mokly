@@ -230,7 +230,7 @@ const { createInterface } = require("node:readline");
     const result = method === "hello"
       ? { version: process.env.FIXTURE_MOKLY_VERSION }
       : { text: JSON.stringify(process.env.MOKLY_HEAP_GROWTH_PERCENT ?? null), dependencies: [] };
-    process.stdout.write(JSON.stringify({ id, result }) + "\n");
+    process.stdout.write("\x1e" + JSON.stringify({ id, result }) + "\n");
   }
 })();
 "#;

@@ -77,7 +77,7 @@ test("a highlight that rejects before it takes the claim keeps the active instan
   const missing = { ...host.instance, key: "f".repeat(64) };
   await act(async () => {
     await assert.rejects(host.handle().highlightInstances([missing]), {
-      message: "This instance is unavailable in the current view.",
+      code: "missing-instance",
     });
   });
   await act(flush);

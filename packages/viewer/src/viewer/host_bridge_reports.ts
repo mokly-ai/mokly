@@ -6,6 +6,7 @@ import { FrameError } from "@mokly/frame/internal";
 
 import { viewerFailures } from "../host/failures.js";
 import type { ViewerEvents } from "../host/types.js";
+import { AbsentInstanceError } from "../shell/frame_instances.js";
 
 import { PickEndDelivery } from "./pick_end_delivery.js";
 
@@ -36,5 +37,13 @@ export function useHostBridgeReports(
     },
     [report],
   );
-  return { pickEnds, report, reportElement };
+  /** An instance operation rejects with the code of a match that failed. */
+  const reportInstance = useCallback(
+    (error: unknown) => {
+      const safe = report(error, "frame");
+      return error instanceof AbsentInstanceError ? error : safe;
+    },
+    [report],
+  );
+  return { pickEnds, report, reportElement, reportInstance };
 }

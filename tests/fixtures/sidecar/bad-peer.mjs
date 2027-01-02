@@ -1,3 +1,5 @@
 process.stdin.once("data", () => {
-  process.stdout.write('{"event":"diagnostic","params":{"message":"early"}}\n');
+  process.stdout.write(
+    '\x1e{"event":"diagnostic","params":{"message":"early"}}\n',
+  );
 });

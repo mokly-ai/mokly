@@ -170,7 +170,6 @@ export function useHostBridgeEvents({
     (session: ShellFrameSession, event: FrameEvent) => {
       if (event.type === "canvas-pointer") return;
       const current = inspection?.sessions().includes(session) ?? false;
-      const visible = inspection?.visibleSessions().includes(session) ?? false;
       const ownedPick = current && Boolean(pickSessions.current?.has(session));
       const ownedPresentation = current && geometry.owns(session);
       if (event.type === "error") {
@@ -183,15 +182,16 @@ export function useHostBridgeEvents({
         picking.ends.deliver();
         return;
       }
-      if (!current || !visible || !validFrameUsage(session)) return;
-      if (event.type === "hover" || event.type === "click")
-        receiveInstance(
-          session,
-          event.key,
-          event.boxes,
-          event.type,
-          event.element,
-        );
+      if (event.type !== "hover" && event.type !== "click") return;
+      // The visibility check reads the layout of the frame.
+      if (!inspection?.isVisible(session) || !validFrameUsage(session)) return;
+      receiveInstance(
+        session,
+        event.key,
+        event.boxes,
+        event.type,
+        event.element,
+      );
     },
     [
       clearInspection,

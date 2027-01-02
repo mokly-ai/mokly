@@ -101,7 +101,7 @@ for await (const line of createInterface({input:process.stdin})) {
     const css=fs.readFileSync(request.params.file);
     result={text:css.toString(),classMap:{},namedExports:{},sourceDigest:createHash('sha256').update(css).digest('hex'),dependencies:{},importedBy:{},metadataInputs:{}};
   }
-  process.stdout.write(JSON.stringify({id:request.id,result})+'\n');
+  process.stdout.write('\x1e'+JSON.stringify({id:request.id,result})+'\n');
 }
 "#).unwrap();
     }).await;

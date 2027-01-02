@@ -18,6 +18,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar.ts`](../sidecar.ts) is the sidecar process entry, which
   reads framed requests from the binary and writes one response for each. For
   a request with `quiet: true`, it silences consumer output until the reply.
+- [`src/sidecar/process-end.ts`](./process-end.ts) holds `endIdleProcess`,
+  which `src/sidecar.ts` calls when its request loop is over. It ends the
+  process after half a second in which only message ports kept it alive, and
+  leaves it alone while a file, a timer, a socket or a child of the consumer
+  is active. Node does not report work in a worker thread or in its thread
+  pool, so that work does not hold the end back. `drained` waits until a stream is written.
 - [`src/sidecar/heap_growth.ts`](./heap_growth.ts) holds
   `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
   `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
@@ -28,15 +34,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [sidecar memory contract](../../../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
   owns the rule.
 - [`src/sidecar/preload-lookup.ts`](./preload-lookup.ts) is a program of its
-  own. The core runs it before a process of a base, and it writes the results of
-  `preloadAddresses` in
+  own. The core runs it to find the modules of `NODE_OPTIONS` for one side, and it
+  writes the results of `preloadAnswers` in
   [`src/sidecar/preload-addresses.ts`](./preload-addresses.ts). That function
-  asks Node for each module of `NODE_OPTIONS`, first from the base sources and
-  then from the working repository, by the
-  [base preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md).
+  asks Node for each module, first from the sources of the side and then from the
+  working repository, by the
+  [preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md). It gives
+  the address that a process of a base needs, and the path of each file of the
+  repository. The core reads these files for the render keys.
   [`src/sidecar/preload-trial.ts`](./preload-trial.ts) is the program that the
-  core then starts with the inherited `NODE_OPTIONS`. Its output tells that Node
-  loaded each module of them.
+  core starts with the inherited `NODE_OPTIONS` before a process of a base. Its
+  output tells that Node loaded each module of them.
 - [`src/sidecar/timing-output.ts`](./timing-output.ts) holds `timingOutput`,
   which wraps standard error: timing records start on their own line and use
   the original writer, and its `quiet` control drops every other write.
@@ -252,7 +260,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   regular file, with its resolved file, and the names of the absent
   candidates. Its `PreviewProbe` also keeps the digests of the other present
   candidates and the link targets that the probe saw. `previewModules` gives
-  the selected files. `namePreviews` adds each logical name from the compiler's
+  the selected files, and `previewFiles` the paths that they have in their
+  folders, which a failed evaluation names. `namePreviews` adds each logical name from the compiler's
   entry edges. `recordPreviewInputs` adds every candidate to the
   physical and metadata inputs, and `previewsCurrent` checks the selection
   again before a reuse.
@@ -349,8 +358,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 
   `mixedLoadHooksSupported` in
   [`src/sidecar/postcss-loader-options.ts`](./postcss-loader-options.ts) tells
-  the Node releases that load CommonJS right when a hook takes part: 22.22.3,
-  24.11.1, 25.1, and later releases of each line. In the other releases, the
+  the Node releases that load a CommonJS module for which an asynchronous loader
+  gives no source: 22.22.3, 24.11.1, 25.1, later releases of each of these lines, and
+  each newer line. In the other releases, the
   load hook reads the source of a CommonJS module that an asynchronous loader
   leaves empty, such as the one of Storybook. When a hook gives the source of an
   imported CommonJS module, Node can also look up its packages before any resolve
@@ -360,8 +370,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node's own `require` for such a module, which has no such fault. The hook
   applies it to each module whose source it reads, and on Node 22 to every
   load. The Vite hooks of `vite-node-peers.ts` and `vite-config-resolution.ts`
-  apply it in the other affected releases, and on a base in every release. The
-  hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
+  apply it in the other affected releases only, so the two sides run the same
+  loaders of a project. The hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
   Node's own `require` skips the asynchronous loaders of a project, so no other
   load gets it. It also needs a file, so a module that only a hook knows stays
   as it is. The guard changes no environment value, so presets and stories read
@@ -1473,7 +1483,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node where Node finds a file.
   The early lookup of a module whose source a hook gives calls the function with only
   the request and its caller, on each release. When Node finds nothing for it on a
-  base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
+  base, or for a file of the base a package in a folder above the base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
   `require.resolve`. A package that calls the function in this way, such as `resolve-from`
   or an instrumentation, gets the same.
   So the package is there whenever the project registered its hook,
@@ -1501,6 +1511,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   modules of a render to its result. It follows the module graph from the module
   of the handle, its renderer, and its preview, and returns at once in a process
   that loaded no repository file.
+  `baseRender` adds them to a failed story and to a thrown error of a base too, with each
+  file in whose place the base got other code. `failReplay` does this for the evaluation of
+  a base, which each new process repeats before it renders.
   [`vite-react-peers.ts`](./vite-react-peers.ts) builds that table after setup
   using the setup's aliases. A selected copy whose manifest links to itself gives
   `null` for the manifest and the known subpaths. Mokly's first resolver claims React imports and

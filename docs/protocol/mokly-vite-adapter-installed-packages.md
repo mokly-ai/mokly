@@ -89,13 +89,20 @@ item itself, and it keeps this render for its own reads. Another base never
 takes it, also under an equal key.
 
 The base sources can lack such a file, for example a build that Git ignores.
-Then the base also renders the item itself. When that render fails, or when it
-gives a failed story, the base takes the head render. It does not do so when the
-base got its own code, or an error, in place of a file that the head loaded. That
-failure is a result of the base.
+Then the base also renders the item itself. When that render throws an error, or
+when it gives a failed story, the base takes the head render. It does not do so
+when the base got other bytes, or an error, in place of a file that the head
+loaded. That failure is a result of the base. The rule is the same for an entry
+of each kind, for a component inside a screen, and for a base that a new process
+cannot evaluate again.
 
 The record holds no failed lookup. So a file that only the base has, and for
 which the head render looked without success, causes no base render.
+
+Decision: a changed file makes each failure of a base render a result of the base,
+also when another cause made the render fail. Nothing proves that the file had no
+effect. Rejected: the head render in its place, because Changes then shows
+"unmodified" for an item that had no base render.
 
 Decision: the render gives the files, and a second render happens only when a
 file differs. Rejected: a base render of each page that reaches a package whose
