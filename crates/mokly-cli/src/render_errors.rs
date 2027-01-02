@@ -68,7 +68,7 @@ pub(crate) fn location(source: &SourceLocation, feeds: LineFeeds) -> Message {
 }
 
 /// Catalogue codes whose exact messages contain structural location lines.
-pub(crate) fn has_location_lines(code: diagnostic::Code) -> bool {
+fn has_location_lines(code: diagnostic::Code) -> bool {
     matches!(
         code,
         diagnostic::Code::DuplicateExport
@@ -79,21 +79,43 @@ pub(crate) fn has_location_lines(code: diagnostic::Code) -> bool {
     )
 }
 
-/// The text of a catalogue issue: its location, entry path, and inner code
-/// tag around its message. The fixed words of the message stay fixed, and
-/// its values are input. An issue with location lines is a block that keeps
-/// the line feeds of its message. Another issue stays on one line.
-pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
+/// The parts of a catalogue issue that the build, the base, and watched Serve
+/// print alike. Each printer adds its own prefix and width around them.
+pub(crate) struct IssueParts {
+    /// The layout of the line feeds of the message: an issue with location
+    /// lines is a block that keeps them, and another issue stays on one line.
+    pub(crate) feeds: LineFeeds,
+    /// The inner code tag and the space after it.
+    pub(crate) tag: Message,
+    /// The message in that layout. Its fixed words stay fixed, and its values
+    /// are input.
+    pub(crate) message: Message,
+}
+
+pub(crate) fn issue_parts(issue: &Issue) -> IssueParts {
     let feeds = if has_location_lines(issue.code) {
         LineFeeds::Keep
     } else {
         LineFeeds::Escape
     };
-    let message = Message::new().text_with(&issue.message, feeds);
-    let tag = Message::new()
-        .fixed(fixed!("[mokly/"))
-        .fixed(issue.code.as_fixed())
-        .fixed(fixed!("] "));
+    IssueParts {
+        feeds,
+        tag: Message::new()
+            .fixed(fixed!("[mokly/"))
+            .fixed(issue.code.as_fixed())
+            .fixed(fixed!("] ")),
+        message: Message::new().text_with(&issue.message, feeds),
+    }
+}
+
+/// The text of a catalogue issue: its location, entry path, and inner code
+/// tag around its message.
+pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
+    let IssueParts {
+        feeds,
+        tag,
+        message,
+    } = issue_parts(issue);
     if issue.message_has_location {
         return tag.append(message);
     }
