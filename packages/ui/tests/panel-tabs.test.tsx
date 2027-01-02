@@ -171,6 +171,24 @@ test("the strip lists a host's tabs after Inspect and Browse in the host's order
   assert.deepEqual(chosen, [notes, "agent", notes, "inspect"]);
 });
 
+test("a tab body that mounts hidden starts at its top when it first shows, and keeps its place afterwards", () => {
+  const body = (hidden: boolean) => (
+    <PanelTabBody hidden={hidden} id="body" labelledBy="tab">
+      content
+    </PanelTabBody>
+  );
+  const { container, rerender } = render(body(true));
+  const panel = container.querySelector<HTMLElement>("#body")!;
+  // Firefox gives the box of a new body the place of an earlier one.
+  panel.scrollTop = 200;
+  rerender(body(false));
+  assert.equal(panel.scrollTop, 0);
+  panel.scrollTop = 120;
+  rerender(body(true));
+  rerender(body(false));
+  assert.equal(panel.scrollTop, 120);
+});
+
 test("the host's tab body holds the host's content in the hostTab slot, which the host receives", () => {
   const slot = createRef<HTMLDivElement>();
   const { rerender } = render(

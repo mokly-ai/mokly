@@ -21,6 +21,7 @@ import {
   WELCOME,
 } from "./canvas_selection_actions.js";
 import { passRenderingUpdates } from "./page_settling.js";
+import { browseTab } from "./panel_parts.js";
 import {
   canvasFrame,
   closeOpenSheet,
@@ -29,10 +30,6 @@ import {
   openPanelTab,
   viewportFrame,
 } from "./workspace_actions.js";
-
-/** The panel's scroller, which scrolls the body of the Browse tab. */
-const panelScroller = (page: Page) =>
-  page.locator('[data-floating-panel="right"] [data-floating-scroll]');
 
 /**
  * Inspect's details under the Layers tree, which scroll apart from it. The
@@ -106,7 +103,7 @@ test("a Variants row pressed in the Browse tab keeps its place, and Inspect then
   // A short window, so the Browse tab scrolls to reach Variants.
   await page.setViewportSize({ width: 1440, height: 520 });
   await page.goto("/view/example/components/action/");
-  const scroller = panelScroller(page);
+  const scroller = browseTab(page);
   // First the reader selects an element in Inspect, and scrolls its details
   // to their end, away from Selection. Inspect then opens away from Selection
   // unless a later request scrolls it.

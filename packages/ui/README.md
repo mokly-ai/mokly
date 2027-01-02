@@ -270,8 +270,11 @@ shows or changes its width. It does the same after a change of its tabs that
 moves or cuts a selected tab that showed whole, while a reader's scroll that
 hides that tab holds until the next selection. For a selected tab wider than
 the room between the fades, the strip does not scroll while its label shows
-clear, and else it centres the label. A hidden body stays mounted, so its
-folded sections and fields keep their state. `PanelHostTabBody` is the body of one
+clear, and else it centres the label. Each `PanelTabBody` fills the panel's
+body and scrolls apart from the other tabs, so the `FloatingPanel` that holds
+the tabs takes no `scroll`. A hidden body stays mounted, so its folded
+sections, its fields, and its scroll place keep their state. A body that
+mounts hidden starts at its top when it first shows. `PanelHostTabBody` is the body of one
 of a host's tabs: it holds the host's content in a `hostTab` container of
 `HostSlot`, which carries no reset class, gives that container to `slotRef`,
 and fills the panel's body with it, so the host's content can fill the panel
