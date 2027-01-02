@@ -29,8 +29,8 @@ import type { MarkerPlacement, MarkerStore } from "./marker_store.js";
 export class ShellFrameMarkers {
   private targets: readonly MarkerTarget[] = [];
   private lastStates: readonly MarkerState[] | undefined;
-  /** The last placements of the current targets, in their order. */
-  private placed: readonly MarkerPlacement[] | undefined;
+  /** Whether each of the current targets had a state in one evaluation. */
+  private settled = false;
   /** The current evaluation. A new list and disposal end it too. */
   private pass = 0;
   private invalid = false;
@@ -61,7 +61,7 @@ export class ShellFrameMarkers {
     this.initialized = true;
     this.targets = targets;
     this.lastStates = undefined;
-    this.placed = undefined;
+    this.settled = false;
     this.pass += 1;
     if (invalid) {
       this.invalid = true;
@@ -71,7 +71,7 @@ export class ShellFrameMarkers {
     }
     this.invalid = false;
     if (!targets.length) {
-      this.publish([]);
+      this.publish([], true);
       return;
     }
     for (const session of this.demandElements().keys())
@@ -123,10 +123,11 @@ export class ShellFrameMarkers {
   }
 
   /**
-   * Place each marker. A marker whose measurement is pending keeps its last
-   * placement and holds no other marker, but the first placements of a list of
-   * targets wait until every marker has one. An error callback can start a new
-   * evaluation or dispose of the viewer, and this one then publishes nothing.
+   * Place each marker. A marker whose measurement is pending holds no other
+   * marker. It keeps its last placement when that placement is of its current
+   * target, and has none otherwise. The first states of a list of targets wait
+   * until every marker has one. An error callback can start a new evaluation or
+   * dispose of the viewer, and this one then publishes nothing.
    */
   private evaluate(): void {
     if (!this.initialized || this.disposed || this.invalid) return;
@@ -134,7 +135,8 @@ export class ShellFrameMarkers {
     const layer = this.layer();
     const placements: MarkerPlacement[] = [];
     const sessions = this.sessions();
-    for (const [index, target] of this.targets.entries()) {
+    let complete = true;
+    for (const target of this.targets) {
       const session = sessions.find((candidate) =>
         showsScope(candidate, target),
       );
@@ -159,12 +161,12 @@ export class ShellFrameMarkers {
         visible: Boolean(rect),
       });
       if (status === "pending") {
-        const kept = this.placed?.[index];
-        if (!kept) return;
-        placements.push(kept);
+        const kept = this.store.placed(target);
+        if (kept) placements.push(kept);
+        complete &&= this.settled;
         continue;
       }
-      if (measurement?.failure) {
+      if (complete && measurement?.failure) {
         this.reportMeasurement(
           `${"element" in target ? "element" : "instance"}:${measurement.failure.cycle}`,
           measurement.failure.error,
@@ -174,6 +176,7 @@ export class ShellFrameMarkers {
       placements.push({
         id: target.id,
         status,
+        target,
         ...(status === "unavailable"
           ? {
               cause: markerCause(
@@ -190,7 +193,7 @@ export class ShellFrameMarkers {
         ...(rect && status === "visible" ? { rect } : {}),
       });
     }
-    this.publish(placements);
+    this.publish(placements, complete);
   }
 
   private place(
@@ -221,9 +224,13 @@ export class ShellFrameMarkers {
     });
   }
 
-  private publish(placements: readonly MarkerPlacement[]): void {
-    this.placed = placements;
+  private publish(
+    placements: readonly MarkerPlacement[],
+    complete: boolean,
+  ): void {
     this.store.set(placements);
+    if (!complete) return;
+    this.settled = true;
     const states = placements.map(({ id, status, cause, match }) => ({
       id,
       status,

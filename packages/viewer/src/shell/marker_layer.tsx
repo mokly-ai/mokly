@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { Ref } from "react";
 
 import {
@@ -6,9 +6,10 @@ import {
   type MarkerRecord,
 } from "@mokly/ui/embedded-layout";
 
-import { record } from "../components/data.js";
 import type { ViewerMarker } from "../host/types.js";
 
+import { sameMarkerTarget } from "./frame_marker_elements.js";
+import { readMarkerTargets } from "./host_targets.js";
 import type { MarkerStore } from "./marker_store.js";
 
 interface MarkerLayerProps {
@@ -17,31 +18,39 @@ interface MarkerLayerProps {
   store: MarkerStore;
 }
 
-/** React keeps host content declarative while the runtime supplies placement. */
+/**
+ * React keeps host content declarative while the runtime supplies placement. A
+ * placement that the viewer measured for an earlier target of its marker draws
+ * nothing, so the content never stands at the place of another target.
+ */
 export function MarkerLayer({ layerRef, markers, store }: MarkerLayerProps) {
   const placements = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
     store.getServerSnapshot,
   );
-  const content = new Map(
-    markers
-      .filter((marker) => record(marker))
-      .map((marker) => [marker.id, marker.content]),
+  const current = useMemo(
+    () =>
+      new Map(
+        readMarkerTargets(markers).list.map((target, index) => [
+          target.id,
+          { content: markers[index]?.content, target },
+        ]),
+      ),
+    [markers],
   );
   return (
     <MarkerLayerView
-      markers={placements.flatMap((placement): MarkerRecord[] =>
-        placement.status === "visible" && placement.rect
-          ? [
-              {
-                content: content.get(placement.id),
-                id: placement.id,
-                rect: placement.rect,
-              },
-            ]
-          : [],
-      )}
+      markers={placements.flatMap((placement): MarkerRecord[] => {
+        const { id, rect, status, target } = placement;
+        const marker = current.get(id);
+        return status === "visible" &&
+          rect &&
+          marker &&
+          sameMarkerTarget(target, marker.target)
+          ? [{ content: marker.content, id, rect }]
+          : [];
+      })}
       ref={layerRef}
     />
   );

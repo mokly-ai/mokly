@@ -45,12 +45,13 @@ function markersFixture() {
         },
   });
   const states: (readonly MarkerState[])[] = [];
+  const store = new MarkerStore();
   let shown: readonly ShellFrameSession[] = sessions;
   const markers = new ShellFrameMarkers(
     {} as HTMLElement,
     registry,
     () => shown,
-    new MarkerStore(),
+    store,
     () => ({ onMarkerChange: (next) => states.push(next) }),
     (error) => {
       host.onFailure();
@@ -75,6 +76,7 @@ function markersFixture() {
     pending,
     show: (next: readonly ShellFrameSession[]) => (shown = next),
     states,
+    store,
     targets,
   };
 }
@@ -112,6 +114,39 @@ test("the first states of new markers wait until every marker has one", () => {
       { id: "compared", status: "unavailable", cause: "unknown" },
     ],
   ]);
+});
+
+test("a marker whose target changed has no placement until its new target is measured, and holds no other marker", () => {
+  const { kept, compared, markers, pending, show, states, store, targets } =
+    markersFixture();
+  markers.update(targets);
+  const placed = () =>
+    store.getSnapshot().map(({ id, status }) => `${id} ${status}`);
+  assert.deepEqual(placed(), ["kept hidden", "compared hidden"]);
+
+  // The host keeps the id of the second marker and gives it the first target.
+  const list = [
+    targets.list[0]!,
+    { id: "compared", instance: reference(kept) },
+    { id: "added", instance: reference(compared) },
+  ];
+  pending.add(kept);
+  markers.update({ list, uniqueIds: true });
+  assert.deepEqual(placed(), ["kept hidden", "added hidden"]);
+  show([kept]);
+  markers.changed();
+  assert.deepEqual(placed(), ["kept hidden", "added unavailable"]);
+  // The states of the new list still wait for every marker.
+  assert.equal(states.length, 1);
+
+  pending.clear();
+  markers.changed();
+  assert.deepEqual(placed(), [
+    "kept hidden",
+    "compared hidden",
+    "added unavailable",
+  ]);
+  assert.equal(states.length, 2);
 });
 
 test("a host that changes or removes the markers from an error callback gets no state of the old ones", () => {
