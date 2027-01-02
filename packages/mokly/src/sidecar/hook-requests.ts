@@ -21,6 +21,8 @@ export type ResolveHook = (
 
 /** More frames than Mokly has above the call of Node. */
 const callSites = 6;
+/** More frames than one call of Node and its hooks has. */
+const hookCallSites = 60;
 let selecting = false;
 
 export interface ActiveHook {
@@ -102,15 +104,28 @@ export function selectedFile<T extends ActiveHook>(
 const unchanged: ResolveHook = (specifier, context, next) =>
   next(specifier, context);
 
+const helpers = "node:internal/modules/helpers";
+
 /** Whether `require.resolve` of Node made the request. A tool can give the same arguments. */
 function requireResolves(): boolean {
   const caller = getCallSites(callSites).find(({ scriptName }) =>
     scriptName.startsWith("node:"),
   );
-  return (
-    caller?.functionName === "resolve" &&
-    caller.scriptName === "node:internal/modules/helpers"
+  return caller?.functionName === "resolve" && caller.scriptName === helpers;
+}
+
+/**
+ * Whether Node runs its module hooks now for a `require.resolve`, in a release that runs them
+ * for that call. A `require`, and a tool that calls the loader itself, look the same to a hook.
+ */
+export function hookResolves(): boolean {
+  const caller = getCallSites(hookCallSites).find(
+    ({ functionName, scriptName }) =>
+      scriptName === helpers ||
+      (scriptName === "node:internal/modules/cjs/loader" &&
+        functionName !== "resolveForCJSWithHooks"),
   );
+  return caller?.scriptName === helpers && caller.functionName === "resolve";
 }
 
 export function requestContext(

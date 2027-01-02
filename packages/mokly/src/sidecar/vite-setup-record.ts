@@ -49,7 +49,7 @@ export class SetupRecord {
   readonly bundles = new Map<string, BundleSources>();
   /** The modules of the loads that have a record of their own, for an error that names one. */
   readonly loaded = new Set<string>();
-  /** The files that `require.resolve` found, where Node runs no hook for it. */
+  /** The files that `require.resolve` found. */
   readonly resolved: ResolvedFiles;
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
