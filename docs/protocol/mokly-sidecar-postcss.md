@@ -118,6 +118,8 @@ for each side. Base source witnesses compare with the pinned Git bytes. They
 never use a head source baseline. The base can also read a file of a workspace
 package through a link of the selected installation, such as the manifest that
 Node reads to resolve a computed `require`, or a data file that a plugin reads.
+It can also load an [ignored file or an unchanged build](./mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base)
+of the working tree.
 The resolved name of that witness is a file of the installation's repository,
 not of the extracted base. The core keeps the witness, also when only the base
 reads the file, and checks it at the path of the read. When that path is not

@@ -8,6 +8,7 @@ import type {
 } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { getCallSites } from "node:util";
 
 import type { ModulePaths } from "./module-paths.js";
 import { packageImport } from "./package-import-target.js";
@@ -79,7 +80,7 @@ export function resolveNodeFile(
   context: ResolveHookContext,
   resolve: NodeResolve,
 ): ResolveFnOutput {
-  const result = select(paths, specifier, context, resolve);
+  const result = selectNodeFile(paths, specifier, context, resolve);
   return sideModule(paths, specifier, context, result);
 }
 
@@ -134,7 +135,7 @@ export function sideModule(
 }
 
 /** A package import of a file of this side starts at the matching folder of the installation. */
-function select(
+export function selectNodeFile(
   paths: ModulePaths,
   specifier: string,
   context: ResolveHookContext,
@@ -210,7 +211,7 @@ function undefinedImport(error: unknown): boolean {
 }
 
 /** Whether Node loads a source that a compiler normally reads. */
-function loadable(file: string): boolean {
+export function loadable(file: string): boolean {
   if (/\.[jt]sx$/.test(file)) return false;
   return !/\.[cm]?ts$/.test(file) || !!process.features.typescript;
 }
@@ -248,10 +249,38 @@ export function nameQuery(name: string): string {
   return query;
 }
 
+/** The name that `tsx` requires now for the module that calls it. */
+let requested: string | undefined;
+
+/**
+ * The name when `tsx` itself calls the `require` that calls this. Since 4.23.16, `tsx` requires the
+ * first name for the module that calls it, and only the code that calls `require` tells this name
+ * from a file name with the same query.
+ */
+export function loaderName(specifier: string): string | undefined {
+  if (!nameQuery(specifier)) return undefined;
+  const caller = getCallSites(3)[2]?.scriptName ?? "";
+  return /[\\/]node_modules[\\/]/.test(caller) ? specifier : undefined;
+}
+
+/** Run the `require` of a module, whose name is a `loaderName` or no such name. */
+export function requireLoaderName<T>(
+  name: string | undefined,
+  run: () => T,
+): T {
+  const outer = requested;
+  requested = name;
+  try {
+    return run();
+  } finally {
+    requested = outer;
+  }
+}
+
 /**
  * Whether `tsx` loads the import. It adds its query to the first name itself, in its own
  * module or without an importer, and the modules that it loads have the query. Its loader
- * for ES modules has a query of its own. A name with a `?` in another module is a file name.
+ * for ES modules has a query of its own. Another name with a `?` is a file name.
  */
 export function loaderImport(
   specifier: string,
@@ -261,6 +290,8 @@ export function loaderImport(
     loaderQuery(parentURL) !== "" ||
     /[?&]tsx-namespace=/.test(parentURL ?? "") ||
     (nameQuery(specifier) !== "" &&
-      (!parentURL || parentURL.includes("/node_modules/")))
+      (!parentURL ||
+        parentURL.includes("/node_modules/") ||
+        specifier === requested))
   );
 }

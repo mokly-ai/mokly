@@ -1201,7 +1201,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
   esbuild, Node, or Next.js tries before the file that it selects.
   For an import that `tsx` loads, `loaderImport` in `vite-node-files.ts` tells that the
-  query of the name is no part of a file, and the TypeScript names count too.
+  query of the name is no part of a file, and the TypeScript names count too. Since `tsx` 4.23.16,
+  the importer of the first name is the module that calls the `require` of `tsx`. Then
+  `loaderName` tells this name from a file name, because the code of `tsx` makes the request.
   `probeNextConfig` also samples the selected config before Next.js reads it,
   because Mokly cannot see that read in each Next.js version. For an import
   through a TypeScript configuration, it records each file of `ExtendsBases`,
@@ -1406,9 +1408,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-written-files.ts`](./vite-written-files.ts) keeps the files that the
   `fs` calls of a process with a Vite setup write, with the state after the write,
   and the removals.
-  [`vite-written-inputs.ts`](./vite-written-inputs.ts) names those that a stylesheet
-  uses in `writtenInputs` of its result, and the core then does not compare them with
-  the base commit.
+  [`vite-written-inputs.ts`](./vite-written-inputs.ts) names those
+  that a stylesheet uses with the written text in `writtenInputs` of its result, and
+  the core then does not compare them with the base commit.
   `moduleUrl` gives the URL of each answer of `require.resolve`,
   because a resolver of the project can answer with the name of a builtin module,
   or with another name without a file. The hook of
@@ -1566,7 +1568,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   stays an output, also when the plugin removed it after the use.
 - [`vite-late-choices.ts`](./vite-late-choices.ts) tells what made Node take a file for a path
   or a `#` name: the `package.json` whose `main` or `imports` names it, and each path through a
-  link. It repeats the lookup, and only for a request that does not name the file itself. Node
+  link. It repeats the lookup, and only for a request that does not name the file itself. When a
+  `#` name leads to a package, the target counts as one that a package name selected, and the
+  `package.json` in the folder of the package is one of these files. Node
   keeps a `package.json` that it read. So when the repeated lookup gives another file,
   `firstManifest` of `vite-node-loads.ts` gives the bytes that the process saw first, and
   `lateInputs` asks for a fresh worker. Node can also read the file before Mokly does, such as
@@ -2094,6 +2098,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `import()` in a module without a bundle uses that copy when it is also the one
   of the project, or when the project has none. `otherSide` refuses a file of
   the working tree for a base.
+- [`src/sidecar/postcss-base-loads.ts`](./postcss-base-loads.ts) holds
+  `mapBaseLoads`, the module hooks that give a base its own
+  [repository files](../../../../docs/protocol/mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base)
+  when Node loads them. It uses the mapping of
+  [`vite-node-files.ts`](./vite-node-files.ts). Only a base loads this module.
+  [`postcss-own-lookups.ts`](./postcss-own-lookups.ts) marks the lookups of
+  Mokly itself, which move their result to the side without the hooks.
+  [`postcss-working-files.ts`](./postcss-working-files.ts) decides when the base
+  takes an ignored file or an unchanged build from the working tree. It reads
+  each file that decides this with `fs`, so that the read evidence has it.
+  [`postcss-ignored-files.ts`](./postcss-ignored-files.ts) asks Git whether a
+  commit can have a file.
+  [`postcss-base-packages.ts`](./postcss-base-packages.ts) selects the file of a
+  workspace package when its manifest on the base has other `exports` or another
+  `main`.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the

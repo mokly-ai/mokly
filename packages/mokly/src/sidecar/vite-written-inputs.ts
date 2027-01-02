@@ -1,30 +1,35 @@
 import fs from "node:fs";
 
+import { fileDigest } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { mappedSide } from "./vite-node-files.js";
 import { madeFile, wroteFiles } from "./vite-written-files.js";
 
-/** Name the files of a base that this process wrote and that a stylesheet uses. */
-export function writtenInputs(
+/**
+ * Name the files of a base that this process wrote and that a stylesheet uses. The digest of
+ * each use must be that of the written text, because another process can write before this one.
+ */
+export async function writtenInputs(
   paths: ModulePaths,
-  dependencies: ReadonlyMap<string, unknown>,
-  metadata: Record<string, unknown>,
-): { writtenInputs?: string[] } {
+  uses: Iterable<[file: string, digest: string | null]>,
+): Promise<{ writtenInputs?: string[] }> {
   if (!mappedSide(paths) || !wroteFiles()) return {};
-  const files = [...dependencies.keys(), ...Object.keys(metadata)].filter(
-    (file) =>
+  const names = new Set<string>();
+  for (const [file, digest] of uses)
+    if (
       inside(paths.sourceRoot, file) &&
       paths.repositoryOwned(file) &&
-      made(file),
-  );
-  const names = [...new Set(files.map((file) => paths.name(file)))].sort();
-  return names.length ? { writtenInputs: names } : {};
+      (await made(file, digest))
+    )
+      names.add(paths.name(file));
+  return names.size ? { writtenInputs: [...names].sort() } : {};
 }
 
-function made(file: string): boolean {
+async function made(file: string, digest: string | null): Promise<boolean> {
   try {
-    return madeFile(fs.realpathSync.native(file));
+    const real = fs.realpathSync.native(file);
+    return madeFile(real) && (await fileDigest(real)) === digest;
   } catch {
     return false;
   }

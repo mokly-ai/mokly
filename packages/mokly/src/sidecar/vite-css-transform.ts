@@ -257,6 +257,7 @@ export class ViteCssTransform {
       for (const winner of settled.winners)
         metadata.metadataInputs[input.paths.metadataName(winner)] = null;
       const changedLayouts = settleLayouts([metadata]);
+      const uses = [...dependencyDigests, ...Object.entries(metadata.inputs)];
       return {
         snapshot: {
           file,
@@ -274,7 +275,7 @@ export class ViteCssTransform {
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
           ...recordLateInputs(metadata, metadata.inputs),
-          ...writtenInputs(input.paths, dependencyDigests, metadata.inputs),
+          ...(await writtenInputs(input.paths, uses)),
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),

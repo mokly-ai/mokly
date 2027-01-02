@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
 import { nearestPackage } from "./package-lookup.js";
+import type { PackageLocation } from "./package-lookup.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { sideFile } from "./postcss-import-address.js";
 import { viteConfigSpecifier } from "./vite-config-specifier.js";
@@ -37,11 +38,17 @@ export function samePackage(one: string, other: string): boolean {
   return folder !== undefined && folder === packageFolder(other);
 }
 
-/** The folder of the nearest manifest with a name. A `dist` folder can have one without a name. */
 function packageFolder(file: string): string | undefined {
-  const inputs = new PhysicalInputs();
-  let own = nearestPackage(inputs, path.dirname(file));
+  return ownerPackage(new PhysicalInputs(), path.dirname(file))?.directory;
+}
+
+/** The nearest package with a name. A `dist` folder can have a manifest without a name. */
+export function ownerPackage(
+  inputs: PhysicalInputs,
+  directory: string,
+): PackageLocation | undefined {
+  let own = nearestPackage(inputs, directory);
   while (own && typeof own.manifest.values("name")[0] !== "string")
     own = nearestPackage(inputs, path.dirname(own.directory));
-  return own?.directory;
+  return own;
 }

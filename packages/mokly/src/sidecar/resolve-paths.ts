@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import nodeModule, { createRequire, isBuiltin } from "node:module";
 import type {
   ResolveFnOutput,
@@ -60,11 +61,13 @@ export function chainedHook(hook: ResolveHookSync): ResolveHookSync {
 
 /**
  * Replace the function with which Node finds the file of a `require`, in a release where
- * `require.resolve` runs the module hooks first. Only this function gets the `paths`.
+ * `require.resolve` runs the module hooks first. Only this function gets the `paths`. A hook
+ * that `decides` gets the file that Node found.
  */
 export function answerPaths(
   native: Parameters<typeof Reflect.apply>[0],
   bases: () => ModulePaths[],
+  decides: () => boolean,
 ): void {
   answering = true;
   Reflect.set(nodeModule, "_resolveFilename", (...args: unknown[]) => {
@@ -83,7 +86,7 @@ export function answerPaths(
         { paths: options.paths, parent },
         (paths, parent) =>
           String(find([request, parent, isMain, { ...options, paths }])),
-        (file) => sideFile(sides, request, file),
+        (file) => (decides() ? file : sideFile(sides, request, file)),
       );
     // The error of Node names the folders of the caller.
     return found || find(args);
@@ -213,4 +216,19 @@ function installedParent(
     filename: file,
     paths: resolve.paths("package") ?? [],
   });
+}
+
+/** Whether the base has the repository file of another side, such as the working tree. */
+export function hasBaseFile(paths: ModulePaths, real: string): boolean {
+  if (
+    inside(paths.sourceRoot, real) ||
+    real.split(path.sep).includes("node_modules") ||
+    paths.dependencyDirectory(real)
+  )
+    return false;
+  const root = paths.repositoryRoots.find((root) => inside(root, real));
+  return (
+    root !== undefined &&
+    existsSync(path.join(paths.sourceRoot, logical(root, real)))
+  );
 }

@@ -24,6 +24,7 @@ interface Write {
   /**
    * The state after the call, or nothing for a descriptor that can still write. The state of a
    * file that nobody can read, such as a link that leads back to itself, is `null`.
+   * So is the state of a file that a folder copy left as it was.
    */
   state: string | null | undefined;
   /** Whether this process removed the file while nobody else had saved it. */
@@ -35,7 +36,7 @@ const written = new Map<string, Write>();
 /** The removals that did not end yet. */
 const removals = new Set<Promise<void>>();
 const realPath = fs.realpathSync.native;
-const { lstatSync, statSync } = fs;
+const { lstatSync, readFileSync, statSync } = fs;
 let observed = false;
 
 /**
@@ -216,18 +217,32 @@ function fileState(file: string): string | null {
   }
 }
 
+/** Whether a copy wrote `file`. With `force: false` or a filter it leaves some files as they are. */
+function sameText(from: string, file: string): boolean {
+  try {
+    if (!statSync(file).isFile()) return false;
+    return readFileSync(from).equals(readFileSync(file));
+  } catch {
+    return false;
+  }
+}
+
 /** Keep `file`, or each file below this folder that the call took from `source`. */
 function keep(file: string, source = file, opens = false): void {
-  const write = (file: string) => {
-    const state = opens ? undefined : fileState(file);
-    written.set(file, { state, removed: false });
+  const write = (file: string, from = file) => {
+    if (from === file || sameText(from, file)) {
+      const state = opens ? undefined : fileState(file);
+      written.set(file, { state, removed: false });
+    } else if (!written.has(file))
+      written.set(file, { state: null, removed: false });
   };
   try {
     const real = realPath(file);
-    if (!statSync(source).isDirectory()) write(real);
+    if (!statSync(source).isDirectory())
+      write(real, source === file ? real : source);
     else
       for (const name of fs.readdirSync(source, { recursive: true }))
-        write(path.join(real, String(name)));
+        write(path.join(real, String(name)), path.join(source, String(name)));
   } catch {
     // The file is gone again.
   }
