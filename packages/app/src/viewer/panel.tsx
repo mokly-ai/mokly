@@ -152,8 +152,8 @@ const keyHints = [
  * The keys of a body that shows them, on a strip after the scrolling body:
  * Move and Open while a row is active, and Close always. Like the package's
  * key hint, it is hidden from assistive technology, which the body's own
- * semantics serve, and a compact sheet leaves it out, because a touch reader
- * has no keys.
+ * semantics serve. The shared `viewer-canvas-keys.css` hides it on a compact
+ * sheet and where no input can hover, because a touch reader has no keys.
  */
 function PanelKeyFooter({ rowActive }: KeyState) {
   const shown = keyHints.filter((hint) => rowActive || !hint.onRow);

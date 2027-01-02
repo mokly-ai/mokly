@@ -40,7 +40,8 @@ it. On a compact surface it is the bottom sheet of every viewer panel. The bar
 holds the search field and Close. The tabs follow the bar, as a navigation
 named “Search in”, and each tab is a link to its address. The open tab is the
 current page. The [key strip](#search-and-keys) ends a pointer
-surface's card, on every tab.
+surface's card, on every tab, except where no input can hover, as on a tablet
+with touch alone.
 
 The search is shared by every tab. A change of tab keeps the typed text, and
 the field of the new tab takes the focus on a pointer surface. Each tab's
