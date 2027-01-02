@@ -182,6 +182,56 @@ test("each lookup of a base config takes the package of the installation", async
   await shutdown();
 });
 
+/** Registers a loader and a load hook that both edit the late file, and then imports that file. */
+const editedLate = (folder: string) => `
+  register("${folder}tools/loader.mjs", import.meta.url);
+  registerHooks({ load(url, context, next) {
+    const loaded = next(url, context); ${edited("sync", "navy")} } });
+  const { color } = await import(["${folder}${late}"][0]);`;
+
+const edited = (from: string, to: string) => `
+  if (!url.endsWith("/${late}")) return loaded;
+  const source = String(loaded.source ?? fs.readFileSync(new URL(url), "utf8"));
+  return { format: "commonjs", source: source.replace("${from}", "${to}"), shortCircuit: true };`;
+
+const hookImport = 'import { register, registerHooks } from "node:module";';
+
+for (const [name, sources] of Object.entries({
+  config: {
+    "vite.config.mjs": `${hookImport}
+      ${config(transform("color"), editedLate("./"))}`,
+  },
+  // Node imports this module, so Mokly does not see its imports before they run.
+  "module that a config imports": {
+    "vite.config.mjs": config(
+      transform("color"),
+      'const { color } = await import(new URL("./tools/setup.mjs", import.meta.url).href);',
+    ),
+    "tools/setup.mjs": `${hookImport} import fs from "node:fs";
+      ${editedLate("../")} export { color };`,
+  },
+}))
+  test(`a module of a base finds its packages when a hook of a ${name} gives its source`, async (context) => {
+    const { dependencies, compile, render, shutdown } = await lateModules(
+      context,
+      {
+        ...sources,
+        "tools/loader.mjs": `import fs from "node:fs";
+        export async function load(url, context, next) {
+          const loaded = await next(url, context); ${edited("async", "green")} }`,
+        [late]: 'exports.color = "sync async " + require("copied").color;',
+      },
+      "base",
+    );
+    await installPackage(context, dependencies, "copied", {
+      "package.json": "{}",
+      "index.js": navy,
+    });
+    const { html } = await render(await compile());
+    assert.match(html!, /<body>navy green navy</);
+    await shutdown();
+  });
+
 test("each answer of a hook that a config uses while it loads is an input of the setup", async (context) => {
   const required = "tools/required.cjs";
   const answer = `new URL(name === "virtual-required" ? "./${required}" : "./${late}", import.meta.url).href`;
