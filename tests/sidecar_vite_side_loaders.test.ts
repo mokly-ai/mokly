@@ -13,7 +13,6 @@ import {
   transform,
 } from "./fixtures/vite_late_modules.js";
 import { reviewPage } from "./fixtures/vite_review.js";
-import { installPackage } from "./helpers/installed_package.js";
 import { link, write } from "./helpers/native_resolution.js";
 
 const outer = (name: string) =>
@@ -73,20 +72,21 @@ test("an asynchronous loader of a project edits the same modules of each side", 
       side,
       { ...process.env, CHOSEN: chosen },
     );
-    await installPackage(
-      context,
-      dependencies,
-      "side-package",
-      sidePackage("installed"),
-    );
-    const workspace = path.join(dependencies, "node_modules/side-workspace");
-    context.after(() => fs.rm(workspace, { force: true }));
-    await fs.rm(workspace, { force: true });
+    // No package goes into `node_modules` of the fixture, a link to the one of this checkout.
+    for (const folder of ["tools", "src"])
+      await install(
+        path.join(dependencies, folder, "node_modules"),
+        "side-package",
+        sidePackage("installed"),
+      );
     await install(dependencies, "workspace", {
       "package.json": "{}",
       "leaf.js": 'module.exports = " workspace";',
     });
-    await link(path.join(dependencies, "workspace"), workspace);
+    await link(
+      path.join(dependencies, "workspace"),
+      path.join(dependencies, "tools/node_modules/side-workspace"),
+    );
     // The installation decides, and not a folder above the base.
     if (side === "base") {
       const above = path.join(path.dirname(root), "node_modules");
