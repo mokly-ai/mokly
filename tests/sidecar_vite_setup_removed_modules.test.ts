@@ -56,7 +56,7 @@ const folder = fs.mkdtempSync(at("made-"));
 fs.writeFileSync(path.join(folder, "package.json"), '{ "type": "commonjs" }');
 fs.writeFileSync(path.join(folder, "index.js"), 'module.exports = " copy";');
 const suffix = require(path.join(folder, "index.js"));
-fs.rmSync(path.join(folder, "index.js/none"), { recursive: true, force: true });
+await fs.promises.unlink(path.join(folder, "package.json"), () => {});
 await fs.promises.rm(folder, { recursive: true });
 export default { define: { __COPY__: JSON.stringify(copy + suffix) } };`,
     );
