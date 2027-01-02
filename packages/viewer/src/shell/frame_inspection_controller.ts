@@ -56,6 +56,14 @@ export class ShellInspectionController extends ShellInspectionClaims {
     return this.registry.values().filter(frameIsShown);
   }
 
+  /**
+   * Whether `visibleSessions` holds the session. It reads the layout of that
+   * frame alone, so a listener can ask it for each event of a frame.
+   */
+  isVisible(session: ShellFrameSession): boolean {
+    return this.registry.values().includes(session) && frameIsShown(session);
+  }
+
   cancelPick(): void {
     const claim = this.getSnapshot().active;
     if (claim?.kind !== "pick") return;

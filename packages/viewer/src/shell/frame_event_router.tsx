@@ -26,9 +26,9 @@ export function ShellFrameEventRouter() {
     if (!registry) return;
     return registry.subscribeEvents((session, event) => {
       // Only link events need the visibility check, which reads the layout
-      // of every frame.
+      // of the frame.
       if (event.type !== "navigation" && event.type !== "external-link") return;
-      if (!registry.inspection.visibleSessions().includes(session)) return;
+      if (!registry.inspection.isVisible(session)) return;
       if (event.type === "navigation")
         routeNavigation(latest.current, event.navigation);
       else if (readerActivated()) latest.current.openExternal(event.url);
