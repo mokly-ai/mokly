@@ -131,3 +131,34 @@ test("an entry without a usable id hides no marker whose id is empty", (t) => {
   unmount = view.unmount;
   assert.ok(view.getByText("pin"));
 });
+
+test("a list that repeats an id draws no marker at the placements of the earlier list", (t) => {
+  let unmount = () => {};
+  t.after(() => unmount());
+  registerDom(t);
+  const pin = {
+    id: "pin",
+    element: mainElement("desktop"),
+    content: <span>pin</span>,
+  };
+  const store = new MarkerStore();
+  store.set([
+    {
+      id: "pin",
+      rect: { left: 0, top: 20, width: 40, height: 20 },
+      status: "visible",
+      target: readMarkerTargets([pin]).list[0]!,
+    },
+  ]);
+  const view = render(<MarkerLayer markers={[pin]} store={store} />);
+  unmount = view.unmount;
+  assert.ok(view.getByText("pin"));
+  const repeated = { id: "pin", element: null, content: null };
+  view.rerender(
+    <MarkerLayer
+      markers={[pin, repeated as unknown as ViewerMarker]}
+      store={store}
+    />,
+  );
+  assertSameElement(view.queryByText("pin"), null);
+});

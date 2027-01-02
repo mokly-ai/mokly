@@ -29,24 +29,26 @@ export function MarkerLayer({ layerRef, markers, store }: MarkerLayerProps) {
     store.getSnapshot,
     store.getServerSnapshot,
   );
-  const current = useMemo(
-    () =>
-      new Map(
-        // An entry without a usable id reads as one with an empty id, and
-        // never draws, so it must not hide a marker whose id is empty.
-        readMarkerTargets(markers).list.flatMap((target, index) =>
-          "unavailable" in target
-            ? []
-            : [[target.id, { content: markers[index]?.content, target }]],
-        ),
+  const current = useMemo(() => {
+    const { list, uniqueIds } = readMarkerTargets(markers);
+    // The runtime clears the placements of a list that repeats an id only after
+    // this render, so the layer draws nothing for that list itself.
+    if (!uniqueIds) return undefined;
+    return new Map(
+      // An entry without a usable id reads as one with an empty id, and never
+      // draws, so it must not hide a marker whose id is empty.
+      list.flatMap((target, index) =>
+        "unavailable" in target
+          ? []
+          : [[target.id, { content: markers[index]?.content, target }]],
       ),
-    [markers],
-  );
+    );
+  }, [markers]);
   return (
     <MarkerLayerView
       markers={placements.flatMap((placement): MarkerRecord[] => {
         const { id, rect, status, target } = placement;
-        const marker = current.get(id);
+        const marker = current?.get(id);
         return status === "visible" &&
           rect &&
           marker &&
