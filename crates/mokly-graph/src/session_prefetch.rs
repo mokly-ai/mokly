@@ -23,10 +23,7 @@ impl ComparisonTask for Jobs {
             return;
         };
         let _completion = Completion(flight.clone());
-        let result = self
-            .session
-            .check_cancelled()
-            .and_then(|()| self.session.raw(route));
+        let result = self.session.raw(route);
         if let Ok(read) = &result {
             self.session
                 .state

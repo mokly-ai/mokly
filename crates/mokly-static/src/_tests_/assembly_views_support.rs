@@ -116,6 +116,16 @@ pub(crate) fn reversed(task: &dyn ComparisonTask, consumer: &mut dyn ComparisonC
     }
 }
 
+/// Admit and consume every index, but skip its task, as a cancelled scheduler does.
+pub(crate) fn skipped(_: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
+    let admitted = (0..).take_while(|index| consumer.admit(*index)).count();
+    for index in 0..admitted {
+        if !consumer.consume(index) {
+            break;
+        }
+    }
+}
+
 /// Two indices are in flight. A failed write stops the stream, then admitted work still runs.
 pub(crate) fn windowed(task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
     let admitted = (0..).take_while(|index| consumer.admit(*index)).count();

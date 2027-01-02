@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 
@@ -16,7 +15,7 @@ use super::comparison_details_bases::{Closes, Hold, Reads, holding, reading};
 use super::comparison_details_support::{PATHS, SCREENS, Schedule, details, result, route, usage};
 use crate::comparison_details::project;
 use crate::comparison_usage::UsageStore;
-use crate::error::{Error, Result};
+use crate::error::{Error, InternalError, Result};
 use crate::stage_spill_support::writer_with_spill_limit;
 use crate::stage_support::{active, writer};
 use crate::transaction::{Cancellation, CancellationMock};
@@ -74,7 +73,7 @@ fn orders(items: &[usize]) -> Vec<Vec<usize>> {
 
 #[test]
 fn projects_each_detail_as_a_scheduled_task_and_keeps_its_own_result() {
-    let cancellation = active();
+    let cancellation = Unimock::new(());
     let counts = Arc::new(Mutex::new(Vec::new()));
     let reads = Reads::default();
     let result = result(ordered(vec![3, 2, 1, 0], counts.clone()));
@@ -100,7 +99,7 @@ fn projects_each_detail_as_a_scheduled_task_and_keeps_its_own_result() {
 fn returns_the_earliest_failed_path_whatever_order_the_projections_finish_in() {
     let failing: &'static [&'static str] = &["b/index.desktop.html", "c/index.desktop.html"];
     for order in orders(&[0, 1, 2, 3]) {
-        let cancellation = active();
+        let cancellation = Unimock::new(());
         let reads = Reads::default();
         let counts = Arc::new(Mutex::new(Vec::new()));
         let result = result(ordered(order.clone(), counts));
@@ -124,7 +123,7 @@ fn a_failed_path_stops_every_projection_of_a_later_path_that_has_not_started() {
     let reads = Reads::default();
     let counts = Arc::new(Mutex::new(Vec::new()));
     let sequential = result(ordered(vec![0, 1, 2, 3], counts));
-    let cancellation = active();
+    let cancellation = Unimock::new(());
     project_retained(
         &mut details(),
         &sequential,
@@ -171,7 +170,7 @@ fn a_failed_path_stops_every_projection_of_a_later_path_that_has_not_started() {
     });
     let reads = Reads::default();
     let overlap = result(schedule);
-    let cancellation = active();
+    let cancellation = Unimock::new(());
     let error = project_retained(
         &mut details(),
         &overlap,
@@ -191,46 +190,34 @@ fn a_failed_path_stops_every_projection_of_a_later_path_that_has_not_started() {
 }
 
 #[test]
-fn a_cancellation_stops_every_projection_that_has_not_started() {
+fn a_skipped_projection_returns_cancelled_only_for_a_cancelled_command() {
     let cancelled = Unimock::new(
         CancellationMock::requested
             .each_call(matching!())
             .returns(true),
     );
-    let counts = Arc::new(Mutex::new(Vec::new()));
-    let before_batch = result(ordered(vec![0, 1, 2, 3], counts));
-    let error =
-        project_retained(&mut details(), &before_batch, &Unimock::new(()), &cancelled).unwrap_err();
-    assert!(matches!(error, Error::Cancelled), "{error:?}");
+    for started in [vec![0], vec![3]] {
+        let reads = Reads::default();
+        let counts = Arc::new(Mutex::new(Vec::new()));
+        let result = result(ordered(started.clone(), counts));
+        let error = project_retained(
+            &mut details(),
+            &result,
+            &reading(reads.clone(), &[]),
+            &cancelled,
+        )
+        .unwrap_err();
+        assert!(matches!(error, Error::Cancelled), "{started:?}: {error:?}");
+        assert_eq!(reads.routes().len(), started.len());
+    }
 
-    let signal = Arc::new(AtomicBool::new(false));
-    let read_signal = signal.clone();
-    let after_first = Unimock::new(
-        CancellationMock::requested
-            .each_call(matching!())
-            .answers_arc(Arc::new(move |_| read_signal.load(Ordering::SeqCst))),
-    );
-    let cancel_after_first: Schedule = Arc::new(move |_, task| {
-        task.run(0);
-        signal.store(true, Ordering::SeqCst);
-        for index in 1..4 {
-            task.run(index);
-        }
-    });
-    let reads = Reads::default();
-    let during_batch = result(cancel_after_first);
-    let error = project_retained(
-        &mut details(),
-        &during_batch,
-        &reading(reads.clone(), &[]),
-        &after_first,
-    )
-    .unwrap_err();
-    assert!(matches!(error, Error::Cancelled), "{error:?}");
-    assert_eq!(
-        reads.routes(),
-        [route("a")],
-        "the batch stops after its first task"
+    let counts = Arc::new(Mutex::new(Vec::new()));
+    let result = result(ordered(vec![], counts));
+    let error =
+        project_retained(&mut details(), &result, &Unimock::new(()), &active()).unwrap_err();
+    assert!(
+        matches!(error, Error::Internal(InternalError::IncompleteProjections)),
+        "{error:?}"
     );
 }
 
@@ -251,7 +238,7 @@ fn spilled_usage_projects_the_same_details_as_buffered_usage() {
         }
         let result = result(ordered(vec![3, 2, 1, 0], Default::default()));
         let mut details = details();
-        project_retained(&mut details, &result, &base, &active()).unwrap();
+        project_retained(&mut details, &result, &base, &Unimock::new(())).unwrap();
         for path in SCREENS {
             assert_eq!(
                 details[path].workspace.as_ref().unwrap().input_changes,

@@ -24,7 +24,8 @@ use crate::worker_context::WorkerContext;
 /// Indexed preparation or comparison work with caller-owned results and checks.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ComparisonTaskMock))]
 pub trait ComparisonTask: Send + Sync {
-    /// Complete one index. Scheduling must call every index exactly once.
+    /// Complete one index. Scheduling calls each index at most once. An index that a
+    /// cancelled command skips leaves no result.
     fn run(&self, index: usize);
 }
 
@@ -109,6 +110,7 @@ pub trait RenderWorkers: Send + Sync {
         None
     }
     /// Run a bounded capture window and join every admitted task before returning.
+    /// It skips no index, so each task keeps its own cancellation check.
     fn capture_window(
         &self,
         _limit: usize,
@@ -131,7 +133,8 @@ pub trait RenderWorkers: Send + Sync {
         worker.read(route)
     }
     /// Complete every submitted index within worker capacity before returning.
-    /// The task bounds each index's state and owns its results, errors, and cancellation checks.
+    /// The task bounds each index's state and owns its results and errors. A scheduler
+    /// that can cancel skips each index that has not started.
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         for index in 0..count {
             task.run(index);
