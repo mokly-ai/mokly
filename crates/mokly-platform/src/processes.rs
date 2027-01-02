@@ -20,6 +20,13 @@ pub trait ProcessGroup: Send + Sync {
     fn terminate(&self) -> Result<()>;
     /// Force termination of the process tree.
     fn kill(&self) -> Result<()>;
+    /// Whether a kill of this guard ended the root, and not an exit of its own. After a kill
+    /// that found the root running, this waits for the exit and reads its status. On Windows,
+    /// a root that ran its own exit with status 1 during the kill also counts as killed.
+    /// A guard without a root cannot know it and answers false.
+    fn root_killed(&self) -> bool {
+        false
+    }
 }
 
 /// Host process-tree ownership boundary.

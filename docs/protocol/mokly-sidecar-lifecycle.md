@@ -30,7 +30,12 @@ Shutdown, cancellation, and forced termination also stop a
 [warm-up](./mokly-sidecar-return-warmup.md). After a stop starts, the pass
 starts no process and gives no process back to the pool, and the warm-up sends
 no further call. The stop ends a process that the pass or the warm-up holds, as
-it ends every other sidecar.
+it ends every other sidecar. A process that the stop ends is not a failed step
+of the pass, so Serve reports no crash for it. A process that crashed by itself
+before the stop reached it is still a failed step, and Serve reports it with
+its standard error. On Windows, a crash with exit code 1 in the moment of the
+stop can count as an end by the stop, because a killed process has the same
+code.
 
 A forced termination can follow another stop, such as the second interrupt of
 a build. It also reaches the sidecars whose request or planned end finished

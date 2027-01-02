@@ -275,7 +275,8 @@ dev-dependency on the crate itself.
   only through `stop`, after `kill_unattached`.
 - [`src/processes/tree.rs`](./src/processes/tree.rs) defines `ProcessTree`,
   which owns a child and its guard, waits for the exit without a reap, and
-  reaps the child after the guard drops.
+  reaps the child after the guard drops. Its `root_killed` tells
+  whether a kill of the guard ended the child, and not an exit of its own.
 - [`src/programs.rs`](./src/programs.rs) defines `find`, `resolve`, and the
   Windows `find_launcher`, which find a program only on the absolute entries
   of a search path.

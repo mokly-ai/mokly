@@ -213,3 +213,27 @@ fn each_kill_keeps_every_other_kill_out() {
     assert!(finished.tree_ended());
     assert_eq!(*held.lock().unwrap(), [true, true]);
 }
+
+#[test]
+fn the_control_tells_who_ended_the_process_only_when_no_kill_is_in_progress() {
+    let control: Arc<OnceLock<Weak<ProcessControl>>> = Arc::default();
+    let current = control.clone();
+    let held = Arc::new(AtomicBool::new(false));
+    let seen = held.clone();
+    let mock = Unimock::new((
+        ProcessGroupMock::root_killed
+            .next_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                let control = current.get().unwrap().upgrade().unwrap();
+                seen.store(control.ended.try_lock().is_err(), Ordering::SeqCst);
+                true
+            })),
+        ProcessGroupMock::kill
+            .next_call(matching!())
+            .returns(Ok(())),
+    ));
+    let killed = Arc::new(exited(&mock));
+    assert!(control.set(Arc::downgrade(&killed)).is_ok());
+    assert!(killed.killed());
+    assert!(held.load(Ordering::SeqCst));
+}

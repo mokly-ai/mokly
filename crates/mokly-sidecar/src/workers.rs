@@ -72,6 +72,11 @@ pub trait WorkerControl: Send + Sync {
     fn tree_ended(&self) -> bool {
         true
     }
+    /// Whether a kill of the pool ended the process. False for a process that exited by itself,
+    /// so its crash stays a crash during a stop.
+    fn killed(&self) -> bool {
+        false
+    }
 }
 
 /// A process session and its concurrently usable shutdown handle.

@@ -137,6 +137,34 @@ pub(crate) fn wait_exit(pid: u32) -> io::Result<ExitStatus> {
     }
 }
 
+/// Whether the child has exited. The check does not block, and it leaves the child
+/// unreaped. A report of a stopped child is no exit.
+pub(crate) fn has_exited(pid: u32) -> io::Result<bool> {
+    loop {
+        let mut info = MaybeUninit::<libc::siginfo_t>::zeroed();
+        // SAFETY: The PID names our own unreaped child. The zeroed buffer has
+        // the exact siginfo_t size and stays alive for the call.
+        let result = unsafe {
+            libc::waitid(
+                libc::P_PID,
+                pid,
+                info.as_mut_ptr(),
+                libc::WEXITED | libc::WNOWAIT | libc::WNOHANG,
+            )
+        };
+        if result == 0 {
+            // SAFETY: The buffer started zeroed, a valid siginfo_t value, and
+            // the call leaves it zeroed when the child still runs.
+            let info = unsafe { info.assume_init() };
+            return Ok(exit_status(&info).is_some());
+        }
+        let source = io::Error::last_os_error();
+        if source.kind() != io::ErrorKind::Interrupted {
+            return Err(source);
+        }
+    }
+}
+
 /// The pause before the next wait after a report of a stopped child.
 const STOP_PAUSE: Duration = Duration::from_millis(5);
 

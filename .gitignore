@@ -15,6 +15,11 @@ playwright-report/
 .superpowers/
 .amp/portals/*
 
+# A core dump holds the environment of its process, keys included.
+core
+!core/
+core.[0-9]*
+
 # Host and release binaries are build output.
 packages/native-*/bin/
 packages/mokly/docs/

@@ -91,8 +91,27 @@ pub fn search(child_test: &str, name: &str, cap: usize) -> Limit {
     )
 }
 
+/// This test binary as a child that leaves no core dump.
+///
+/// The overflow is expected, and a dump holds the whole environment of the
+/// child. The shell sets the limit and then becomes the test binary.
+#[cfg(unix)]
+fn probe_command() -> Command {
+    let mut command = Command::new("sh");
+    command
+        .args(["-c", r#"ulimit -c 0 && exec "$0" "$@""#])
+        .arg(env::current_exe().unwrap());
+    command
+}
+
+/// This test binary as a child.
+#[cfg(not(unix))]
+fn probe_command() -> Command {
+    Command::new(env::current_exe().unwrap())
+}
+
 fn attempt(child_test: &str, name: &str, depth: usize) -> Result<(), Failure> {
-    let output = Command::new(env::current_exe().unwrap())
+    let output = probe_command()
         .args([
             child_test,
             "--exact",

@@ -1,9 +1,12 @@
 //! A child process whose tree guard owns the reap of the root.
 
 use std::io;
+#[cfg(unix)]
+use std::os::unix::process::ExitStatusExt;
 #[cfg(windows)]
 use std::os::windows::io::AsRawHandle;
 use std::process::{Child, ExitStatus};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 
@@ -24,6 +27,8 @@ pub struct ProcessTree {
     // Fields drop in declaration order: the guard first, then the root.
     group: Box<dyn ProcessGroup>,
     root: Root,
+    /// A kill of the guard succeeded after it found the root running.
+    killed: AtomicBool,
 }
 
 /// The unreaped root process. Its drop reaps it.
@@ -43,6 +48,7 @@ impl ProcessTree {
                 pid: child.id(),
                 child: Mutex::new(Some(child)),
             },
+            killed: AtomicBool::new(false),
         }
     }
 
@@ -56,7 +62,7 @@ impl ProcessTree {
     /// rule that the reap follows the last signal.
     #[cfg(any(test, feature = "mock"))]
     pub fn into_parts(self) -> (Child, Box<dyn ProcessGroup>) {
-        let Self { group, root } = self;
+        let Self { group, root, .. } = self;
         let child = root.lock().take();
         match child {
             Some(child) => (child, group),
@@ -86,6 +92,17 @@ impl ProcessTree {
                 .try_wait()?
                 .ok_or_else(|| io::Error::other("process did not exit"))
         }
+    }
+
+    /// Whether the root is known to run still, without a wait or a reap.
+    fn running(&self) -> bool {
+        #[cfg(unix)]
+        return matches!(unix::has_exited(self.root.pid), Ok(false));
+        #[cfg(windows)]
+        return matches!(
+            self.root.lock().as_mut().map(Child::try_wait),
+            Some(Ok(None))
+        );
     }
 
     /// Kill the root process directly, without the guard. A root that has
@@ -119,7 +136,26 @@ impl ProcessGroup for ProcessTree {
     }
 
     fn kill(&self) -> Result<()> {
-        self.group.kill()
+        let running = self.running();
+        self.group.kill()?;
+        self.killed.fetch_or(running, Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// A root that runs its own exit still counts as running, and its exit status then tells
+    /// that the kill came too late.
+    fn root_killed(&self) -> bool {
+        if !self.killed.load(Ordering::SeqCst) {
+            return false;
+        }
+        #[cfg(unix)]
+        return self
+            .wait()
+            .is_ok_and(|status| status.signal() == Some(libc::SIGKILL));
+        #[cfg(windows)]
+        return self
+            .wait()
+            .is_ok_and(|status| status.code() == Some(windows::KILL_STATUS as i32));
     }
 }
 
