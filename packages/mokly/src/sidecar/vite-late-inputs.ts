@@ -91,7 +91,7 @@ function keepUses(
         loadsAgain(source)
       )
         continue;
-      for (const { file, digest, read } of targetFiles(paths, target)) {
+      for (const { file, digest, read, lost } of targetFiles(paths, target)) {
         // A later use reaches a module that a plugin removed through the tool that made it.
         if (outputs.has(file) && changeTime(file) === 0) continue;
         // A plugin can write a file after it found none.
@@ -107,7 +107,7 @@ function keepUses(
         if (
           request &&
           read < request.started &&
-          outdated(request, file, digest)
+          outdated(request, file, lost ? undefined : digest)
         )
           request.stale.add(file);
         paths.lookups.load(file, digest);
@@ -149,7 +149,7 @@ function isInput(
 function outdated(
   { writes, started }: SideRequest,
   file: string,
-  digest: Digest,
+  digest: Digest | undefined,
 ): boolean {
   return (
     writes !== undefined &&

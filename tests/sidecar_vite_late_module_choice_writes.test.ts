@@ -3,7 +3,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { at, chosen, entry, unexpected } from "./fixtures/vite_late_modules.js";
+import {
+  at,
+  chosen,
+  entry,
+  late,
+  unexpected,
+} from "./fixtures/vite_late_modules.js";
 import { reviewPage } from "./fixtures/vite_review.js";
 import { link } from "./helpers/native_resolution.js";
 
@@ -50,6 +56,45 @@ for (const [name, choice, before] of [
         assert.ok(!(input in metadataInputs), input);
       await shutdown();
     });
+
+for (const [result, imports] of [
+  ["another file", { "#late": "./tools/color.cjs" }],
+  ["no file", {}],
+] as const)
+  test(`a manifest that gave ${result} when a page render read it needs a fresh worker`, async (context) => {
+    const text = (imports: object) =>
+      JSON.stringify({ type: "module", imports });
+    const { bundle, render, restore, shutdown, write } = await chosen(context, {
+      load: '(() => { try { return load("#late").color; } catch { return "gray"; } })()',
+      files: { "package.json": text(imports) },
+    });
+    const built = await bundle(unexpected);
+    await restore(built);
+    assert.match((await render(built)).html!, /navy|gray/u);
+    await write("package.json", text({ "#late": `./${late}` }));
+    await assert.rejects(bundle(unexpected), { code: "fresh-worker-required" });
+    await shutdown();
+  });
+
+test("a manifest that a plugin overrules in the loader of Node keeps the worker", async (context) => {
+  const { bundle, render, restore, shutdown } = await chosen(context, {
+    load: `((loader) => {
+      const find = (loader.find ??= loader._resolveFilename);
+      loader._resolveFilename = (name, ...rest) =>
+        name === "#late" ? ${at(late)} : find(name, ...rest);
+      return load("#late").color;
+    })(load("node:module"))`,
+    files: {
+      "package.json": JSON.stringify({
+        type: "module",
+        imports: { "#late": "./tools/color.cjs" },
+      }),
+    },
+  });
+  await restore(await bundle());
+  assert.match((await render(await bundle(unexpected))).html!, /navy/u);
+  await shutdown();
+});
 
 test("another target of a link that selects a late file needs a fresh worker", async (context) => {
   const { bundle, root, write, shutdown } = await chosen(context, {

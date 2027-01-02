@@ -14,6 +14,8 @@ interface LateModules extends ReviewFixture {
   dependencies: string;
   digest(file: string): Promise<string | null>;
   bundle(expectedWrites?: ExpectedWrites): Promise<BundleResult>;
+  /** Give a bundle to a new process, which can then render its pages. */
+  restore(bundle: BundleResult): Promise<void>;
   shutdown(): Promise<unknown>;
 }
 
@@ -62,6 +64,11 @@ export async function lateModules(
         ...fixture.params,
         ...(expectedWrites && { capture: "serveEdit", expectedWrites }),
       }),
+    restore: async (bundle: BundleResult) => {
+      await fixture.replaceWorker();
+      const { params } = fixture;
+      await fixture.sidecar.call("restoreGeneration", { ...bundle, params });
+    },
     shutdown: () => fixture.sidecar.call("shutdown"),
   };
 }

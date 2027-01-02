@@ -38,6 +38,8 @@ interface FileState {
   digest: Digest;
   /** When the process read those bytes. */
   read: number;
+  /** Whether Node read earlier bytes that Mokly did not keep. */
+  lost?: boolean;
 }
 
 /**
@@ -97,8 +99,13 @@ function keepStates({ files, outdated }: Choices): string[] {
     const first = firstManifest(file);
     // Another module can have the same manifest, and it can change before it selects this one.
     const current = !outdated && first?.digest !== digest;
+    // Node can read a manifest before its first lookup here, such as one of the setup.
+    const lost =
+      outdated &&
+      (!first || first.digest === digest) &&
+      changeTime(file) > performance.timeOrigin;
     const state = (!current && first) || { digest, read: Date.now() };
-    choices.set(file, { file, ...state });
+    choices.set(file, { file, ...state, ...(lost && { read: 0, lost }) });
     if (current || !loaded.has(file)) loaded.set(file, changeTime(file));
   }
   return files;
