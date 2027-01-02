@@ -50,17 +50,23 @@ file, and `moduleResolution.sourcePackages`. Node loads no `.tsx` or `.jsx` file
 ## Evidence
 
 The files that decide are the loaded file, the compared files, and the ignore
-files. They are inputs of the base: an edit during the build stops the build,
-and a later edit in Serve ends the use of the file. Node keeps each module that
-it loaded, so one process never answers from two states of these files.
+files. They are inputs of the base, also when the base refuses the load and the
+package handles the error. An edit during the build stops the build. In Serve, an
+edit ends the use of the file at the next comparison. Only the base reads some of
+these files, and such a read adds no [watch input](./mokly-watch.md#watch-inputs).
+Node keeps each module that it loaded, so one process never answers from two
+states of these files.
 
 ## Limits
 
 - A package that reads an ignored file with `node:fs` finds no file in the base.
 - A tool that finds a build itself and loads it by its path gets it also from a
   changed package.
+- A package with a new file and no other change counts as unchanged. A build that
+  collects files by a pattern can hold that file.
 - A repository link gives its target of the working tree.
-- Serve does not see a new `.gitignore` in a folder without one.
+- Serve does not see a new `.gitignore` in a folder without one, a forced `git add`
+  of an ignored file, or a change of the ignore file of the user.
 
 Decision: an unchanged package keeps the build of the head, so a source that only
 a bundler can read does not stop Changes. Rejected: the build of a changed

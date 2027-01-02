@@ -30,9 +30,9 @@ which Vite looks up with `require.resolve`. These rules apply too:
   For a folder of the base sources, the matching folder of the selected
   installation counts too. It comes after the base sources themselves, and before
   the next folder of the caller.
-- Before Node 24.15, a `require.resolve` of an installed package still gives the
-  path of the working tree when the base has no file at that path. Later releases
-  fail the lookup.
+- Before Node 24.15, a `require.resolve` of an installed package gives the path of
+  the working tree when the base has no file at that path, also for a changed
+  package. Later releases follow the rule.
 
 ## React In A Package Of The Setup
 

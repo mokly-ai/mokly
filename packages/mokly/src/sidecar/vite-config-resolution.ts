@@ -132,7 +132,6 @@ function registerSetupHooks(): void {
   if (installed) return;
   compilePackages(() => viteConfigLookup() !== undefined);
   registerSideHooks(() => active.getStore() && { base: basePaths() }, {
-    decides: true,
     resolve(specifier, context, nextResolve, resolving = false) {
       const scope = active.getStore();
       const outer = scope?.record;

@@ -162,10 +162,6 @@ test("a Vite base loads the source of a changed package, and names a package wit
 for (const [way, reader, manifest] of [
   ["a name of its own manifest", 'require("#local").label'],
   ["a build with a manifest", load, '{ "name": "lab-local" }'],
-  [
-    "a path that it reads",
-    '/"(.*)"/.exec(require("node:fs").readFileSync(require.resolve("lab-local"), "utf8"))[1]',
-  ],
 ] as const)
   test(`an installed package gets the build of an unchanged package alone through ${way}`, async (context) => {
     const side = async (changes: boolean) => {

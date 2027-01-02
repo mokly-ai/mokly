@@ -2108,6 +2108,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`working-tree-files.ts`](./working-tree-files.ts) decides when the base
   takes an ignored file or an unchanged build from the working tree. `setupFile` gives
   the same answer to a lookup of a Vite setup, which asks without a module hook.
+  [`working-tree-packages.ts`](./working-tree-packages.ts) finds the workspace package
+  that a request names, also through a `#` name or a build with a manifest of its own.
   [`ignored-files.ts`](./ignored-files.ts) asks Git whether a commit can have a file.
   [`working-tree-reads.ts`](./working-tree-reads.ts) keeps the first bytes of each file
   that decides. It reads them with `fs`, so that the read evidence of PostCSS has them.
@@ -2115,9 +2117,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   changed, because Node keeps what it loaded.
   [`working-tree-evidence.ts`](./working-tree-evidence.ts) names these files for the
   results of the Vite process. `workingLoads` gives those behind a module, and
-  `workingInputs` gives all of them, absent ones too. `replacedFiles` gives the files in
-  whose place the base got its own code or an error, so that the core takes no head
-  render for a failed one of the base.
+  `workingInputs` gives all of them, absent ones too. The files that refused a load
+  belong to the module that asked. `replacedFiles` gives the files in
+  whose place a module on the base got its own code or an error, so that the core takes
+  no head render for a failed one of the base.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
