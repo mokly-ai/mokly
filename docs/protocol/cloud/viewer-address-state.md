@@ -110,7 +110,7 @@ preference (otherwise light), empty search and no tags. Decision: the viewport
 default is Both, as in the package, rather than Desktop, because Desktop fits
 only a one-frame stage and opens a phone on a scaled desktop frame. An address
 that names a default value, such as `viewport=both`, is valid and is not
-corrected; the app's own writes omit it. Search and tag values use normal URL
+corrected; the app's writes of a selection omit it. Search and tag values use normal URL
 encoding; repeated `tag` is the only repeatable viewer key. Empty,
 whitespace-containing or duplicate tags make an address invalid.
 The package remains authoritative for its documented normalization of `tag:`
@@ -189,7 +189,7 @@ included. Neither is a value the host silently resets.
 
 ## Panels, Settings And History
 
-`panel` is `projects`, `share`, `feedback`, which opens [Send feedback](./feedback.md#the-dialog), or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `threads`, `history`, `screens` or `actions`. Absent means closed.
+`panel` is `projects`, `share`, `feedback`, which opens [Send feedback](./feedback.md#the-dialog), or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `threads`, `history`, `screens` or `actions`. Absent means closed. A write of a panel changes only this pair, and every other byte of the address stays.
 `settings` is owned by the settings dialog, which sends a [signed-out reader](./product-navigation.md#signed-out-readers) to sign-in. Opening a panel or settings pushes
 one entry. Moving between overlays replaces that entry. Close undoes it, so one
 Back press restores the underlying viewer with its full screen, snapshot, view,
