@@ -171,6 +171,20 @@ fn after_a_failed_first_report_a_moved_middle_link_starts_a_rebuild() {
 }
 
 #[test]
+fn a_middle_link_that_moves_during_the_good_build_after_a_failed_first_report_starts_a_rebuild() {
+    let project = linked("nowhere", "v1");
+    begin(&project);
+    fail(&project, REPORTED);
+    let started = ["../v2", "../v1"].map(|target| {
+        begin(&project);
+        link(&project, MIDDLE, target);
+        adopt(&project, REPORTED);
+        middle(&project)
+    });
+    assert_eq!(started, [Some(Action::Rebuild), None]);
+}
+
+#[test]
 fn a_middle_link_that_moves_during_each_failed_build_starts_one_more_build() {
     for (reported, gap) in [("v1", "links"), (REPORTED, "links"), (REPORTED, "nowhere")] {
         let project = linked(gap, reported);

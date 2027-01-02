@@ -83,9 +83,9 @@ behind more than one link. Serve watches the written path of the folder and its 
 path. It also watches each other link in the repository on the way between them. A
 rebuild starts when such a link gets another target, disappears, or becomes a folder.
 It also starts when that happened during a build that failed, or during a good one
-after an earlier build reported the folder. A move during the first good build that
-reports the folder shows with the next rebuild. The same link that comes again starts
-none. Only the first failed build that reports the folder takes it for a
+after an earlier build, good or failed, reported the folder. A good build can be the
+first that reports the folder. A move during that build shows with the next rebuild.
+The same link that comes again starts none. Only the first failed build that reports the folder takes it for a
 [replaced folder](./mokly-watch-runtime.md#moved-folders), and starts one more attempt.
 
 At the limit of the platform, Serve gives up these watches first, like those of the

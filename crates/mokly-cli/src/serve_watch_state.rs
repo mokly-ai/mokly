@@ -125,8 +125,12 @@ impl State {
 /// keeps no other task.
 pub(super) fn begin(state: &Mutex<State>, files: &dyn Observers) {
     let now = files.now();
-    let plan = lock(state).plan.clone();
-    let begun = serve_watch_ways::present_ways(&plan, files);
+    let (plan, active) = {
+        let state = lock(state);
+        (state.plan.clone(), state.active_plan())
+    };
+    let mut begun = serve_watch_ways::present_ways(&active, files);
+    begun.extend(serve_watch_ways::present_ways(&plan, files));
     let mut state = lock(state);
     state.begin(now, files);
     state.begun = begun;
