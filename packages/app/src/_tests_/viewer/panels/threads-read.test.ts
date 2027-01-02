@@ -6,7 +6,7 @@ import type { TestContext } from "node:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
-import { createElement } from "react";
+import { createElement, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { api } from "../../../api/client";
@@ -45,6 +45,8 @@ async function openPalette(t: TestContext) {
     hold: undefined as Promise<void> | undefined,
     /** Why the next archived reads fail. */
     refusal: undefined as ApiReason | undefined,
+    /** The read of the active list at which the reader loses the threads. */
+    pauseAt: undefined as number | undefined,
   };
   const answering: Middleware = {
     async onRequest({ request, schemaPath }) {
@@ -90,7 +92,13 @@ async function openPalette(t: TestContext) {
         shown: undefined,
         canOpen: true,
       };
-      return usePaletteWork("project", place, true);
+      const [paused, setPaused] = useState(false);
+      const work = usePaletteWork("project", paused ? undefined : place, true);
+      const { listReads } = threads;
+      useEffect(() => {
+        if (listReads === server.pauseAt) setPaused(true);
+      }, [listReads]);
+      return { ...work, listReads, resume: () => setPaused(false) };
     },
     {
       wrapper: ({ children }: { children: ReactNode }) =>
@@ -121,6 +129,8 @@ async function openPalette(t: TestContext) {
     listed,
     lists: (active: string[], archived: string[]) =>
       waitFor(() => assert.deepEqual(listed(), { active, archived })),
+    listReads: () => view.result.current.listReads,
+    resume: () => act(async () => view.result.current.resume()),
     retry: () => act(async () => view.result.current.reload()),
     /** Another person archives or restores a thread, which sends a notice. */
     async changed(id: string, archived: boolean) {
@@ -190,3 +200,16 @@ for (const refusal of ["permission-denied", "session-expired"] as const)
     await palette.retry();
     await waitFor(() => assert.equal(palette.listed(), "error"));
   });
+
+test("a later read that a loss of the threads stops leaves no list to the next first read", async (t) => {
+  const palette = await openPalette(t);
+  await palette.changed("cards", true);
+  await palette.lists(["footer"], ["cards"]);
+  const { archivedReads } = palette.server;
+  palette.server.pauseAt = palette.listReads() + 1;
+  await palette.changed("footer", true);
+  assert.equal(palette.server.archivedReads, archivedReads);
+  palette.server.refusal = "unavailable";
+  await palette.resume();
+  await waitFor(() => assert.equal(palette.listed(), "error"));
+});

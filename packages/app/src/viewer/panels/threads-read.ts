@@ -79,6 +79,12 @@ function useArchivedThreads(
   const later = useRef<{ projectId: string; items: readonly Thread[] }>(
     undefined,
   );
+  const active = enabled && place !== undefined;
+  // A later read that a pause stops before its start must not leave its list
+  // to the first read after the pause.
+  useEffect(() => {
+    if (!active) later.current = undefined;
+  }, [active]);
   const { state, reload } = useResource(
     async (): Promise<readonly Thread[]> => {
       readAt.current = listReads;
@@ -94,17 +100,16 @@ function useArchivedThreads(
       }
     },
     "archived-threads:" + projectId,
-    enabled && place !== undefined,
+    active,
     [],
     { kept: answers && { answers, key: projectId } },
   );
   const listed =
-    enabled && state.status === "ready" && !state.refreshing
+    active && state.status === "ready" && !state.refreshing
       ? state.value
       : undefined;
   useEffect(() => {
-    if (!listed || listReads === undefined || listReads === readAt.current)
-      return;
+    if (!listed || listReads === readAt.current) return;
     later.current = { projectId, items: listed };
     reload();
   }, [listed, listReads, projectId, reload]);
