@@ -119,7 +119,7 @@ for (const side of ["head", "base"] as const)
         ),
       )}`,
     );
-    await installPackage(context, dependencies, `hooked-${side}`, {
+    await installPackage(dependencies, `hooked-${side}`, {
       "package.json":
         '{ "exports": { "chosen": "./chosen.js", "default": "./index.js" } }',
       "chosen.js": 'exports.color = "chosen";',
@@ -171,7 +171,7 @@ test("each lookup of a base config takes the package of the installation", async
     // An `import` then has this condition too, but not as its first one.
     { ...process.env, NODE_OPTIONS: "--conditions=require" },
   );
-  await installPackage(context, dependencies, "copied", {
+  await installPackage(dependencies, "copied", {
     "package.json": "{}",
     "index.js": navy,
   });
@@ -223,7 +223,7 @@ for (const [name, sources] of Object.entries({
       },
       "base",
     );
-    await installPackage(context, dependencies, "copied", {
+    await installPackage(dependencies, "copied", {
       "package.json": "{}",
       "index.js": navy,
     });

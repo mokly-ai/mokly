@@ -175,7 +175,13 @@ page: `?settings=<pane>`. Pane values are the identifiers in the table.
 Project scope comes from the viewer beneath, which always has a project;
 onboarding and account routes name it with `settingsProject=<projectId>`, and a
 missing or unauthorized project hides the project section rather than failing
-the page.
+the page. When a compact surface opens settings over a page with a project in
+scope, the routes of the index and the You panes carry that project in the same
+key, and the key stays through each step from the index and back to it. So a
+guest of one project, who has no workspace, still finds the Project section. A
+compact pane never waits for the project that the key names. A wide surface
+that takes over such a route opens the dialog over that project and drops the
+key.
 An empty `settings` value shows the index; an unknown value opens the first
 available pane. `returnTo` handling and authorization follow the navigation
 protocol; the parameter never carries credentials and its query is never

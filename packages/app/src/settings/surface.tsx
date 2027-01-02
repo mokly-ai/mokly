@@ -182,7 +182,10 @@ export function SettingsDialog({
       initialFocusRef={activeRef}
       testID="settings-dialog"
     >
-      <div className="fo-dialog-live" data-mkc-screen={"settings-" + pane}>
+      <div
+        className="fo-dialog-live fo-settings-screen"
+        data-mkc-screen={"settings-" + pane}
+      >
         <div className="fo-dialog-rail">
           <Rail
             current={pane}

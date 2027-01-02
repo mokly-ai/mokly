@@ -96,6 +96,21 @@ export function postcssPlugins(colorExpression: string) {
   } }] }`;
 }
 
+/**
+ * Give each file of the project an old time, as an install does. Serve takes a file that changed up
+ * to 100 ms before its start as an edit, and then builds again without an edit of the test.
+ */
+async function age(root: string) {
+  const saved = new Date("1985-10-26T08:15:00Z");
+  const entries = await fs.readdir(root, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  for (const entry of entries)
+    if (entry.isFile())
+      await fs.utimes(path.join(entry.parentPath, entry.name), saved, saved);
+}
+
 export async function withSetupWatch(
   context: TestContext,
   root: string,
@@ -111,6 +126,7 @@ export async function withSetupWatch(
   }) => Promise<void>,
   sidecars = 1,
 ) {
+  await age(root);
   const server = await serve(context, root, process.env, [], true, sidecars);
   const url = await server.ready();
   const signal = AbortSignal.any([context.signal, server.signal]);

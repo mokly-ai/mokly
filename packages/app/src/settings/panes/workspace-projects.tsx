@@ -14,6 +14,7 @@ import {
   installStepPath,
   workspaceNewProjectPath,
 } from "../../navigation/paths";
+import { canCreateProject } from "../../session/workspace-access";
 import { useSettings } from "../context";
 import { paneTitle } from "../panes";
 
@@ -94,7 +95,8 @@ export function ProjectsTableWait() {
  * an owner's Upgrade, which starts Stripe's Checkout from the pane and
  * returns to it, named by its title, or the sentence that asks an owner.
  * Only the list waits for the projects read: the heading and Create project
- * are the workspace's, which the pane already has.
+ * are the workspace's, which the pane already has. A reviewer creates no
+ * project, so the pane offers a reviewer neither step and says whom to ask.
  */
 export function Projects({ workspace }: { workspace: Workspace }) {
   const { leaveTo } = useSettings();
@@ -104,15 +106,18 @@ export function Projects({ workspace }: { workspace: Workspace }) {
     "projects:" + workspace.id,
   );
   const step = nextStep(workspace);
+  const creates = canCreateProject(workspace.role);
   return (
     <ProjectsSection
       action={
-        <Action
-          label="Create project"
-          size="sm"
-          icon="start"
-          onPress={() => leaveTo(step.route)}
-        />
+        creates && (
+          <Action
+            label="Create project"
+            size="sm"
+            icon="start"
+            onPress={() => leaveTo(step.route)}
+          />
+        )
       }
     >
       <PaneResource
@@ -128,18 +133,24 @@ export function Projects({ workspace }: { workspace: Workspace }) {
         {(items) =>
           items.length === 0 ? (
             <>
-              <StateMessage
-                title="Create your first project"
-                icon="project"
-                action={
-                  <Action
-                    label={step.label}
-                    tone="primary"
-                    size="md"
-                    onPress={() => leaveTo(step.route)}
-                  />
-                }
-              />
+              {creates ? (
+                <StateMessage
+                  title="Create your first project"
+                  icon="project"
+                  action={
+                    <Action
+                      label={step.label}
+                      tone="primary"
+                      size="md"
+                      onPress={() => leaveTo(step.route)}
+                    />
+                  }
+                />
+              ) : (
+                <StateMessage title="No projects yet" icon="project">
+                  Ask an owner or admin to create the first project.
+                </StateMessage>
+              )}
               {free && <p className="fo-copy">{publicOnFree}</p>}
             </>
           ) : (
