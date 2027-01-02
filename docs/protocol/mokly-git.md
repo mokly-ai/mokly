@@ -64,6 +64,13 @@ candidates and possible link targets that the index tracks with
 Git starts no file system monitor hook or daemon for them. Other Git commands
 keep their monitor setting.
 
+The PostCSS process of a base asks Git itself whether the working tree ignores
+a [file that the base lacks](./mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base).
+It runs `git check-ignore` and `git rev-parse` without the monitor, a helper, or
+a lazy fetch. Each command waits for its result, and the process that starts it
+owns it. It removes the variables that the
+[child environment](#child-environment) names.
+
 With the monitor disabled and without a promisor remote, a listing starts no
 helper and owns a plain group. With a promisor remote, a listing keeps the full
 process tree. A listing can read the trees of a sparse index. Mokly disables

@@ -60,6 +60,52 @@ processes the stylesheet. On the base side of a comparison the module
 runs with the base commit's sources and selected dependencies
 under the [dependency tiers](./mokly-comparison.md#sides).
 
+## Repository Files That Node Loads On A Base
+
+Node loads each installed package, and an `import()` with options of a
+repository file. On the base side, the repository mapping also applies to what
+these modules load. This covers `import`, `import()`, `require`,
+`require.resolve`, and a computed name. A package import of a file in the base
+sources uses the selected installation. The head uses Node alone.
+
+Node gives a file of the working tree, and the base loads the first of these:
+
+1. The ignored build of an unchanged workspace package, when a package name
+   reaches it and the base lacks it. The package is unchanged when the working
+   tree holds equal bytes for each file of the package folder in the base. The
+   workspace packages that its manifest names must be unchanged too, because a
+   build can hold their code.
+2. The base file with the same path, or the source of the build under the
+   [source rule](./mokly-comparison-packages.md#workspace-package-sources). A
+   TypeScript source can name the JavaScript file beside it, as in a
+   [path request](#path-requests-of-synchronous-requires).
+3. The file of the working tree that code in this process wrote with `node:fs`.
+4. The file of the working tree that Git ignores, or that is in a nested
+   checkout or a submodule. No commit of the repository has it. For a build
+   that a package name reaches, only its own package must be unchanged.
+
+Otherwise, the load fails with Node's code for a missing module, so a package
+can handle an optional file. This includes a file that only the head commit
+has, and a new file that Git does not ignore. For a changed package without a
+build, the message names the package, the first file that differs, and
+`moduleResolution.sourcePackages`. Node loads no `.tsx` or `.jsx` source.
+
+The files that decide this are [read evidence](./mokly-sidecar-postcss.md#read-evidence)
+of the base: the loaded file, the compared files, and the ignore rules. The
+head gives the [`ignored-module` warning](./mokly-comparison-packages.md#ignored-modules)
+for an ignored file, because Changes can miss a difference there.
+
+Three limits apply. A package that reads an ignored file with `node:fs` finds no
+file in the base. A tool that finds a build without Node and loads it by its path
+gets it also from a changed package. Before Node 24.15, `require.resolve` still
+gives the path of the working tree when the load would fail.
+
+Decision: an unchanged package keeps the build of the head, so a source that
+only a bundler can read does not stop Changes. Rejected: the build of a changed
+package, because Changes then hides the change. Rejected: the rule of the
+[Vite adapter](./mokly-vite-adapter-installed-packages.md), which refuses each
+ignored file, because a project then loses Changes without a wrong file.
+
 ## Path Requests Of Synchronous Requires
 
 A path request is a relative or an absolute path in a synchronous `require`
