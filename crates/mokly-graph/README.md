@@ -166,7 +166,9 @@ retention disabled.
 - [`src/cache_handle.rs`](./src/cache_handle.rs) gives the graph and fragment
   renderer a handle on the shared cache. The base checks head entries first
   and keeps its own renders in separate entries. Stylesheets share cache
-  entries by prepared output identity.
+  entries by prepared output identity. The injected `ProcessInputs` tell whether the
+  processes of the side still have the inputs of its keys. Afterwards the handle gives and
+  keeps no render, and the side reads no stored document and proves no equal one.
   [`src/base_files.rs`](./src/base_files.rs) compares the repository files
   that Node loaded for a render with the files of a base. The base takes no head
   render when one differs. The entries of a Vite base have the number of the base

@@ -41,11 +41,22 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   working repository, by the
   [preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md). It gives
   the address that a process of a base needs, the options with which such a process
-  loads `base-preload.cjs`, and the path of each file of the
-  repository. The core reads these files for the render keys.
+  loads `base-preload.cjs`, the options with which a trial loads
+  `preload-record.cjs`, and the path of each file of the repository.
   [`src/sidecar/preload-trial.ts`](./preload-trial.ts) is the program that the
-  core starts before a process of a base to try a value of `NODE_OPTIONS`. Its
+  core starts before the first process of a side to try a value of `NODE_OPTIONS`. Its
   output tells that Node loaded each module of the value.
+- [`src/sidecar/preload-record.ts`](./preload-record.ts) is the `--require` module of
+  a trial, which the package holds as `preload-record.cjs`. It writes each file that the
+  modules of `NODE_OPTIONS` load or read, for the render keys, through
+  [`src/sidecar/preload-records.ts`](./preload-records.ts). For the thread of the
+  asynchronous loaders,
+  [`src/sidecar/preload-record-loader.ts`](./preload-record-loader.ts) does the same. Only
+  the trial has the variable `MOKLY_PRELOAD_RECORDS`, which holds its process id, so its child
+  processes write nothing.
+- [`src/sidecar/late-preload-loads.ts`](./late-preload-loads.ts) adds the repository
+  files that Node loads later to each render of the default compiler, when the core
+  sets `MOKLY_LATE_PRELOADS`.
 - [`src/sidecar/base-preload.ts`](./base-preload.ts) is the `--require` module that the
   core puts in front of the other modules of `NODE_OPTIONS`, when the first trial fails. The
   package holds it as one CommonJS file, `base-preload.cjs`. It answers a lookup of these

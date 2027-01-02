@@ -118,6 +118,10 @@ impl NodeFactory {
         let start = &answers.options;
         let text = options.with_changes(&changes);
         let needed = only_fixed.iter().any(|change| *change != Change::Keep);
+        if !needed && !authored {
+            let text = with_options(&[start], &text);
+            return Some(SideValue::new(text, Some(BTreeSet::new())));
+        }
         let trial = self.trial(side, start, record, &text);
         // The file of the base can need a package that the installation no longer has.
         if !needed || trial.as_ref()?.starts {

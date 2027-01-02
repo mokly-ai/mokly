@@ -273,6 +273,10 @@ mod pool_abort_tests;
 mod pool_pressure_tests;
 
 #[cfg(test)]
+#[path = "_tests_/pool_preloads_tests.rs"]
+mod pool_preloads_tests;
+
+#[cfg(test)]
 #[path = "_tests_/pool_lease_tests.rs"]
 mod pool_lease_tests;
 

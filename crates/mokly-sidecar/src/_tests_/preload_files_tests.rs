@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use super::tool;
+use super::{manifest, package, tool};
 
 #[test]
 fn only_a_name_that_can_give_a_repository_file_needs_a_lookup() {
@@ -63,4 +63,30 @@ fn a_linked_workspace_package_needs_a_lookup() {
     fs::create_dir_all(root.join("node_modules")).unwrap();
     std::os::unix::fs::symlink(root.join("packages/own"), root.join("node_modules/own")).unwrap();
     assert!(tool(&root, "own").is_none());
+}
+
+#[test]
+fn the_nearest_manifest_with_a_version_names_the_package_of_a_file() {
+    let folder = tempfile::tempdir().unwrap();
+    let root = folder.path();
+    let tool = root.join("node_modules/@scope/tool");
+    let inner = tool.join("node_modules/inner");
+    fs::create_dir_all(tool.join("dist/esm")).unwrap();
+    fs::create_dir_all(&inner).unwrap();
+    for (file, text) in [
+        (
+            root.join("package.json"),
+            r#"{"name":"own","version":"1.0.0"}"#,
+        ),
+        (
+            tool.join("package.json"),
+            r#"{"name":"@scope/tool","version":"2.0.0"}"#,
+        ),
+        (tool.join("dist/esm/package.json"), r#"{"type":"module"}"#),
+    ] {
+        fs::write(file, text).unwrap();
+    }
+    let found = manifest(&tool.join("dist/esm/index.js")).unwrap();
+    assert_eq!(package(&found), Some("@scope/tool@2.0.0".to_owned()));
+    assert_eq!(manifest(&inner.join("index.js")), None);
 }

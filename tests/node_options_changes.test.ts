@@ -150,6 +150,7 @@ test("an address of a folder does not count as a module of the base", async (con
       base: path.join(real, "base"),
       installation: path.join(real, "work"),
       preloads: [{ kind: "import", name: "hooks" }],
+      loaded: [],
     }),
   ]);
   const { href } = pathToFileURL(

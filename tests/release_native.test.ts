@@ -119,6 +119,8 @@ test("the built CLI inventory requires runtime, changelog, and receiver fixtures
     "dist/sidecar/postcss-preload.cjs",
     "dist/sidecar/base-preload.cjs",
     "dist/sidecar/base-preload-loader.js",
+    "dist/sidecar/preload-record.cjs",
+    "dist/sidecar/preload-record-loader.js",
     "dist/index.d.ts",
     "config.schema.json",
     "docs/guides/start/install.md",

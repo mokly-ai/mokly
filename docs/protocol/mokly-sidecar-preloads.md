@@ -63,9 +63,10 @@ working tree. Rejected: no preloads in a base process, because a configuration
 can need them, for example to load TypeScript.
 
 Decision: a value that works in the base sources stays. To know this, Mokly
-starts Node there with the value, which runs the modules one more time. It does so
-up to three times when the file of an absolute path does not load. It then stops this process
-and each process that the modules started there. The value also stays when Node gives
+starts Node there with the value, which runs the modules one more time. It tries
+up to four values when the file of an absolute path does not load, and a value a second
+time when the trial with the module that tells the files fails. It then stops each
+process that the modules started there. The value also stays when Node gives
 no answer in 30 seconds.
 Rejected: to change each name that Node alone does not find, because a hook of
 an earlier module can answer it with another file.
@@ -85,31 +86,71 @@ modules, and a base installation can lack them or their install scripts.
 ## Render Keys
 
 A page can show a value that one of these modules sets, and no import names the
-module. So one digest of the files of the repository among these modules is a part
-of every [render input key](./mokly-watch.md#invalidation-through-the-render-graph)
-of its side. It holds these files in the order of the value, each with its option,
-its path in the repository, the query and the fragment of its address, and its
-bytes. A page then shows the value of its own side, also when only such a file, its
-name, or the order changed. The digest does not hold the files that these files
-import.
+module. So one digest of what these modules load is a part of every
+[render input key](./mokly-watch.md#invalidation-through-the-render-graph) of
+its side. A page then shows the value of its own side, also when only such a file
+changed. The digest holds:
+
+- each module of the value that is a file of the repository, in the order of the
+  value, with its option, its path in the repository, and the query and the
+  fragment of its address;
+- the path and the bytes of each such file, and of each other file of the
+  repository that the modules load or read when they start;
+- the name and the version of each package that a module belongs to, or that the
+  modules load, from the nearest `package.json` of the file. It holds no path of
+  a package, because the two sides and two computers must agree.
+
+To know the files, Mokly starts Node once more for each side with a program of its
+own, before the first process of the side. This trial loads the modules with the
+value of the side. A module of Mokly comes first there. It tells each
+file that Node finds for an import, for a `require`, or for a hook or a loader of
+the project, and each file that code opens through `node:fs`, also in a thread. The
+trial also counts what the modules load up to 200 ms after the start. No process
+that renders gets this module. For a base, this trial is also the one of the
+section above.
+
+Mokly needs no trial when the value names only modules of packages and files outside
+the repository. It then starts no process for the digest.
+
+Git can ignore a file that the modules load, such as `.env`. No commit has
+it. Its bytes of the working tree are then a part of the keys of both sides.
+
+The keys of a side match no other run and no other side when Mokly does not know
+each file. This is so when the trial fails or gives no answer in 30 seconds,
+when a module starts another Node process, and when a base loads the working file
+for an absolute path, because its own file does not load. Changes then renders each
+page on both sides and compares them.
+
+A module can load a file later, such as in a function that a page calls. With the
+default compiler, the sidecar gives each file that Node loads after its start in the
+[`repositoryLoads`](./mokly-sidecar-render-records.md#results) of each later render.
+A base then takes the render of the head only when it has the same file, and no
+later run takes it. The Vite adapter has
+[its own rule](./mokly-vite-adapter-installed-packages.md#loads-during-a-render) for
+these loads.
 
 Node loads each file once in a process. So Serve shows an edit of such a file after
-a restart. Mokly reads the files before it starts the first process of a side.
-After an edit, the keys of this run match no other run and no other side, because a
-render can hold the value from before or after the edit. This is also true when
-Mokly gets no answer about the files from Node, and for a base that loads the working
-file for an absolute path, because its own file does not load.
+a restart. Mokly reads the files before and after each start of a process. After an
+edit, the keys of this run match no other run and no other side, because a render can
+hold the value from before or after the edit. A side whose keys are older than the
+edit then keeps no render for another side or a later run, and takes none.
 
-A module of a package, or outside the repository, moves no key, because both
-sides load the same file. Serve can thus show a stored render of an earlier
-version of such a tool. Mokly knows the name of an installed package, and a path
-outside the repository or below `node_modules`, and then starts no process to find
-the file. The package map of Yarn is a part of the installation too.
+Mokly does not see these inputs: a file that code reads through `node:fs` after the
+start, a test of whether a file exists, a program other than Node that a
+module starts, and a file of the repository that a tool loads when the value names
+only tools. A change in a package without a new version, or in a file outside the
+repository, moves no key too.
 
-Decision: the keys hold the files that the value names. Rejected: to record each
-file that Node loads before Mokly, because this needs one more module in every
-process of the project. Rejected: to render each page on both sides, because
-Changes then takes up to two times as long in each such project.
+Decision: one trial tells the files. Rejected: to record the files in each
+process, because this needs one more module in every process of the project. Rejected:
+to follow the imports in the source text, because this misses a computed name and the
+answer of a hook. Rejected: to render each page on both sides, because Changes then
+takes up to two times as long in each such project.
+
+Decision: the version stands for an installed package. Rejected: the bytes of the
+file that the value names, because the first file of a tool often stays the same in
+an upgrade. Rejected: the lock file, because each change of a package then renders
+every page again.
 
 ## Output
 

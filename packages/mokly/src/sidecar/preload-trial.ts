@@ -3,6 +3,7 @@
  * output tells that Node loaded each module of them there.
  */
 import { writeSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { records } from "./preload-records.js";
 
@@ -15,4 +16,4 @@ const end = () => {
 };
 if (!records()) end();
 process.once("beforeExit", end);
-setTimeout(end, limit).unref();
+void delay(limit, undefined, { ref: false }).then(end);
