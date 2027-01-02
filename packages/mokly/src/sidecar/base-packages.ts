@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 
 import { errorCode } from "./importer-resolution.js";
 import type { ModulePaths } from "./module-paths.js";
+import { packageImport } from "./package-import-target.js";
 import { nearestPackage } from "./package-lookup.js";
 import { inside, logical } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
@@ -33,6 +34,34 @@ export interface BaseRequest extends NodeResolve {
   context: ResolveHookContext;
 }
 
+/** The request with the package name that a `#` name of the importer stands for. */
+export function namedRequest(request: BaseRequest): BaseRequest {
+  const { specifier, context } = request;
+  const importer = nodeFile(context.parentURL);
+  if (!specifier.startsWith("#") || importer === undefined) return request;
+  const own = nearestPackage(new PhysicalInputs(), path.dirname(importer));
+  const conditions = new Set(context.conditions);
+  const name = own && packageImport(own.manifest, specifier, conditions);
+  return name && bareSpecifier(name) && !path.isAbsolute(name)
+    ? { ...request, specifier: name }
+    : request;
+}
+
+/** Give the error of `run` the code of Node for a missing module. */
+export function missingModule<T>(
+  { conditions }: ResolveHookContext,
+  run: () => T,
+): T {
+  try {
+    return run();
+  } catch (error) {
+    const code = required(conditions)
+      ? "MODULE_NOT_FOUND"
+      : "ERR_MODULE_NOT_FOUND";
+    throw Object.assign(error as Error, { code });
+  }
+}
+
 /** The file of a workspace package that Node selected, through the manifest of this side. */
 export function packageFile(
   request: BaseRequest,
@@ -50,7 +79,7 @@ export function packageFile(
   if (!folder) return selected;
   const result = select(request, folder, (error) => {
     // This names the package and what the user can do.
-    workingFile(paths, asked);
+    missingModule(context, () => workingFile(paths, asked));
     throw error;
   });
   if (result.url !== selected.url) replaceFile(paths, asked);

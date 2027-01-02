@@ -3,7 +3,13 @@ import type { ResolveFnOutput } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { found, packageFile, refusedPackage } from "./base-packages.js";
+import {
+  found,
+  missingModule,
+  namedRequest,
+  packageFile,
+  refusedPackage,
+} from "./base-packages.js";
 import type { BaseRequest } from "./base-packages.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
 import {
@@ -34,7 +40,7 @@ export function resolveBaseFile(
   } catch (error) {
     const found =
       (viteMissingImport(error) && missingPath(request)) ||
-      refusedPackage(request, error);
+      refusedPackage(namedRequest(request), error);
     if (!found) throw error;
     selected = found;
   }
@@ -49,16 +55,12 @@ export function baseModule(
   request: BaseRequest,
   selected: ResolveFnOutput,
 ): ResolveFnOutput {
-  const { paths, specifier, context } = request;
-  const found = packageFile(request, selected);
-  try {
-    return sideModule(paths, specifier, context, found);
-  } catch (error) {
-    const code = required(context.conditions)
-      ? "MODULE_NOT_FOUND"
-      : "ERR_MODULE_NOT_FOUND";
-    throw Object.assign(error as Error, { code });
-  }
+  const named = namedRequest(request);
+  const found = packageFile(named, selected);
+  const { paths, specifier, context } = named;
+  return missingModule(context, () =>
+    sideModule(paths, specifier, context, found),
+  );
 }
 
 function selectFile(request: BaseRequest): ResolveFnOutput {

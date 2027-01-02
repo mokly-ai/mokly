@@ -209,8 +209,7 @@ function selectModule(
     return resolveBaseFile(
       {
         paths,
-        specifier,
-        context,
+        ...authoredImport(specifier, context),
         next,
         native: (run) => active.exit(run),
       },

@@ -56,14 +56,11 @@ export function baseFile(
   };
   const build = withNativeFiles(() => unchangedBuild(paths, request));
   if (loads(build)) return undefined;
-  const replaced = () => {
+  const replaced = (compared = build?.compared) => {
     replaceFile(paths, request);
     // The importer can handle the error, and then only its own evidence tells about the load.
-    if (build)
-      keepEvidence(paths, realFile(request.importer), [
-        file,
-        ...build.compared,
-      ]);
+    if (compared)
+      keepEvidence(paths, realFile(request.importer), [file, ...compared]);
   };
   try {
     const own = mapped();
@@ -76,7 +73,7 @@ export function baseFile(
         wroteFile(file) ||
         loads(withNativeFiles(() => workingFile(paths, request)));
     } finally {
-      if (!loaded) replaced();
+      if (!loaded) replaced(build?.compared ?? []);
     }
     if (loaded) return undefined;
     throw error;

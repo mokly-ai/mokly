@@ -7,7 +7,6 @@ import { partOfFile } from "./part-renderers.js";
 import {
   loadedFiles,
   loadsSince,
-  mappedPaths,
   nodeModules,
   reached,
   sidePaths,
@@ -69,12 +68,11 @@ export function withRepositoryLoads<T extends object>(
  * can show that build, so it does not stand in for this one.
  */
 export async function baseRender<T extends object>(
+  paths: ModulePaths,
   generation: Generation,
   handle: string,
   run: () => Promise<T>,
 ): Promise<T> {
-  const paths = generation.compiled.vite && mappedPaths(generation);
-  if (!paths) return run();
   const replaced = () => {
     const file = handle.slice(0, handle.lastIndexOf("#"));
     const roots = rootNames(generation, handle, file);

@@ -10,6 +10,7 @@ import { PhysicalInputs } from "./physical-inputs.js";
 import { ownerPackage } from "./postcss-package-copy.js";
 import { bareSpecifier, packageName } from "./specifier.js";
 import { realFile, repositoryRoot } from "./working-tree-evidence.js";
+import { readWorkingFile } from "./working-tree-reads.js";
 
 export interface Request {
   specifier: string;
@@ -114,6 +115,8 @@ export function otherManifest(
         )
     : working(paths, request)?.owner;
   const base = owner && basePackage(paths, owner.directory);
+  // Node keeps the manifest that it read first.
+  if (base) readWorkingFile(path.join(owner.directory, "package.json"));
   const [own, other] = [base, owner?.directory].map((folder) => {
     const { exports, main } = folder ? readManifest(folder) : {};
     return JSON.stringify([exports, main]);

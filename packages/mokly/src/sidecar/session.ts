@@ -27,6 +27,7 @@ import { withStorybookIo } from "./storybook-load.js";
 import { readStorybook } from "./storybook-main.js";
 import { ViteCompiler } from "./vite-compiler.js";
 import { evaluateVite } from "./vite-evaluate.js";
+import { mappedPaths } from "./vite-node-loads.js";
 import { withViteNodePeers } from "./vite-node-peers.js";
 import { baseRender, withRepositoryLoads } from "./vite-render-loads.js";
 import { withViteRequestEnvironment } from "./vite-setup-environment.js";
@@ -238,12 +239,19 @@ export class Session {
           request.method === "renderStory"
             ? request.params.storyId
             : request.params.handle;
-        return baseRender(generation, handle, async () =>
-          withRepositoryLoads(
-            generation,
-            handle,
-            await renderRequest(generation, request),
-          ),
+        const paths = generation.compiled.vite && mappedPaths(generation);
+        if (paths)
+          return baseRender(paths, generation, handle, async () =>
+            withRepositoryLoads(
+              generation,
+              handle,
+              await renderRequest(generation, request),
+            ),
+          );
+        return withRepositoryLoads(
+          generation,
+          handle,
+          await renderRequest(generation, request),
         );
       }
       case "processCss":

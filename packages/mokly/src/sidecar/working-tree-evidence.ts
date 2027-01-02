@@ -15,6 +15,12 @@ import { readWorkingFile, workingReads } from "./working-tree-reads.js";
 const evidence = new Map<string, Set<string>>();
 /** The names of the files in whose place each importer on the base got another file or an error. */
 const replaced = new Map<string, Set<string>>();
+let decisions = 0;
+
+/** A number that changes with each new file that decided a load of this process. */
+export function decisionsSince(): number {
+  return decisions;
+}
 
 /** Keep the files that decided about a load of `file`, or by `file`. */
 export function keepEvidence(
@@ -86,7 +92,9 @@ function add(
   values: readonly string[],
 ): void {
   const known = map.get(key) ?? new Set();
+  const { size } = known;
   for (const value of values) known.add(value);
+  decisions += known.size - size;
   map.set(key, known);
 }
 

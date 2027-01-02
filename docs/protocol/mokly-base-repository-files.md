@@ -19,7 +19,8 @@ The repository mapping applies to each `import`, `import()`, `require`, and
 `require.resolve` of an installed package, and of a repository file that Node
 loads. This covers a computed name too. A package import of a file in the base
 sources uses the selected installation. The `exports` and `main` of a workspace
-package on the base select its file.
+package on the base select its file, also when a `#` name of a manifest stands for
+the package.
 
 ## Order
 
@@ -66,7 +67,9 @@ states of these files.
   collects files by a pattern can hold that file.
 - A repository link gives its target of the working tree.
 - Serve does not see a new `.gitignore` in a folder without one, a forced `git add`
-  of an ignored file, or a change of the ignore file of the user.
+  of an ignored file, or a change of the ignore file of the user. In a linked
+  worktree, it does not see a change of `info/exclude` either.
+- A build does not stop for a `.gitignore` that appears while it runs.
 
 Decision: an unchanged package keeps the build of the head, so a source that only
 a bundler can read does not stop Changes. Rejected: the build of a changed

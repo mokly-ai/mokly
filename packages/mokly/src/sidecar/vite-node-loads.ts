@@ -11,7 +11,7 @@ import type { ViteModuleFetch } from "../generated/sidecar/ViteModuleFetch.js";
 import type { Generation } from "./bundle.js";
 import { ModulePaths } from "./module-paths.js";
 import { mappedSide, nodeFile, required } from "./vite-node-files.js";
-import { workingLoads } from "./working-tree-evidence.js";
+import { decisionsSince, workingLoads } from "./working-tree-evidence.js";
 
 /**
  * The files that Node selected for each importer, for the life of the process, as Node
@@ -191,7 +191,8 @@ function digest(file: string): string {
 
 /** A number that changes with each new load of this process, or zero without a repository file. */
 export function loadsSince(): number {
-  return repositoryFile ? changes : 0;
+  const decisions = decisionsSince();
+  return repositoryFile || decisions ? changes + decisions : 0;
 }
 
 /**

@@ -2104,12 +2104,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   it looks on the other side for a path that names no file on the side where Node looks.
   [`base-packages.ts`](./base-packages.ts) selects the file of a
   workspace package when its manifest on the base has other `exports` or another
-  `main`.
+  `main`. `namedRequest` gives the package that a `#` name stands for, and
+  `missingModule` gives a refused load the code of Node.
   [`working-tree-files.ts`](./working-tree-files.ts) decides when the base
   takes an ignored file or an unchanged build from the working tree. `setupFile` gives
   the same answer to a lookup of a Vite setup, which asks without a module hook.
   [`working-tree-packages.ts`](./working-tree-packages.ts) finds the workspace package
-  that a request names, also through a `#` name or a build with a manifest of its own.
+  that a request names, also through a build with a manifest of its own.
   [`ignored-files.ts`](./ignored-files.ts) asks Git whether a commit can have a file.
   [`working-tree-reads.ts`](./working-tree-reads.ts) keeps the first bytes of each file
   that decides. It reads them with `fs`, so that the read evidence of PostCSS has them.
