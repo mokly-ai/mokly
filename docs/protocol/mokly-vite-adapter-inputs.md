@@ -87,33 +87,35 @@ Decision: the setup keeps the value of the last `bundle` request, because a
 the value of each request, because each stylesheet transform after a bundle with
 stories would then load the setup again.
 
-Each setup uses one snapshot of the bytes or absence of each dotenv candidate.
-The evidence of a setup describes what its loaders read, at each read: the bytes
-of a file, and the result of each lookup candidate. Mokly compares it with the
-files after the setup loads, at the end of each compile, and before it uses the
-setup again. A compile fails with the changed input's name when they differ.
-Exception: when an import of a config finds no file and a later import in the
-same load finds it, a new sidecar process loads the setup one more time, because
-a config can create such a file itself. A file whose read Mokly cannot see, such
-as a `rebuild` match, keeps its state from before the load instead. A new file
-that no lookup of the config can select does not reload the setup. Module
-digests also describe the bytes that their transforms used.
+Each setup uses one snapshot of the bytes or absence of each dotenv candidate. The evidence of a
+setup describes what its loaders read, at each read: the bytes of a file, and the result of each
+lookup candidate. Mokly compares it with the files after the setup loads, at the end of each
+compile, and before it uses the setup again. A compile fails with the changed input's name when they
+differ. Exception: when an import of a config finds no file and a later import in the same load
+finds it, a new sidecar process loads the setup one more time, because a config can create such a
+file itself. A file whose read Mokly cannot see, such as a `rebuild` match, keeps its state from
+before the load instead. A new file that no lookup of the config can select does not reload the
+setup. Module digests also describe the bytes that their transforms used.
 
-When Vite reads a present dotenv file, or Storybook its `main.*`, in a way that
-Mokly does not see, the sidecar reports the file with a [`diagnostic`
-event](./mokly-sidecar.md#transport). An edit of that file while the setup loads
-can then stay unseen. It sends the same event for a config import through a
-TypeScript configuration whose `extends` chain it cannot read. A new file that
-takes over that import can then stay unseen.
+A module that a setup writes, loads, and then removes is no input. Some tools, such as
+`bundle-require`, compile a TypeScript config in this way. The text of the module is part of the
+evidence, without its name and the folder of the checkout. The repository files that its source map
+names are inputs. When a PostCSS config loads the module, its text counts only with a source map,
+because a config can write another text in each load. A module that another process saves or deletes
+still fails the compile.
 
-A `bundle` or `transformViteCss` request has as lookup inputs only the files
-and directories that the lookups of its own imports probe, and the lookups of
-its setup. A module that Vite keeps from an earlier request counts with the
-lookups of its transform. So the inputs of a request do not depend on the
-requests before it: an edit to a `package.json` that only JavaScript imports
-read does not transform a stylesheet again. A lookup directory is an input
-through the names of its files. It is each directory where a new file can win
-the lookup:
+When Vite reads a present dotenv file, or Storybook its `main.*`, in a way that Mokly does not see,
+the sidecar reports the file with a [`diagnostic` event](./mokly-sidecar.md#transport). An edit of
+that file while the setup loads can then stay unseen. It sends the same event for a config import
+through a TypeScript configuration whose `extends` chain it cannot read. A new file that takes over
+that import can then stay unseen.
+
+A `bundle` or `transformViteCss` request has as lookup inputs only the files and directories that
+the lookups of its own imports probe, and the lookups of its setup. A module that Vite keeps from an
+earlier request counts with the lookups of its transform. So the inputs of a request do not depend
+on the requests before it: an edit to a `package.json` that only JavaScript imports read does not
+transform a stylesheet again. A lookup directory is an input through the names of its files. It is
+each directory where a new file can win the lookup:
 
 - for a path that names no file exactly, such as `@/base` or a folder with an
   index file, the directory that holds the path, and the directory at the path
@@ -122,18 +124,18 @@ the lookup:
   that wins over the package. A package root counts only when the lookup gets
   to it.
 
-The names are from before the first lookup in the directory. For a module that Vite keeps, they
-are from the start of the request. So a file that appears later fails no request, and the next
-check finds it. A plugin can write a new file there in each compile. So when the directory also
-changed during the last bundle, or the last request for the same stylesheet, in any sidecar
-process, the names are from the end. They leave out a new file at a path that the lookup
-tries, one time for each name until a request changes nothing there. The transforms of a build that
-share a directory follow this rule together: a change rebuilds each stylesheet that saw other
-names, once until a build changes none. Decision: Serve rebuilds once more after such a write.
-Rejected: a failed compile, because a file that lands at the start then ends Serve.
+The names are from before the first lookup in the directory. For a module that Vite keeps, they are
+from the start of the request. So a file that appears later fails no request, and the next check
+finds it. A plugin can write a new file there in each compile. So when the directory also changed
+during the last bundle, or the last request for the same stylesheet, in any sidecar process, the
+names are from the end. They leave out a new file at a path that the lookup tries, one time for each
+name until a request changes nothing there. The transforms of a build that share a directory follow
+this rule together: a change rebuilds each stylesheet that saw other names, once until a build
+changes none. Decision: Serve rebuilds once more after such a write. Rejected: a failed compile,
+because a file that lands at the start then ends Serve.
 
-These files are also lookup inputs, present or absent, because each can win the next lookup.
-A file that appears later counts as absent until the next check:
+These files are also lookup inputs, present or absent, because each can win the next lookup. A file
+that appears later counts as absent until the next check:
 
 - for a JavaScript or stylesheet import of a package, the files that can win in
   [its copies](./mokly-vite-adapter-packages.md#nearer-copies-of-a-package);
@@ -146,29 +148,26 @@ A file that appears later counts as absent until the next check:
   public file that an earlier request read is gone. Each public file that a
   stylesheet imports is an input with each CSS transformer.
 
-A place that a link puts outside the allowed roots, or that cannot be read, is
-not a lookup input and fails no request. A package that a plugin loads is a
-setup lookup, as the plugin can keep it. Each file that decides the [source
-layout](./mokly-comparison-packages.md#workspace-package-sources) of an imported
-workspace package is a lookup input too, also when no layout matches. It has its
+A place that a link puts outside the allowed roots, or that cannot be read, is not a lookup input
+and fails no request. A package that a plugin loads is a setup lookup, as the plugin can keep it.
+Each file that decides the [source layout](./mokly-comparison-packages.md#workspace-package-sources)
+of an imported workspace package is a lookup input too, also when no layout matches. It has its
 state at the lookup, or at the end after an [expected
 write](./mokly-watch-runtime.md#changes-during-a-vite-request).
 
-Decision: each request keeps its own lookup inputs. Rejected: one list for each
-setup, because an input of one request then renders the others again, and the
-inputs depend on the request order. Rejected: no directories for a stylesheet,
-because Serve then keeps old CSS after a local file takes over a package import.
+Decision: each request keeps its own lookup inputs. Rejected: one list for each setup, because an
+input of one request then renders the others again, and the inputs depend on the request order.
+Rejected: no directories for a stylesheet, because Serve then keeps old CSS after a local file takes
+over a package import.
 
-Equal setup inputs use equal render identities on both sides. Their logical
-names and digests determine identity independently of the physical read paths.
+Equal setup inputs use equal render identities on both sides. Their logical names and digests
+determine identity independently of the physical read paths.
 
-Vite looks up a PostCSS config unless `css.postcss` is an inline object or
-`css.transformer` is `lightningcss`. Only a candidate inside the source root
-or a selected dependency root is an input. Vite does not load a PostCSS config
-file outside these roots, and the sidecar reports such a file with a
-[`diagnostic` event](./mokly-sidecar.md#transport). The files that a config
-[imports while it loads](./mokly-vite-adapter-setups.md#the-load-of-the-postcss-config)
-are inputs too.
+Vite looks up a PostCSS config unless `css.postcss` is an inline object or `css.transformer` is
+`lightningcss`. Only a candidate inside the source root or a selected dependency root is an input.
+Vite does not load a PostCSS config file outside these roots, and the sidecar reports such a file
+with a [`diagnostic` event](./mokly-sidecar.md#transport). The files that a config [imports while it
+loads](./mokly-vite-adapter-setups.md#the-load-of-the-postcss-config) are inputs too.
 
 Decision: the PostCSS config candidates are inputs without a watch rule, and a
 `rebuild` rule makes an input of a file that the setup reads and that is not in the

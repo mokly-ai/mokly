@@ -66,7 +66,8 @@ export class SetupLoad {
 
   /** Add the reads to `setup`, apart from the files that changed during the load. */
   join(setup: SetupRecord): void {
-    const { files, settings, probes, links } = this.record;
+    const { files, settings, probes, links, outputs } = this.record;
+    setup.outputs.join(outputs);
     for (const [file, digest] of files)
       if (!this.wrote(file, digest)) setup.read(file, digest);
     for (const [file, digest] of settings)
@@ -151,8 +152,10 @@ export function recordLocalModule(
   if (
     !paths.repositoryOwned(file) &&
     !(storybook && paths.dependencyDirectory(file))
-  )
+  ) {
+    record.outputs.load(file);
     return;
+  }
 
   if (paths.repositoryOwned(file)) record.moduleScope(file);
   let digest: string | undefined;
