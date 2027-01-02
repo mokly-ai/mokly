@@ -19,6 +19,7 @@ const plugin = `export default {
       typeof (await import("@babel/parser")).parse,
       await import("absent-package").catch(code),
       await import("json-schema-to-ts").catch(code),
+      await import("esbuild", 1).catch(code),
     ].join("_");
     root.append({ prop: "copies", value });
   },
@@ -86,7 +87,7 @@ test("a required PostCSS module imports the packages of its project before those
     );
     assert.equal(
       /copies:\s*(\w+)/.exec(text)?.[1],
-      `${side}_${added}_project_true_function_ERR_MODULE_NOT_FOUND_SyntaxError`,
+      `${side}_${added}_project_true_function_ERR_MODULE_NOT_FOUND_SyntaxError_TypeError`,
     );
   }
   await sidecar.call("shutdown");

@@ -68,7 +68,8 @@ async function localImport(
 ): Promise<unknown> {
   const name = `${value as string}`;
   const native = () => import(name, options) as Promise<unknown>;
-  if (projectPackage(name)) return project(name, options, native);
+  if (projectPackage(name) && validOptions(options))
+    return project(name, options, native);
   let missing: unknown;
   // A relative path of the project can have the name of a file of Mokly.
   if (!/^\.\.?\//.test(name) || !existsSync(new URL(name, import.meta.url)))
@@ -85,6 +86,13 @@ async function localImport(
 function projectPackage(name: string): boolean {
   const request = namedPackage(name);
   return request !== undefined && request !== "postcss" && !isBuiltin(name);
+}
+
+/** Node refuses each other second argument of an `import()` before it loads a file. */
+function validOptions(options: ImportCallOptions | undefined): boolean {
+  return [options, options?.with].every(
+    (value) => value === undefined || Object(value) === value,
+  );
 }
 
 /** Give each `import()` to the function `binding`. Source that the parser refuses stays as it is. */
