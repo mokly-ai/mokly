@@ -12,10 +12,12 @@ import type {
   ShellInspectionClaim,
 } from "./frame_inspection_types.js";
 import {
+  AbsentInstanceError,
   captureFrame,
   currentFrameCapture,
   frameIsShown,
   frameTargetKeys,
+  loadedFrame,
   matchFrameInstances,
   validFrameUsage,
 } from "./frame_instances.js";
@@ -98,15 +100,21 @@ export class ShellInspectionController extends ShellInspectionClaims {
         if (
           !current() ||
           captures.some(
-            (capture) =>
-              !currentFrameCapture(this.registry, capture) ||
-              capture.session.status !== "ready" ||
-              !validFrameUsage(capture.session),
+            (capture) => !currentFrameCapture(this.registry, capture),
           )
         )
           throw new FrameError("missing-instance");
+        if (
+          sessions.some(
+            (session) =>
+              session.status !== "ready" || !validFrameUsage(session),
+          )
+        )
+          throw new AbsentInstanceError();
       };
-      await Promise.all(sessions.map(({ ready }) => ready));
+      await Promise.all(
+        captures.map((capture) => loadedFrame(this.registry, capture)),
+      );
       const keys = [...frameTargetKeys(targets)].map(
         ([session, sessionKeys]) => [session, [...sessionKeys]] as const,
       );
@@ -144,7 +152,7 @@ export class ShellInspectionController extends ShellInspectionClaims {
     const capture = captureFrame(target.session);
     await this.registry.elements.inspect(target.session, () =>
       this.runCurrent(async (current) => {
-        const mounted = await target.session.ready;
+        const mounted = await loadedFrame(this.registry, capture);
         if (!current() || !currentFrameCapture(this.registry, capture))
           throw new FrameError("disposed");
         await mounted.scrollTo(target.key);

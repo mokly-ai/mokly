@@ -228,7 +228,7 @@ error codes.
 
 `highlightInstance`, `highlightInstances`, and `scrollToInstance` reject with
 `missing-instance` when no shown Current frame holds the instance of a
-reference.
+reference, or when that frame failed to load.
 
 Call `startPick("element")` to pick an element.
 `onPickStart` runs after activation. Concurrent calls with the same target

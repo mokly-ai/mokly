@@ -108,6 +108,7 @@ export async function elementHost(
     page = { usage, list: fixtureLayers },
     mounted = hostMount(page.list),
     mobileMounted = hostMount(page.list),
+    loadFailure,
     tab = "Browse",
     viewport = "desktop",
     onSelectionChange,
@@ -118,6 +119,8 @@ export async function elementHost(
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
+    /** The error that each mount of the desktop frame rejects with. */
+    loadFailure?: Error;
     tab?: "Browse" | "Inspect";
     viewport?: "desktop" | "both";
     onSelectionChange?: (selection: ViewerSelection) => void;
@@ -165,6 +168,7 @@ export async function elementHost(
     async mount(frame, options) {
       const axis = frame.dataset["workspaceFrame"]!;
       mounts.set(axis, readerEvents(frame, options));
+      if (loadFailure && axis === "desktop") throw loadFailure;
       return axis === "desktop" ? mounted : mobileMounted;
     },
   };
