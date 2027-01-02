@@ -1,88 +1,7 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import test from "node:test";
-import type { TestContext } from "node:test";
-import { promisify } from "node:util";
 
-import type { PreloadAnswers } from "../packages/mokly/src/generated/sidecar/PreloadAnswers.js";
-
-import { write } from "./helpers/static_changes.js";
-
-const run = promisify(execFile);
-
-/** Characters that `NODE_OPTIONS` or an address escapes. Node loads no ES module below a `\`. */
-const special = `a b,c'd%20#é${process.platform === "win32" ? "" : '"?'}`;
-
-/** Start `main.mjs` of a base as the core does, and read what it prints. */
-async function start(
-  context: TestContext,
-  kind: "import" | "loader" | "require",
-  name: (root: string) => string,
-  files: Record<string, string>,
-  links: Record<string, string> = {},
-) {
-  const folder = await fs.mkdtemp(path.join(os.tmpdir(), `mokly-${special}-`));
-  context.after(() => fs.rm(folder, { recursive: true, force: true }));
-  const root = await fs.realpath(folder);
-  for (const [file, text] of Object.entries({
-    "work/node_modules/installed/package.json":
-      '{"exports":{"import":"./i.mjs","require":"./r.cjs"}}',
-    "work/node_modules/installed/i.mjs": "",
-    "work/node_modules/installed/r.cjs": "",
-    ...files,
-  }))
-    await write(root, file, text);
-  for (const [link, target] of Object.entries(links)) {
-    await fs.mkdir(path.dirname(path.join(root, link)), { recursive: true });
-    await fs.symlink(
-      path.join(root, target),
-      path.join(root, link),
-      "junction",
-    );
-  }
-  return async (main: string) => {
-    const [base, installation] = ["base", "work"].map((side) =>
-      path.join(root, side),
-    ) as [string, string];
-    const preload = { kind, name: name(root) };
-    const lookup = await run(process.execPath, [
-      "--experimental-import-meta-resolve",
-      path.resolve("packages/mokly/dist/sidecar/preload-lookup.js"),
-      JSON.stringify({ base, installation, preloads: [preload] }),
-    ]);
-    const { modules, options } = JSON.parse(
-      lookup.stdout.slice(0, -"mokly: end\n".length),
-    ) as PreloadAnswers;
-    await write(base, "main.mjs", main);
-    const quoted = [
-      ...options,
-      `--${kind}=${modules[0]!.address ?? preload.name}`,
-    ].map((option) => JSON.stringify(option));
-    const { stdout } = await run(process.execPath, ["main.mjs"], {
-      cwd: base,
-      env: { ...process.env, NODE_OPTIONS: quoted.join(" ") },
-    });
-    return stdout.trim();
-  };
-}
-
-const both = (files: Record<string, string>) =>
-  Object.fromEntries(
-    ["base", "work"].flatMap((side) =>
-      Object.entries(files).map(([file, text]) => [`${side}/${file}`, text]),
-    ),
-  );
-
-/** The hook of a loader that answers these names. */
-const answers = (...names: string[]) =>
-  `export const resolve = (name, context, next) => ${JSON.stringify(names)}.includes(name)
-    ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);`;
-
-const tries = (code: string) =>
-  `await ${code}.then(() => "found", ({ code }) => code)`;
+import { both, start, tries } from "./helpers/base_process.js";
 
 test("only the modules of NODE_OPTIONS get the installed packages on a base", async (context) => {
   const main = await start(
@@ -130,34 +49,6 @@ test("a process or a thread of a base that gets only NODE_OPTIONS loads the modu
   );
 });
 
-for (const [name, call] of [
-  [
-    "a null parent",
-    'register(new URL("./loader.mjs", import.meta.url), null);',
-  ],
-  ["no parent", 'register(new URL("./loader.mjs", import.meta.url));'],
-  [
-    "its address in the options",
-    'register("./loader.mjs", { parentURL: import.meta.url });',
-  ],
-] as const)
-  test(`a module of NODE_OPTIONS registers a loader of the base with ${name}`, async (context) => {
-    const main = await start(
-      context,
-      "import",
-      () => "./own.mjs",
-      both({
-        "own.mjs": `import { register } from "node:module"; ${call}`,
-        "loader.mjs": `import "installed";
-          ${answers("asked")}`,
-      }),
-    );
-    assert.equal(
-      await main(`console.log(${tries('import("asked")')});`),
-      "found",
-    );
-  });
-
 test("a module of NODE_OPTIONS searches only the folders that it names", async (context) => {
   const main = await start(
     context,
@@ -196,61 +87,6 @@ test("a hook of a base sees no condition of Mokly", async (context) => {
     console.log([...globalThis.seen].join());`);
   assert.match(seen, /^(?!.*mokly).*node/);
 });
-
-test("only a loader that a module of NODE_OPTIONS registers gets the installed packages", async (context) => {
-  const loader = `let found = "none"; try { await import("installed"); found = "found"; } catch {}
-    export const resolve = (name, context, next) => name.startsWith("asked-by:")
-      ? { url: "data:text/javascript,export default '" + found + "'", shortCircuit: true } : next(name, context);`;
-  const main = await start(
-    context,
-    "import",
-    () => "./own.mjs",
-    both({ "own.mjs": 'import "installed";', "app/loader.mjs": loader }),
-  );
-  assert.equal(
-    await main(`import { register } from "node:module";
-      register("./app/loader.mjs", import.meta.url);
-      console.log((await import("asked-by:main")).default);`),
-    "none",
-  );
-});
-
-for (const [name, register] of [
-  [
-    "a CommonJS module",
-    'register("./loader.mjs", require("node:url").pathToFileURL(__filename));',
-  ],
-  [
-    "an installed package",
-    'require("registers")(require("node:url").pathToFileURL(__dirname + "/loader.mjs"));',
-  ],
-  [
-    "a name in the folder of the process",
-    'register("loads", require("node:url").pathToFileURL("./"));',
-  ],
-] as const)
-  test(`a module of NODE_OPTIONS registers a loader through ${name}`, async (context) => {
-    const main = await start(context, "require", () => "./own.cjs", {
-      ...both({
-        "own.cjs": `const { register } = require("node:module"); ${register}`,
-        "loader.mjs": `import { register } from "node:module"; import "installed";
-          register("./second.mjs", import.meta.url);
-          ${answers("first")}`,
-        "second.mjs": `import "installed";
-          ${answers("second")}`,
-      }),
-      "work/node_modules/registers/index.js":
-        'module.exports = (file) => require("node:module").register(file);',
-      "work/node_modules/loads/package.json": '{ "exports": "./index.mjs" }',
-      "work/node_modules/loads/index.mjs": answers("first", "second"),
-    });
-    assert.equal(
-      await main(
-        `console.log(${tries('import("first")')}, ${tries('import("second")')});`,
-      ),
-      "found found",
-    );
-  });
 
 test("a module of NODE_OPTIONS gets a workspace package by the manifest of the base", async (context) => {
   const main = await start(

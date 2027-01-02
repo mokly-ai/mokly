@@ -51,6 +51,7 @@ export class PreloadPackages {
     return missing(error) &&
       importer &&
       bareSpecifier(request) &&
+      this.inBase(importer) &&
       this.follows(importer)
       ? this.installed(importer)
       : undefined;
@@ -93,9 +94,10 @@ export class PreloadPackages {
     return { url: url.href, importAttributes: answer.importAttributes };
   }
 
-  /** Follow a file that a followed file loads. */
+  /** Follow a file that a followed file loads. A tool can also load files for the project. */
   follow(file: string, importer: string | undefined): void {
-    if (importer !== undefined && this.follows(importer)) this.files.add(file);
+    if (importer === undefined || !this.follows(importer)) return;
+    if (this.inBase(importer) || !this.inBase(file)) this.files.add(file);
   }
 
   followAnswer({ url }: ResolveFnOutput, importer: string | undefined): void {
@@ -109,7 +111,7 @@ export class PreloadPackages {
   }
 
   follows(importer: string): boolean {
-    return this.inBase(importer) && this.files.has(importer);
+    return this.files.has(importer);
   }
 
   inBase(file: string): boolean {

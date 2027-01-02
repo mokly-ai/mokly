@@ -18,12 +18,17 @@ export function preloadAnswers(request: PreloadRequest): PreloadAnswers {
   // On Windows, the core can name a network folder in another form than Node.
   const base = realpathSync.native(request.base);
   const installation = realpathSync.native(request.installation);
-  const modules = request.preloads.map((preload) => {
-    const answer = sideModule(base, installation, preload);
-    const { address = null, absent = false, file = null } = answer;
-    return { address, absent, file };
-  });
-  const files = modules.flatMap(({ file }) => file ?? []);
+  const found = request.preloads.map((preload) =>
+    sideModule(base, installation, preload),
+  );
+  const modules = found.map(
+    ({ address = null, absent = false, file = null }) => ({
+      address,
+      absent,
+      file,
+    }),
+  );
+  const files = found.flatMap(({ file, tool }) => file ?? tool ?? []);
   const side: PreloadSide = { base, installation, files };
   const text = sideMark + encodeURIComponent(JSON.stringify(side));
   const program = (name: string) => new URL(name, import.meta.url);
@@ -60,6 +65,8 @@ interface SideModule {
   absent?: boolean;
   /** The file, when it is one of the repository. */
   file?: string;
+  /** The file, when it is one of an installed package. */
+  tool?: string;
 }
 
 function sideModule(
@@ -70,11 +77,12 @@ function sideModule(
   if (isBuiltin(preload.name)) return {};
   const own = found(preload, base);
   if (own && relativePath(base, own.file) !== undefined)
-    return authored(base, own.file) ? { file: own.file } : {};
+    return authored(base, own.file) ? { file: own.file } : { tool: own.file };
   const installed = found(preload, installation);
   if (!installed) return {};
   const fixed = absolute(preload.name) ? {} : { address: installed.address };
-  if (!authored(installation, installed.file)) return fixed;
+  if (!authored(installation, installed.file))
+    return { ...fixed, tool: installed.file };
   const file = baseFile(installation, base, installed.file);
   if (!isFile(file))
     return uncommittable(installation, installed.file)

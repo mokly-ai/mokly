@@ -126,7 +126,11 @@ function answerRegister(packages: PreloadPackages): void {
   loader.search = packages.text;
   nodeModule.register = ((...args: Parameters<typeof register>) => {
     const from = registrant(...args);
-    if (from !== undefined && registers(packages, from)) {
+    if (
+      from !== undefined &&
+      packages.inBase(from) &&
+      registers(packages, from)
+    ) {
       // The main thread registers the same loader, after Node made this thread for it.
       if (isInternalThread && starts) return;
       register(loader, { data: from });
