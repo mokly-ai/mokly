@@ -53,7 +53,10 @@ workspace packages are bundled from the mapped source copy; installed
 packages stay unbundled. The [module rules](./mokly-sidecar-modules.md) own
 confinement and dependency names. A synchronous require of
 a repository source, such as a require with a computed name, selects a file in
-the order of the [path requests](#path-requests-of-synchronous-requires). On the base side of a comparison the module
+the order of the [path requests](#path-requests-of-synchronous-requires). An
+`import()` in a module that such a require loads finds a package from that
+module first, and then from Mokly. Only `postcss` is there always the copy that
+processes the stylesheet. On the base side of a comparison the module
 runs with the base commit's sources and selected dependencies
 under the [dependency tiers](./mokly-comparison.md#sides).
 
