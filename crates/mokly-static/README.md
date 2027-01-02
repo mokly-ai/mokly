@@ -149,7 +149,10 @@ its repository path below the authored `node_modules` folder of that root. PostC
 retain every observed whole-file version and byte range through cache reuse and worker replacement.
 The [evidence verifier](./src/fingerprint_evidence.rs) checks them before callbacks
 and at final verification. Pinned historical sources use their Git digests
-without reading head aliases. Late baselines remain explicit for opaque reads.
+without reading head aliases. `InputTree::verify` checks the sources of the head
+only. `InputTree::verify_base` checks the files of the base copy, and returns
+`BaseChanged` with the path in the repository. The caller then leaves Changes
+out and keeps the head. Late baselines remain explicit for opaque reads.
 Descriptor identities detect equal-byte target changes before callbacks and installation.
 Observation never makes PostCSS coverage complete. A missing module
 digest is an internal failure. Other inventoried

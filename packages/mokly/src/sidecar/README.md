@@ -27,6 +27,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   keeps V8's default heap growth, and the sidecar prints nothing. The
   [sidecar memory contract](../../../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
   owns the rule.
+- [`src/sidecar/preload-lookup.ts`](./preload-lookup.ts) is a program of its
+  own. The core runs it before a process of a base, and it writes the results of
+  `preloadAddresses` in
+  [`src/sidecar/preload-addresses.ts`](./preload-addresses.ts). That function
+  asks Node for each module of `NODE_OPTIONS`, first from the base sources and
+  then from the working repository, by the
+  [base preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md).
+  [`src/sidecar/preload-trial.ts`](./preload-trial.ts) is the program that the
+  core then starts with the inherited `NODE_OPTIONS`. Its output tells that Node
+  loaded each module of them.
 - [`src/sidecar/timing-output.ts`](./timing-output.ts) holds `timingOutput`,
   which wraps standard error: timing records start on their own line and use
   the original writer, and its `quiet` control drops every other write.
@@ -342,8 +352,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the Node releases that load CommonJS right when a hook takes part: 22.22.3,
   24.11.1, 25.1, and later releases of each line. In the other releases, the
   load hook reads the source of a CommonJS module that an asynchronous loader
-  leaves empty, such as the one of Storybook. There, Node also looks up the
-  packages of an imported CommonJS module before any resolve hook runs.
+  leaves empty, such as the one of Storybook. When a hook gives the source of an
+  imported CommonJS module, Node can also look up its packages before any resolve
+  hook runs: each release does so for a source that went through an asynchronous
+  loader, and each one before 24.18 and 26.2 for the source of any hook.
   `nativeRequire` in [`src/sidecar/vite-node-files.ts`](./vite-node-files.ts) keeps
   Node's own `require` for such a module, which has no such fault. The hook
   applies it to each module whose source it reads, and on Node 22 to every
@@ -1454,7 +1466,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   resolve hooks map a repository file that the base has, and they find a package of
   the installation for an importer in the base sources. Another caller of
   `_resolveFilename`, such as an instrumentation of `require`, gets the answer of
-  Node.
+  Node where Node finds a file.
+  The early lookup of a module whose source a hook gives calls the function with only
+  the request and its caller, on each release. When Node finds nothing for it on a
+  base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
+  `require.resolve`. A package that calls the function in this way, such as `resolve-from`
+  or an instrumentation, gets the same.
+  So the package is there whenever the project registered its hook,
+  and the module keeps the format, the files, and the transforms that the hooks give.
   A later release runs the hooks for `require.resolve`, and it does not tell them
   the `paths` of the caller. There, `answerResolve` replaces the same function on
   both sides, through [`resolve-paths.ts`](./resolve-paths.ts). A hook that gets
@@ -1576,7 +1595,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node runs no resolve hook for a `require` that it answered before. So `startRequire`
   runs in the `require` of `compilePackages`, and it keeps what each request selected for
   the life of the process. `observeSelections` keeps a resolve hook before the hooks of
-  the project, which run from the newest to the oldest. So the record has the module that
+  the project, which run from the newest to the oldest. `placeFirst` of
+  [`vite-first-hooks.ts`](./vite-first-hooks.ts) puts it there again after each hook that the
+  project registers, also when that hook lives for one `import()` only. So the record has the module that
   Node loads, and not one that a hook of the project only looks up. `recordSelection`
   adds the lookups that Mokly made for it. When a hook gives the answer itself,
   `resolvesAddress` leaves out a native `import.meta.resolve`, which loads nothing.

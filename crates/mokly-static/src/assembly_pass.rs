@@ -48,7 +48,7 @@ impl ViewOutput {
     }
 
     /// Leave the head writes and discard the provisional comparison and deferred scratch.
-    fn discard_generation(&self) -> Result<()> {
+    pub(crate) fn discard_generation(&self) -> Result<()> {
         if let Some(before) = self.before.borrow_mut().take() {
             before.discard()?;
         }

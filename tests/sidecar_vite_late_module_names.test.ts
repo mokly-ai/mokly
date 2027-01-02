@@ -25,6 +25,17 @@ const alias = (answer: string, load = 'load("virtual-color").color') =>
     } });`,
   );
 
+/** A helper that registers a hook, imports a name through it, and removes it in one step. */
+const once = `const { registerHooks } = require("node:module");
+  const { pathToFileURL } = require("node:url");
+  const url = pathToFileURL(__dirname + "/late.cjs").href;
+  module.exports = async (name) => {
+    const hooks = registerHooks({ resolve: (specifier, context, next) => specifier === name
+      ? { url, format: "commonjs", shortCircuit: true }
+      : next(specifier, context) });
+    try { return await import(name); } finally { hooks.deregister(); }
+  };`;
+
 const generated = `"import late from " + JSON.stringify(${address(late)}) + "; export const { color } = late;"`;
 
 for (const [name, source] of [
@@ -39,6 +50,13 @@ for (const [name, source] of [
     "a hook selects without the next hook",
     alias(
       `return { url: ${address(late)}, format: "commonjs", shortCircuit: true };`,
+    ),
+  ],
+  [
+    "a hook that lives only for one import selects",
+    config(
+      transform('(await go("virtual-color")).default.color'),
+      `const go = load("./tools/go.cjs");`,
     ),
   ],
   [
@@ -72,6 +90,7 @@ for (const [name, source] of [
   test(`a late file that ${name} is an input of the bundle`, async (context) => {
     const { bundle, digest, render, shutdown } = await lateModules(context, {
       "vite.config.mjs": source,
+      "tools/go.cjs": once,
       [late]: 'exports.color = "navy";',
       [other]: 'exports.color = "maroon";',
     });

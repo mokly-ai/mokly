@@ -7,6 +7,7 @@ import nodeModule, {
 import type { LoadHookSync } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { earlyLookups } from "./early-lookups.js";
 import {
   recordFile,
   requestContext,
@@ -71,8 +72,8 @@ export function registerSideHooks(
 export function answerResolve(): void {
   if (answered) return;
   answered = true;
-  const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
-  if (typeof native !== "function") return;
+  const native = earlyLookups(() => activeBases().length > 0);
+  if (!native) return;
   const conditions = resolveConditions();
   if (!conditions)
     return answerPaths(

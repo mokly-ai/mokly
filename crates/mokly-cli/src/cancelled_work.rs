@@ -70,11 +70,13 @@ impl SourceTree for CancellableTree {
     fn observe_pinned_input(
         &self,
         path: &Path,
+        name: &Path,
         baseline: &ReadBaseline,
         digest: Option<&str>,
     ) -> mokly_source_interface::error::Result<()> {
         self.check(path)?;
-        self.inner.observe_pinned_input(path, baseline, digest)
+        self.inner
+            .observe_pinned_input(path, name, baseline, digest)
     }
     fn prefetch(&self, paths: &[PathBuf]) -> mokly_source_interface::error::Result<()> {
         for path in paths {

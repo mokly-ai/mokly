@@ -20,10 +20,11 @@ impl SourceTree for CapturedTree {
     fn observe_pinned_input(
         &self,
         path: &Path,
+        name: &Path,
         baseline: &ReadBaseline,
         digest: Option<&str>,
     ) -> error::Result<()> {
-        self.evidence.record_pinned(path, baseline, digest)
+        self.evidence.record_pinned(path, name, baseline, digest)
     }
     fn observe_input(&self, path: &Path, baseline: &ReadBaseline) -> error::Result<()> {
         self.evidence.record(path, baseline);

@@ -71,6 +71,7 @@ impl SideTree {
                 };
                 self.dependencies.observe_pinned_input(
                     &base.sources.directory.join(relative),
+                    relative,
                     baseline,
                     actual,
                 )?;
