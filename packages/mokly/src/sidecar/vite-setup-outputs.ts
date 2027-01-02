@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -11,12 +10,11 @@ import type { SetupRecord } from "./vite-setup-record.js";
 import {
   endRemovals,
   madeFile,
+  ownRead,
   removedFile,
   wroteFile,
 } from "./vite-written-files.js";
 
-// Storybook's setup replaces this function of `fs` to record its own reads.
-const { readFileSync } = fs;
 const inlineMap = /^\/\/# sourceMappingURL=data:[^,]*;base64,(.*)$/gmu;
 
 /** What a tool compiled into one file. */
@@ -102,7 +100,7 @@ export class SetupOutputs {
   /** Give the digest of the text without its source map, its name, and the checkout folder. */
   private text(file: string): string {
     let map: string | undefined;
-    let text = (contents(file) ?? "").toString();
+    let text = (ownRead(file) ?? "").toString();
     text = text.replace(inlineMap, (_line, data: string) => {
       map = data;
       return "";
@@ -133,7 +131,7 @@ export class SetupOutputs {
         const source = reached(path.resolve(folder, name));
         if (source?.kind !== "file" || !this.paths.repositoryOwned(source.real))
           continue;
-        const bytes = contents(source.real);
+        const bytes = ownRead(source.real);
         if (bytes && !sources.has(source.real))
           sources.set(source.real, sha256(bytes));
         break;
@@ -153,14 +151,6 @@ function mapSources(data: string): string[] {
       );
   } catch {
     return [];
-  }
-}
-
-function contents(file: string): Buffer | undefined {
-  try {
-    return readFileSync(file);
-  } catch {
-    return undefined;
   }
 }
 

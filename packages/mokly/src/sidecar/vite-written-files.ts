@@ -37,7 +37,7 @@ const written = new Map<string, Write>();
 const removals = new Set<Promise<void>>();
 const realPath = fs.realpathSync.native;
 // The setup load watches the calls of `fs`, and these reads must stay out of its record.
-const { closeSync, lstatSync, openSync, readSync, statSync } = fs;
+const { closeSync, fstatSync, lstatSync, openSync, readSync, statSync } = fs;
 let observed = false;
 let keepsStates = true;
 
@@ -227,27 +227,29 @@ function fileState(file: string): string | null {
 /** Whether a copy wrote `file`. With `force: false` or a filter it leaves some files as they are. */
 function sameText(from: string, file: string): boolean {
   try {
-    const { size } = statSync(from);
     const written = statSync(file);
-    if (!written.isFile() || written.size !== size) return false;
-    return bytes(from, size).equals(bytes(file, size));
+    if (!written.isFile() || written.size !== statSync(from).size) return false;
+    const text = ownRead(from);
+    return !!text && !!ownRead(file)?.equals(text);
   } catch {
     return false;
   }
 }
 
-function bytes(file: string, size: number): Buffer {
-  const handle = openSync(file, "r");
+/** Read a file, or give nothing for one that cannot be read. No record counts this read. */
+export function ownRead(file: string): Buffer | undefined {
+  let handle: number | undefined;
   try {
-    const content = Buffer.alloc(size);
-    for (let place = 0; place < size;) {
-      const read = readSync(handle, content, place, size - place, place);
-      if (!read) break;
-      place += read;
-    }
-    return content;
+    handle = openSync(file, "r");
+    const content = Buffer.alloc(fstatSync(handle).size);
+    let place = 0;
+    for (let read = 1; read && place < content.length; place += read)
+      read = readSync(handle, content, place, content.length - place, place);
+    return content.subarray(0, place);
+  } catch {
+    return undefined;
   } finally {
-    closeSync(handle);
+    if (handle !== undefined) closeSync(handle);
   }
 }
 
