@@ -79,7 +79,7 @@ export function resolveNodeFile(
   context: ResolveHookContext,
   resolve: NodeResolve,
 ): ResolveFnOutput {
-  const result = select(paths, specifier, context, resolve);
+  const result = selectNodeFile(paths, specifier, context, resolve);
   return sideModule(paths, specifier, context, result);
 }
 
@@ -134,7 +134,7 @@ export function sideModule(
 }
 
 /** A package import of a file of this side starts at the matching folder of the installation. */
-function select(
+export function selectNodeFile(
   paths: ModulePaths,
   specifier: string,
   context: ResolveHookContext,
