@@ -1464,7 +1464,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   The early lookup of a module whose source a hook gives calls the function with only
   the request and its caller, on each release. When Node finds nothing for it on a
   base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
-  `require.resolve`. An instrumentation that calls the function in this way gets the same.
+  `require.resolve`. A package that calls the function in this way, such as `resolve-from`
+  or an instrumentation, gets the same.
   So the package is there whenever the project registered its hook,
   and the module keeps the format, the files, and the transforms that the hooks give.
   A later release runs the hooks for `require.resolve`, and it does not tell them

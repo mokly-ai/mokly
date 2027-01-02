@@ -7,7 +7,7 @@ import { viteMissingImport } from "./vite-lookup-paths.js";
  * The function with which Node finds the file of a `require`. When a hook gives the source of an
  * imported CommonJS module, Node can look up its packages before it runs any resolve hook. Where
  * `base` tells that a base runs, such a lookup then gets the answer of a `require.resolve`, which
- * the hooks of Mokly give. Only such a lookup has just two arguments.
+ * the hooks of Mokly give. Such a lookup has just two arguments, as the one of `resolve-from` has.
  */
 export function earlyLookups(
   base: () => boolean,
