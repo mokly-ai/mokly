@@ -121,16 +121,16 @@ impl State {
     }
 }
 
-/// A preparation begins. No read of the ways holds the state, so a folder that does not answer
-/// keeps no other task.
+/// A preparation begins. No read of the ways holds the state, because a folder can fail to answer.
 pub(super) fn begin(state: &Mutex<State>, files: &dyn Observers) {
     let now = files.now();
-    let (plan, active) = {
+    let plans = {
         let state = lock(state);
-        (state.plan.clone(), state.active_plan())
+        let failed = state.repairs.is_some().then(|| state.active_plan());
+        failed.into_iter().chain([state.plan.clone()])
     };
-    let mut begun = serve_watch_ways::present_ways(&active, files);
-    begun.extend(serve_watch_ways::present_ways(&plan, files));
+    let ways = |plan| serve_watch_ways::present_ways(&plan, files);
+    let begun = plans.flat_map(ways).collect();
     let mut state = lock(state);
     state.begin(now, files);
     state.begun = begun;
