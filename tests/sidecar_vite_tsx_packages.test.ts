@@ -8,6 +8,7 @@ import { fileDigest } from "../packages/mokly/src/sidecar/file-digests.js";
 
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { link, write } from "./helpers/native_resolution.js";
+import { nodeRunsHooks } from "./helpers/node_hooks.js";
 
 /** The sources of the workspace packages that a TypeScript PostCSS config loads. */
 const sources = (value: string) => ({
@@ -116,18 +117,15 @@ export default { plugins: [{
   return fixture;
 }
 
-const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
-/** Before Node 24.15, `tsx` answers `require.resolve` itself, with its query in the name. */
-const readable = major > 24 || (major === 24 && minor >= 15);
-
 for (const side of ["head", "base"] as const)
   test(`a TypeScript PostCSS config of the Vite ${side} loads TypeScript workspace packages`, async (context) => {
     const fixture = await packagesFixture(context, side);
     const bundle = await fixture.compile();
     const { html } = await fixture.render(bundle);
     await fixture.sidecar.call("shutdown");
-    // The Vite config and the PostCSS config share each package that Node can load.
-    const expected = `<body>body { --text: ${side}typed11.-typed-indexedtruebroken1${readable}; }</body>`;
+    // The Vite config and the PostCSS config share each package that Node can load. Where Node runs
+    // no hook, `tsx` answers `require.resolve` itself, with its query in the name of the file.
+    const expected = `<body>body { --text: ${side}typed11.-typed-indexedtruebroken1${nodeRunsHooks}; }</body>`;
     assert.ok(html.includes(expected), html);
     const { metadataInputs } = bundle.compiled;
     for (const file of Object.keys(sources(side)))
