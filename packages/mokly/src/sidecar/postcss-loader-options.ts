@@ -9,8 +9,7 @@ export const preloadedCode = options.some((value) =>
 );
 
 // The first release of each line that accepts a null CommonJS source from an
-// asynchronous loader. See nodejs/node#57327. The same releases also run the
-// resolve hooks before an imported CommonJS module looks up its packages.
+// asynchronous loader. See nodejs/node#57327.
 const fixed: Record<number, [minor: number, patch: number]> = {
   22: [22, 3],
   24: [11, 1],
