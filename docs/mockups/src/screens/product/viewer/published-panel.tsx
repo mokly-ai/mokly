@@ -107,7 +107,6 @@ export function RightPanel({
       interactive={false}
       label="Panel"
       noun="panel"
-      scroll
       sheet={sheet}
       side="right"
     >
