@@ -13,6 +13,7 @@ import type { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import type { ResolvedFiles } from "./vite-resolved-files.js";
 import { setupCandidate, setupChanged } from "./vite-setup-input.js";
 import type { SetupInput } from "./vite-setup-input.js";
+import type { SetupOutputs } from "./vite-setup-outputs.js";
 import { reached, sameProbe } from "./vite-setup-record.js";
 import type { Probe, SetupRecord } from "./vite-setup-record.js";
 import type { ViteSetup } from "./vite-setup.js";
@@ -41,6 +42,7 @@ interface SetupObservations {
   lookupDirectories: Map<string, string[]>;
   /** The files that the setup can also write, so their change is no failure. */
   resolved: ResolvedFiles;
+  outputs: SetupOutputs;
 }
 
 /** A changed list fails the compile, so a new socket or FIFO stays out of it. */
@@ -76,6 +78,7 @@ export async function setupSnapshot(
     rebuild: await rebuildInputs(files.rebuild, paths),
     lookupDirectories,
     resolved: record.resolved,
+    outputs: record.outputs,
   });
 }
 
@@ -90,6 +93,7 @@ export async function recordedSetup(
   paths: ModulePaths,
 ): Promise<SetupSnapshot> {
   const { record } = files;
+  await record.outputs.drop(record);
   const current = await setupSnapshot(files, paths);
   const recorded = (
     inputs: Map<string, SetupInput>,
@@ -117,6 +121,7 @@ export async function recordedSetup(
     rebuild,
     lookupDirectories: current.lookupDirectories,
     resolved: record.resolved,
+    outputs: record.outputs,
   });
   if (record.changed !== undefined) setupChanged(record.changed);
   if (record.appeared) throw new FreshViteWorker();
@@ -125,7 +130,7 @@ export async function recordedSetup(
 }
 
 export function setupEvidence(observed: SetupObservations) {
-  const { probes, env, lookupDirectories, resolved } = observed;
+  const { probes, env, lookupDirectories, resolved, outputs } = observed;
   // A FIFO at an absent candidate gives the setup nothing to read.
   const settings = [...observed.settings.values()].map(({ name, digest }) => ({
     name,
@@ -163,9 +168,10 @@ export function setupEvidence(observed: SetupObservations) {
   );
   const digest = createHash("sha256")
     .update(
-      JSON.stringify(
-        pairs.map(([name, versions]) => [name, [...versions].sort()]),
-      ),
+      JSON.stringify([
+        ...pairs.map(([name, versions]) => [name, [...versions].sort()]),
+        ...[...outputs.texts].sort(),
+      ]),
     )
     .digest("hex");
   return {

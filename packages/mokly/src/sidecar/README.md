@@ -1194,6 +1194,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   setup from that record: the setup digest, the metadata inputs, and the stamp
   that decides the reuse. After the load, `recordedSetup` compares the record
   with the files. `verifySetup` does the same at the end of each request.
+  [`vite-setup-outputs.ts`](./vite-setup-outputs.ts) holds `SetupOutputs`, the modules
+  that a setup writes, loads, and then removes, such as those of `bundle-require`.
+  They leave the record before the comparison. The digests of their texts and the
+  sources of their inline source maps take their place.
   [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
   esbuild, Node, or Next.js tries before the file that it selects.
   For an import that `tsx` loads, `loaderImport` in `vite-node-files.ts` tells that the
@@ -1400,7 +1404,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   stays as it is. So does a file that the base lacks and that this process wrote,
   because an installed package can make a module and load it.
   [`vite-written-files.ts`](./vite-written-files.ts) keeps the files that the
-  `fs` calls of a base process write, with the state after the write.
+  `fs` calls of a process with a Vite setup write, with the state after the write,
+  and the removals.
   [`vite-written-inputs.ts`](./vite-written-inputs.ts) names those that a stylesheet
   uses in `writtenInputs` of its result, and the core then does not compare them with
   the base commit.
