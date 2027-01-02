@@ -73,7 +73,7 @@ function markersFixture() {
     away: (cause: FrameAway) => {
       for (const session of registry.values())
         if (session.identity.entryPath === "compared")
-          session.layout = { ...session.layout, away: cause };
+          session.layout = { stage: undefined, ...session.layout, away: cause };
     },
     compared,
     failed,
