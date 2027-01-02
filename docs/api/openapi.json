@@ -10890,6 +10890,10 @@
             "format": "int64",
             "minimum": 0
           },
+          "overageLimitReached": {
+            "type": "boolean",
+            "description": "Whether the exact overage reached a limit above zero, which\n`overageSpentCents` cannot tell, because it is rounded up. The reply\nleaves it out until then."
+          },
           "overageUnavailable": {
             "$ref": "#/components/schemas/OverageUnavailable",
             "description": "Why the period accepts no overage, so that the overage limit does not\napply. The reply leaves it out while the period accepts overage."

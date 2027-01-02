@@ -194,6 +194,10 @@ unverified.
 The billing read carries the agent pool, so the Billing pane waits for the
 pool with the plan and draws it under the plan.
 
+On Team, the Overage fact reads "{spent} of your {limit} limit" once the
+overage [reached the limit](./billing-subscriptions.md#checkout-and-portal),
+and "{spent} until {date}" before that and at a limit of zero.
+
 On Team, the line of the pool's
 [overage cause](./agent-usage.md#spent-pools) stands directly under the
 overage limit, with the same words for an owner and an admin. For an owner it

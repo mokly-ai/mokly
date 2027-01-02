@@ -83,6 +83,8 @@ type ActionWrite =
   | { write: Pick<Write, "working" | "sendable">; operation: string };
 
 export type ActionProps = ActionSemantics &
+  // A press's start and end, for a control whose frame draws the press.
+  Pick<ComponentProps<typeof Button>, "onPressIn" | "onPressOut"> &
   ActionWrite & {
     label: string;
     /**

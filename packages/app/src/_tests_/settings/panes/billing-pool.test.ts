@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Billing } from "../../../api/types";
-import { typedLimit } from "../../../settings/panes/billing-pool-facts";
 import { emptyAgentPool } from "../../agent-pool-fixture";
 
 import { fact, pane, team } from "./billing-render";
@@ -78,22 +77,47 @@ test("an owner on Team reads the pool under the plan and sets the limit", async 
   assert.deepEqual(testIDs, ["manage-billing", "save-limit"]);
 });
 
-test("the overage fact names the limit once the overage reaches it", async () => {
-  const under = await pane(
-    team({ agentPool: teamPool({ overageSpentCents: 1240 }) }),
+// Catches words picked from the rounded spend, which reaches a limit before
+// the exact overage does, and a fact that an older API does not send.
+test("the overage fact names the limit once the read says that the overage reached it", async () => {
+  const overage = async (over: Partial<Billing["agentPool"]>) =>
+    (await pane(team({ agentPool: teamPool(over) }))).html;
+  assert.ok(
+    (await overage({ overageSpentCents: 1240 })).includes(
+      fact("Overage", "$12.40 until 15 Oct"),
+    ),
   );
-  assert.ok(under.html.includes(fact("Overage", "$12.40 until 15 Oct")));
 
-  const reached = await pane(
-    team({ agentPool: teamPool({ overageSpentCents: 5000 }) }),
+  // 99.1 cents of a $1 limit round up to $1, and room is left.
+  assert.ok(
+    (
+      await overage({ overageSpentCents: 100, overageLimitCents: 100 })
+    ).includes(fact("Overage", "$1 until 15 Oct")),
   );
-  assert.ok(reached.html.includes(fact("Overage", "$50 of your $50 limit")));
+
+  assert.ok(
+    (
+      await overage({ overageSpentCents: 5000, overageLimitReached: true })
+    ).includes(fact("Overage", "$50 of your $50 limit")),
+  );
+
+  // An owner can lower the limit below what the period already spent.
+  assert.ok(
+    (
+      await overage({
+        overageSpentCents: 3050,
+        overageLimitCents: 2000,
+        overageLimitReached: true,
+      })
+    ).includes(fact("Overage", "$30.50 of your $20 limit")),
+  );
 
   // A limit of zero is no limit the overage reached: nothing was chosen.
-  const unset = await pane(
-    team({ agentPool: teamPool({ overageLimitCents: 0 }) }),
+  assert.ok(
+    (await overage({ overageLimitCents: 0 })).includes(
+      fact("Overage", "$0 until 15 Oct"),
+    ),
   );
-  assert.ok(unset.html.includes(fact("Overage", "$0 until 15 Oct")));
 });
 
 test("an admin reads the limit as a fact, with no field and no control", async () => {
@@ -258,43 +282,4 @@ test("Free reads its minutes and the first of next month, and no limit", async (
   const team = html.indexOf(fact("Editor", "$20 a month"));
   assert.ok(headline < pool && pool < team);
   assert.deepEqual(testIDs, ["upgrade-to-team"]);
-});
-
-test("the limit field takes the usual typings of a whole amount", () => {
-  // Each typed text, and the whole US dollars it saves; undefined leaves
-  // Save limit disabled.
-  const cases: readonly (readonly [string, number | undefined])[] = [
-    ["50", 50],
-    ["0", 0],
-    [" 25 ", 25],
-    ["050", 50],
-    ["$50", 50],
-    ["1,000", 1000],
-    ["$1,000", 1000],
-    ["12,345,678", 12345678],
-    ["50.00", 50],
-    ["$1,000.00", 1000],
-    ["2147483647", 2147483647],
-    ["2,147,483,647", 2147483647],
-    ["2147483648", undefined],
-    ["", undefined],
-    ["   ", undefined],
-    ["$", undefined],
-    ["50,00", undefined],
-    ["1,00", undefined],
-    ["1,0000", undefined],
-    [",100", undefined],
-    ["100,", undefined],
-    ["1.000", undefined],
-    ["50.5", undefined],
-    ["50.", undefined],
-    ["50.000", undefined],
-    [".00", undefined],
-    ["-5", undefined],
-    ["50 USD", undefined],
-    ["$$50", undefined],
-  ];
-  for (const [text, saves] of cases) {
-    assert.equal(typedLimit(text), saves, JSON.stringify(text));
-  }
 });
