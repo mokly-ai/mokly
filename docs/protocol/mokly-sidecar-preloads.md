@@ -40,14 +40,14 @@ because Node finds the working file for it. Otherwise Mokly changes the
 
 A file of the base that Node loads for such a name can import a package. Node then
 finds no package in the base sources, so Mokly loads a module of its own first. This
-module finds the package in the working installation, and the file of the base for a
-workspace package. It serves only the modules of `NODE_OPTIONS`, the files of the base
-that these load, and the loaders that they register with `module.register`. Each
-process that a base process starts with this `NODE_OPTIONS` gets it too, because a
-`--disable-warning` option of the value names the two source folders for it. No warning
-has this name, so the option changes nothing else. No process of
-the working tree gets it. When the base cannot load its own file for an absolute path
-in this way, this path stays, and the other rules still apply.
+module finds the package in the working installation. For a workspace package, it
+gives the file that the `package.json` of the base names. It serves only the modules
+of `NODE_OPTIONS`, the files of the base that these load, and the loaders that they
+register with `module.register`. Each process that a base process starts with this
+`NODE_OPTIONS` gets it too, because a `--disable-warning` option of the value names
+the two source folders for it. No warning has this name, so the option changes nothing
+else. No process of the working tree gets it. When the base cannot load its own file
+for an absolute path in this way, this path stays, and the other rules still apply.
 
 Mokly reads the quotes and the backslashes of the value as Node does, and every
 other option keeps its text. A configuration of the base that reads

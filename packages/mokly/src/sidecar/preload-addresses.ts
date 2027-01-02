@@ -68,10 +68,6 @@ function sideModule(
   preload: Preload,
 ): SideModule {
   if (isBuiltin(preload.name)) return {};
-  const named = sideName(base, installation, preload.name);
-  const linked = named && found({ ...preload, name: named }, base);
-  if (linked && authored(base, linked.file))
-    return { address: linked.address, file: linked.file };
   const own = found(preload, base);
   if (own && relativePath(base, own.file) !== undefined)
     return authored(base, own.file) ? { file: own.file } : {};
@@ -89,24 +85,6 @@ function sideModule(
   const url = pathToFileURL(file);
   ({ search: url.search, hash: url.hash } = new URL(installed.address));
   return { address: url.href, file };
-}
-
-/** The same absolute name on the base, where a link can lead to another file. */
-function sideName(
-  base: string,
-  installation: string,
-  name: string,
-): string | undefined {
-  if (path.isAbsolute(name)) {
-    const own = relativePath(installation, name);
-    return own === undefined ? undefined : path.join(base, own);
-  }
-  if (!name.startsWith("file:")) return undefined;
-  const url = new URL(name);
-  const file = sideName(base, installation, fileURLToPath(url));
-  if (file === undefined) return undefined;
-  const { href } = pathToFileURL(file);
-  return href + url.search + url.hash;
 }
 
 /** A path or an address that gives the same file from each folder. */

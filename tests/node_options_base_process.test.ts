@@ -5,7 +5,6 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
-import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 import type { PreloadAnswers } from "../packages/mokly/src/generated/sidecar/PreloadAnswers.js";
@@ -36,12 +35,14 @@ async function start(
     ...files,
   }))
     await write(root, file, text);
-  for (const [link, target] of Object.entries(links))
+  for (const [link, target] of Object.entries(links)) {
+    await fs.mkdir(path.dirname(path.join(root, link)), { recursive: true });
     await fs.symlink(
       path.join(root, target),
       path.join(root, link),
       "junction",
     );
+  }
   return async (main: string) => {
     const [base, installation] = ["base", "work"].map((side) =>
       path.join(root, side),
@@ -173,20 +174,6 @@ test("a module of NODE_OPTIONS searches only the folders that it names", async (
   );
 });
 
-test("a link in an absolute name of NODE_OPTIONS gives the file of its side", async (context) => {
-  const main = await start(
-    context,
-    "import",
-    (root) => pathToFileURL(path.join(root, "work/linked/own.mjs")).href,
-    both({
-      "first/own.mjs": 'globalThis.own = "first";',
-      "second/own.mjs": 'globalThis.own = "second";',
-    }),
-    { "base/linked": "base/first", "work/linked": "work/second" },
-  );
-  assert.equal(await main("console.log(globalThis.own);"), "first");
-});
-
 test("a hook of a base sees no condition of Mokly", async (context) => {
   const main = await start(
     context,
@@ -206,4 +193,104 @@ test("a hook of a base sees no condition of Mokly", async (context) => {
     console.log([...globalThis.seen].join());`);
   assert.match(seen, /node/);
   assert.doesNotMatch(seen, /mokly/);
+});
+
+test("only a loader that a module of NODE_OPTIONS registers gets the installed packages", async (context) => {
+  const loader = `let found = "none"; try { await import("installed"); found = "found"; } catch {}
+    export const resolve = (name, context, next) => name.startsWith("asked-by:")
+      ? { url: "data:text/javascript,export default '" + found + "'", shortCircuit: true } : next(name, context);`;
+  const main = await start(
+    context,
+    "import",
+    () => "./own.mjs",
+    both({ "own.mjs": 'import "installed";', "app/loader.mjs": loader }),
+  );
+  assert.equal(
+    await main(`import { register } from "node:module";
+      register("./app/loader.mjs", import.meta.url);
+      console.log((await import("asked-by:main")).default);`),
+    "none",
+  );
+});
+
+for (const [name, register] of [
+  [
+    "a CommonJS module",
+    'register("./loader.mjs", require("node:url").pathToFileURL(__filename));',
+  ],
+  [
+    "an installed package",
+    'require("registers")(require("node:url").pathToFileURL(__dirname + "/loader.mjs"));',
+  ],
+] as const)
+  test(`${name} of NODE_OPTIONS registers a loader of the base`, async (context) => {
+    const main = await start(context, "require", () => "./own.cjs", {
+      ...both({
+        "own.cjs": `const { register } = require("node:module"); ${register}`,
+        "loader.mjs": `import { register } from "node:module"; import "installed";
+          register("./second.mjs", import.meta.url);
+          export const resolve = (name, context, next) =>
+            name === "first" ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);`,
+        "second.mjs": `import "installed";
+          export const resolve = (name, context, next) =>
+            name === "second" ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);`,
+      }),
+      "work/node_modules/registers/index.js":
+        'module.exports = (file) => require("node:module").register(file);',
+    });
+    assert.equal(
+      await main(
+        `console.log(${tries('import("first")')}, ${tries('import("second")')});`,
+      ),
+      "found found",
+    );
+  });
+
+test("a module of NODE_OPTIONS gets a workspace package by the manifest of the base", async (context) => {
+  const main = await start(
+    context,
+    "import",
+    () => "./own.mjs",
+    {
+      ...both({
+        "own.mjs": `import one from "@fixture/one"; import two from "@fixture/two/sub.js";
+          import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
+          let hidden = "found"; try { require("@fixture/one/hidden"); } catch ({ code }) { hidden = code; }
+          globalThis.own = [one, two, require("@fixture/one"), hidden].join(" ");`,
+        "one/old.js": 'module.exports = "old";',
+        "one/new.js": 'module.exports = "new";',
+      }),
+      "base/one/package.json":
+        '{ "name": "@fixture/one", "exports": "./old.js" }',
+      "work/one/package.json":
+        '{ "name": "@fixture/one", "exports": { ".": "./new.js", "./hidden": "./new.js" } }',
+      "base/two/package.json": '{ "name": "@fixture/two" }',
+      "work/two/package.json": '{ "name": "@fixture/two", "type": "module" }',
+      "base/two/sub.js": 'module.exports = "base";',
+      "work/two/sub.js": 'export default "work";',
+    },
+    {
+      "work/node_modules/@fixture/one": "work/one",
+      "work/node_modules/@fixture/two": "work/two",
+    },
+  );
+  assert.equal(
+    await main("console.log(globalThis.own);"),
+    "old base old MODULE_NOT_FOUND",
+  );
+});
+
+test("a request of a base keeps its conditions for an installed package", async (context) => {
+  // Node makes this call when a hook of the project gave it the conditions.
+  const main = await start(context, "require", () => "./own.cjs", {
+    ...both({
+      "own.cjs": `globalThis.own = require(require("node:module")._resolveFilename(
+        "chosen", module, false, { conditions: new Set(["picked"]) }));`,
+    }),
+    "work/node_modules/chosen/package.json":
+      '{ "exports": { "picked": "./picked.js", "default": "./default.js" } }',
+    "work/node_modules/chosen/picked.js": 'module.exports = "picked";',
+    "work/node_modules/chosen/default.js": 'module.exports = "default";',
+  });
+  assert.equal(await main("console.log(globalThis.own);"), "picked");
 });

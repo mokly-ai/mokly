@@ -15,6 +15,9 @@ import { baseFile, isFile, sideMark } from "./preload-addresses.js";
 import type { PreloadSide } from "./preload-addresses.js";
 import { bareSpecifier } from "./specifier.js";
 
+/** What Node finds for a request, or its error. */
+export type Lookup = { found: ResolveFnOutput } | { error: unknown };
+
 export class PreloadPackages {
   private readonly files: Set<string>;
   private readonly base: string;
@@ -45,12 +48,12 @@ export class PreloadPackages {
     importer: string | undefined,
     error: unknown,
   ): string | undefined {
-    const code = (error as NodeJS.ErrnoException | undefined)?.code;
-    if (!["MODULE_NOT_FOUND", "ERR_MODULE_NOT_FOUND"].includes(String(code)))
-      return undefined;
-    if (!importer || !bareSpecifier(request) || !this.follows(importer))
-      return undefined;
-    return this.installed(importer);
+    return missing(error) &&
+      importer &&
+      bareSpecifier(request) &&
+      this.follows(importer)
+      ? this.installed(importer)
+      : undefined;
   }
 
   /** The same place in the installation, for a place of the base. */
@@ -60,23 +63,33 @@ export class PreloadPackages {
       : place;
   }
 
-  /** The file for this side, or nothing when the base lacks a file of the repository. */
-  side(file: string): string | undefined {
-    const real = realpathSync.native(file);
+  /** Where the base has an answer of the installation, or nothing for a file that both sides share. */
+  own({ url }: ResolveFnOutput): string | undefined {
+    const found = addressFile(url);
+    if (found === undefined) return undefined;
+    const real = realpathSync.native(found);
     const own = baseFile(this.installation, this.base, real);
-    if (own === real) return file;
-    return isFile(own) ? own : undefined;
+    return own === real ? undefined : own;
   }
 
-  /** The same for the answer of a module hook. */
-  sideAnswer(answer: ResolveFnOutput): ResolveFnOutput | undefined {
-    const found = addressFile(answer.url);
-    const file = found && this.side(found);
-    if (found === undefined || file === found) return answer;
-    if (file === undefined) return undefined;
-    const url = pathToFileURL(file);
+  /**
+   * The answer for a file of the repository that the base has as `own`. `self` is what Node finds for
+   * the same request from there, because a package can name itself by the `exports` of its commit.
+   */
+  sideAnswer(
+    answer: ResolveFnOutput,
+    own: string,
+    self: Lookup,
+  ): ResolveFnOutput | undefined {
+    if ("error" in self) {
+      if (!missing(self.error)) return undefined;
+    } else if (this.inBase(addressFile(self.found.url) ?? ""))
+      return self.found;
+    if (!isFile(own)) return undefined;
+    const url = pathToFileURL(own);
     ({ search: url.search, hash: url.hash } = new URL(answer.url));
-    return { ...answer, url: url.href };
+    // Node reads the format from the package of the base.
+    return { url: url.href, importAttributes: answer.importAttributes };
   }
 
   /** Follow a file that a followed file loads. */
@@ -102,6 +115,11 @@ export class PreloadPackages {
     return inside(this.base, file);
   }
 }
+
+const missing = (error: unknown): boolean =>
+  ["MODULE_NOT_FOUND", "ERR_MODULE_NOT_FOUND"].includes(
+    String((error as NodeJS.ErrnoException | undefined)?.code),
+  );
 
 /** The file of a module address, or nothing for another address. */
 export function addressFile(address: string | undefined): string | undefined {
