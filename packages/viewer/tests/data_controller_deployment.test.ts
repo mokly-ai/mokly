@@ -53,7 +53,7 @@ test("a repeated call after a detail commit keeps its deployment check", async (
   assert.equal(deployment.signal.aborted, false);
 });
 
-test("a StrictMode replay of the first request does not check deployment", () => {
+test("a first request that repeats after an abort does not check deployment", () => {
   const fixture = controllerFixture(indexFixture(), { static: true });
   fixture.navigate(`/view/${HOME}/`);
   fixture.controller.abortLoads();

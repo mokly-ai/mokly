@@ -475,7 +475,9 @@ file. `held_details.ts` in `../catalogue` holds each
 accepted file with its decoded entries by path.
 `data_commit.ts` adopts a new index and its details as one snapshot and
 rebinds the route and the disclosures to it;
-`data_store.ts` binds the controller to the store. A new `source` of
+`data_store.ts` binds the controller to the store. It aborts the loads one
+microtask after the unmount, and only when the same controller did not mount
+again, so that the mount replay of StrictMode keeps them. A new `source` of
 `ShellStoreProvider` gets its own controller over the new index and the
 details that `sourceDetails` gives, and `shellStateForSource` of
 `data_commit.ts` rebinds the kept state to its catalogue, so the shell keeps
