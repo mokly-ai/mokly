@@ -189,7 +189,7 @@ function registerSetupHooks(): void {
       recordReactLoad(url);
       const paths = viteConfigLookup()?.paths;
       const loaded = nextLoad(url, context);
-      return paths && (!mixedLoadHooksSupported || mappedSide(paths))
+      return paths && !mixedLoadHooksSupported
         ? nativeRequire(url, context, loaded)
         : loaded;
     },

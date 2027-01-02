@@ -75,6 +75,7 @@ fn each_root_of_a_failed_input_gets_the_files_that_can_repair_it() {
             message: "postcss.mjs: broken".into(),
             lookups: Some(lookups),
             changed_layouts: Default::default(),
+            repository_loads: Default::default(),
         },
     ];
     for failure in failures {

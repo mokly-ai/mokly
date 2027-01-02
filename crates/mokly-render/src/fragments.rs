@@ -42,12 +42,16 @@ impl FragmentRenderer for Fragments {
                 tracing::Span::current().record("status", "ok");
                 Ok(fragment)
             }
-            Err(source) => match source.diagnostic() {
-                Some(source) => Err(HtmlError::Runtime { source }),
-                None => Err(HtmlError::Internal(InternalError::Provider {
-                    source: Box::new(source),
-                })),
-            },
+            Err(source) => {
+                let loads = source.sidecar_loads().cloned().unwrap_or_default();
+                let failure = match source.diagnostic() {
+                    Some(source) => HtmlError::Runtime { source },
+                    None => HtmlError::Internal(InternalError::Provider {
+                        source: Box::new(source),
+                    }),
+                };
+                Err(failure.with_loads(loads))
+            }
         }
     }
 }
@@ -57,7 +61,14 @@ impl Fragments {
         let call = render_call::call(&self.generation, request);
         let result = match self.pool.request(call) {
             Ok(result) => result,
-            Err(source) => return Err(RenderError::Sidecar { source }),
+            Err(source) => {
+                let failure = RenderError::Sidecar { source };
+                repository_loads::observe(
+                    failure.sidecar_loads().into_iter().flatten(),
+                    &self.tree,
+                )?;
+                return Err(failure);
+            }
         };
         let fragment = Self::result(request, result)?;
         repository_loads::observe(&fragment.repository_loads, &self.tree)?;

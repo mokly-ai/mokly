@@ -62,7 +62,8 @@ second copy of the rules, and the two copies drift.
 For a source without `live`, `detail` supplies one detail file. The viewer
 calls it with the path of a current family's parent, or with a removed entry's
 path and its `snapshotId`, when it commits a selection whose file it does not
-hold. A current variant uses its parent's family file. Props, Used by and the
+hold. The mount replay of React StrictMode does not repeat a call. A current
+variant uses its parent's family file. Props, Used by and the
 text of the Browse tab's head that the details carry wait for all route details
 under the [route delivery rules](./mokly-shell-fences.md#fetch-and-fences). The
 stage does not wait for them: it draws the section from the index and loads

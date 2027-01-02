@@ -51,6 +51,7 @@ impl Folder {
                     message: "broken".into(),
                     lookups: Some(FailedLookups::from([("theme/gone.css".into(), None)])),
                     changed_layouts: Default::default(),
+                    repository_loads: Default::default(),
                 });
             }
             Absent => ("olive", None),

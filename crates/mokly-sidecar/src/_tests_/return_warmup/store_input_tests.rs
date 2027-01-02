@@ -75,6 +75,7 @@ fn a_failed_existing_head_warmup_is_not_retried_by_the_next_same_generation_publ
                     message: "injected".into(),
                     lookups: None,
                     changed_layouts: Default::default(),
+                    repository_loads: Default::default(),
                 });
             }
             Ok(())
