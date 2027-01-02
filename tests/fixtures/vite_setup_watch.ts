@@ -104,6 +104,8 @@ export async function withSetupWatch(
     read: (route: string) => Promise<string>;
     /** Wait until a published version of the route matches. */
     reach: (route: string, expected: RegExp) => Promise<void>;
+    /** Wait until Serve compared a page, and give its change, or the state of an index without one. */
+    change: (page: string) => Promise<string>;
     write: (file: string, text: string) => Promise<void>;
     remove: (file: string) => Promise<void>;
   }) => Promise<void>,
@@ -151,6 +153,25 @@ export async function withSetupWatch(
             false,
             server.output.stderr,
           );
+      },
+      change: async (page) => {
+        for (;;) {
+          const response = await fetch(`${url}/mokly-viewer/index.json`, {
+            signal,
+          });
+          const { changesStatus, pages } = (await response.json()) as {
+            changesStatus: string;
+            pages: { path: string; changes?: { kind: string } }[];
+          };
+          const found = pages.find(({ path }) => path === page)?.changes?.kind;
+          if (changesStatus === "ready" && found) return found;
+          if (changesStatus === "unavailable") return changesStatus;
+          assert.equal(
+            (await updates.read()).done,
+            false,
+            server.output.stderr,
+          );
+        }
       },
       write: (file, text) => write(root, file, text),
       remove: (file) => fs.rm(path.join(root, file)),

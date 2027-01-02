@@ -27,30 +27,20 @@ an opaque public resource also uses bounded memory, whatever the size of the
 resource. The resource closure checks that each opaque resource is a confined
 regular file. Only HTML and CSS files need reference parsing.
 
-While a base preparation leases a complete extraction of the base commit,
-base reads use the files of that extraction, which hold the same
-checkout-converted bytes. A file that the extraction does not hold, such as a
-name that the host cannot store, reads through Git. A read uses an extraction
-file only while the file is unchanged since the process first leased that
-extraction. Base code, such as a PostCSS plugin, can change a file in the
-extraction, and that file then reads through Git, so base witnesses still
-compare with the pinned Git bytes. A file that the process of a base Vite setup
-writes through `fs` is the exception: a base stylesheet keeps the written text,
-as in a Vite build of that commit. A write of a child process still fails the
-build. Decision: check each file against its first fingerprint in the process.
-Rejected: hashes through Git for every file, because that is the per-file cost
-that the extraction removes. Rejected: a content manifest in the cache entry,
-because it changes the cache format. A complete cache entry is trusted when the
-process first leases it, as the sidecar trusts it. Before it loads the base
-configuration, a preparation leases an existing complete extraction when any
-[part](./mokly-configuration-parts.md) of the working configuration names a
-renderer, or a PostCSS module on the default compiler. Under the Vite adapter,
-a local stylesheet that any part of the working configuration names also
-selects that lease. That lookup never builds an extraction. Decision: lease only an
-existing extraction before the configuration loads. Rejected: a build at that
-point, because a base that needs no sidecar would then get an extraction.
-Rejected: a switch only after the dependency step, because configuration and
-discovery would keep their Git reads.
+While a base preparation leases a complete extraction of the base commit, base
+reads use the files of that extraction, which hold the same checkout-converted
+bytes. A file that the extraction does not hold, such as a name that the host
+cannot store, reads through Git. Base code can change a file in the extraction.
+[Changed base files](./mokly-base-file-changes.md) owns that case. Before it
+loads the base configuration, a preparation leases an existing complete
+extraction when any [part](./mokly-configuration-parts.md) of the working
+configuration names a renderer, or a PostCSS module on the default compiler.
+Under the Vite adapter, a local stylesheet that any part of the working
+configuration names also selects that lease. That lookup never builds an
+extraction. Decision: lease only an existing extraction before the configuration
+loads. Rejected: a build at that point, because a base that needs no sidecar
+would then get an extraction. Rejected: a switch only after the dependency step,
+because configuration and discovery would keep their Git reads.
 
 If a remaining tree, file, or command budget prevents comparison, Changes is
 unavailable. The diagnostic names the requested path or root and the limit.
@@ -107,6 +97,9 @@ current-side failures retain the sidecar's fail-closed command policy.
 | Cancelled                            | Fail the interrupted build                         |
 | Protocol                             | Fail the build with the protocol diagnostic        |
 | Timeout                              | Changes unavailable: base runtime timed out        |
+
+[Changed base files](./mokly-base-file-changes.md#outcome) gives the outcome of
+a base file that changes during the command.
 
 A fatal failure inside a grouped attempt takes precedence over recoverable
 historical validation. Internal failures remain comparison failures. A
@@ -173,8 +166,10 @@ base:
   later base renders.
 - Under the Vite adapter, each
   [working-tree env file](./mokly-vite-adapter-inputs.md#the-base-side) that
-  the base setup reads is unchanged, present or absent. The working index
-  lists the same env candidates and possible link targets.
+  the base setup reads, and each file that
+  [decides a load](./mokly-base-repository-files.md#evidence), is unchanged,
+  present or absent. The working index lists the same env candidates and
+  possible link targets.
 - The effective checkout settings of the base commit are unchanged: the Git
   configuration and the attributes of each file. A preparation samples them
   before its first base read.

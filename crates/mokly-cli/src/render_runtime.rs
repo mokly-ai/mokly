@@ -104,6 +104,7 @@ impl Services {
                     diagnostics.clone(),
                     Arc::new(SystemMemory),
                 )
+                .with_installation(repository.to_owned())
                 .with_timings(common.debug_timings)
                 .with_heap_growth(one_shot),
             ),

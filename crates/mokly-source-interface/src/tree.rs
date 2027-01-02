@@ -84,10 +84,12 @@ pub trait SourceTree: Send + Sync {
         }
         Ok(())
     }
-    /// Forward a pinned source proof without reading a working-tree alias.
+    /// Forward a pinned source proof without reading a working-tree alias. `name` is the path
+    /// of the source in its repository.
     fn observe_pinned_input(
         &self,
         _path: &Path,
+        _name: &Path,
         _baseline: &ReadBaseline,
         _pinned_digest: Option<&str>,
     ) -> Result<()> {

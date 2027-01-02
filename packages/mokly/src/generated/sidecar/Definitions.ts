@@ -37,7 +37,8 @@ stories: Array<Story>,
 storyRegistrations?: Array<StoryRegistration>,
 /**
  * For each installed module of a base, the repository files that Node loaded behind it
- * during evaluation, with their digests. Absent when Node loaded none.
+ * during evaluation, with their digests. A file of the working tree that the base loads has
+ * its private name, with the files that decided this load. Absent when Node loaded none.
  */
 repositoryLoads?: { [key in string]: { [key in string]: string } },
 /**

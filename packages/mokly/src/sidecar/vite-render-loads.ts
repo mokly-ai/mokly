@@ -1,14 +1,17 @@
 import path from "node:path";
 
 import type { Generation } from "./bundle.js";
+import { SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { partOfFile } from "./part-renderers.js";
 import {
   loadedFiles,
   loadsSince,
   nodeModules,
+  reached,
   sidePaths,
 } from "./vite-node-loads.js";
+import { replacedFiles } from "./working-tree-evidence.js";
 
 interface RenderLoads {
   since: number;
@@ -50,16 +53,44 @@ export function withRepositoryLoads<T extends object>(
   if (loads?.since !== since) {
     const paths = sidePaths(generation);
     const graph = graphOf(generation, file);
-    const files = loadedFiles(
-      paths,
-      moduleFiles(paths, graph, roots, key),
-      (file) => graph.imports.has(paths.name(file)),
+    const files = loadedFiles(paths, moduleFiles(paths, graph, roots), (file) =>
+      graph.imports.has(paths.name(file)),
     );
     known.set(key, (loads = { since, files }));
   }
   return Object.keys(loads.files).length
     ? { ...result, repositoryLoads: loads.files }
     : result;
+}
+
+/**
+ * Mark the failure of a base render that got other code than a build of the head. The head render
+ * can show that build, so it does not stand in for this one.
+ */
+export async function baseRender<T extends object>(
+  paths: ModulePaths,
+  generation: Generation,
+  handle: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  const replaced = () => {
+    const file = handle.slice(0, handle.lastIndexOf("#"));
+    const roots = rootNames(generation, handle, file);
+    const graph = graphOf(generation, file);
+    return replacedFiles(reached(moduleFiles(paths, graph, roots)));
+  };
+  try {
+    const result = await run();
+    const files = "reason" in result ? replaced() : [];
+    if (!files.length) return result;
+    const loads = Object.fromEntries(files.map((file) => [file, ""]));
+    const own = "repositoryLoads" in result ? result.repositoryLoads : {};
+    return { ...result, repositoryLoads: { ...loads, ...(own as object) } };
+  } catch (error) {
+    throw error instanceof SidecarError && replaced().length
+      ? new SidecarError("bundle-failed", error.message)
+      : error;
+  }
 }
 
 /** The graph names of the modules that a render starts from. */
@@ -87,8 +118,8 @@ function moduleFiles(
   paths: ModulePaths,
   graph: Graph,
   roots: readonly string[],
-  key: string,
 ): string[] {
+  const key = JSON.stringify(roots);
   let files = graph.files.get(key);
   if (!files) {
     const names = new Set(roots);

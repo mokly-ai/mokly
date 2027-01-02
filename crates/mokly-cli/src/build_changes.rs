@@ -12,13 +12,16 @@ use mokly_compare::error::Error;
 use mokly_graph::cache::Artifact;
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::types::{RenderGeneration, RenderSummary};
+use mokly_model::message_text::MessageText;
 use mokly_static::assembly_pass::ViewOutput;
 use mokly_static::error;
 
 use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PreparedBuild, rendering};
 use crate::build_prepare::PreparedHead;
-use crate::changes_diagnostics;
+use crate::changes_output::ChangeDiagnostic;
+use crate::codes::Code;
 use crate::grammar::Build;
+use crate::{changes_diagnostics, changes_policy, render_errors};
 
 impl CatalogueBuild {
     #[tracing::instrument(name = "changes.classify", skip_all, fields(status = "error"))]
@@ -143,7 +146,17 @@ impl CatalogueBuild {
         let source = match comparison {
             Ok(result) => {
                 warnings.extend(result.warnings.iter().cloned());
-                return Ok(BuildChanges::Ready(Arc::new(result)));
+                match self.inputs.as_ref().map(|inputs| inputs.verify_base()) {
+                    None | Some(Ok(())) => return Ok(BuildChanges::Ready(Arc::new(result))),
+                    Some(Err(error::Error::BaseChanged { path })) => Error::Base {
+                        commit: result.snapshot.base_commit.clone(),
+                        scripts_off: false,
+                        source: Box::new(Error::Graph {
+                            source: GraphError::base_changed(path),
+                        }),
+                    },
+                    Some(Err(source)) => return Err(BuildError::Static { source }),
+                }
             }
             Err(Error::ViewOutput { source }) => match source.downcast::<error::Error>() {
                 Ok(source) => return Err(BuildError::Static { source: *source }),
@@ -165,10 +178,31 @@ impl CatalogueBuild {
             return Err(BuildError::Static { source });
         }
         let base_ref = selected_base(config, options.common.base.as_deref());
-        changes_diagnostics::unavailable(&source, base_ref).ok_or_else(|| BuildError::Comparison {
-            base_ref: base_ref.into(),
-            source: Box::new(source),
-        })
+        let Some(mut changes) = changes_diagnostics::unavailable(&source, base_ref) else {
+            return Err(BuildError::Comparison {
+                base_ref: base_ref.into(),
+                source: Box::new(source),
+            });
+        };
+        if let BuildChanges::Unavailable {
+            reason,
+            diagnostics,
+            ..
+        } = &mut changes
+            && *reason != changes_policy::CHANGED
+            && let Some(inputs) = &self.inputs
+            && let Err(error::Error::BaseChanged { path }) = inputs.verify_base()
+        {
+            let message = render_errors::base_changed(&MessageText::new(), &path);
+            diagnostics.insert(
+                0,
+                ChangeDiagnostic {
+                    code: Code::BuildInvalid,
+                    message,
+                },
+            );
+        }
+        Ok(changes)
     }
 }
 

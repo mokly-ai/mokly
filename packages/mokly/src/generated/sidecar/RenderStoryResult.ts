@@ -17,6 +17,7 @@ name: string,
  */
 reason: string,
 /**
- * The repository files of this render, as a successful one gives them.
+ * The repository files of this render, as a successful one gives them. A base also gives
+ * each file for which it has other code than the head, or none, with an empty digest.
  */
 repositoryLoads?: { [key in string]: string }, };

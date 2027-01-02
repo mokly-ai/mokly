@@ -33,15 +33,16 @@ use crate::workers::{Diagnostics, SpawnFailure, Spawned, WorkerControl, WorkerFa
 
 /// Concrete worker factory, assembled once by the executable composition root.
 pub struct NodeFactory {
-    parent: Arc<dyn ParentSpawn>,
-    groups: Arc<dyn ProcessGroups>,
-    clock: Arc<dyn Wait>,
+    pub(super) parent: Arc<dyn ParentSpawn>,
+    pub(super) groups: Arc<dyn ProcessGroups>,
+    pub(super) clock: Arc<dyn Wait>,
     diagnostics: Arc<dyn Diagnostics>,
     memory: Arc<dyn MemoryFactory>,
     timings: bool,
     limit_heap_growth: bool,
     volumes: Arc<dyn CaptureVolumes>,
-    threads: Arc<dyn PipeThreads>,
+    pub(super) threads: Arc<dyn PipeThreads>,
+    pub(super) installation: Option<PathBuf>,
 }
 
 impl NodeFactory {
@@ -62,6 +63,7 @@ impl NodeFactory {
             limit_heap_growth: false,
             volumes: Arc::new(SystemCaptureVolumes),
             threads: Arc::new(SystemPipeThreads),
+            installation: None,
         }
     }
 
@@ -74,6 +76,13 @@ impl NodeFactory {
     /// Request a fixed V8 heap growth factor when Node supports the flag.
     pub fn with_heap_growth(mut self, enabled: bool) -> Self {
         self.limit_heap_growth = enabled;
+        self
+    }
+
+    /// Name the working repository. A process with another source root finds the modules of
+    /// `NODE_OPTIONS` there.
+    pub fn with_installation(mut self, repository: PathBuf) -> Self {
+        self.installation = Some(repository);
         self
     }
 
@@ -133,6 +142,11 @@ impl NodeFactory {
             cfg!(windows),
             self.limit_heap_growth,
         );
+        if let Ok(inherited) = env::var("NODE_OPTIONS")
+            && let Some(options) = self.base_options(&inherited, &node, &launch.entry, &repository)
+        {
+            command.env("NODE_OPTIONS", options);
+        }
         if let Err(source) = self.groups.configure(&mut command) {
             return Err(InternalError::Platform { source }.into());
         }

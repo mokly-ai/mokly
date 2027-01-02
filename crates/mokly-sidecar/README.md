@@ -337,7 +337,15 @@ Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`.
 of 1.5 in place of V8's adaptive factor when Node supports the setting. V8
 still applies its minimum step and adds young-generation capacity. Resident
 memory still triggers recycling. The default leaves the value unset. Other
-environment values are inherited, and PostCSS children inherit this environment. The source directory
+environment values are inherited, and PostCSS children inherit this environment.
+`NodeFactory::with_installation` names the working repository. A process with
+another source root then gets addresses in `NODE_OPTIONS` in place of the module
+names, by the
+[base preload rules](../../docs/protocol/mokly-sidecar-preloads.md). When the
+value has such a name, `NodeFactory` runs `dist/sidecar/preload-lookup.js` once
+before the process. When that gives an address, it runs `dist/sidecar/preload-trial.js`
+with the inherited value in the base sources. The value changes only when the trial
+does not start. Each run ends after at most 30 seconds. The source directory
 uses `dunce::canonicalize` for Windows path compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent
 launch thread for Linux parent-death signals. The Node watchdog observes
@@ -648,6 +656,10 @@ spawn the built sidecar and render a component, screen, story, and page. The
   boundary and its `SystemPipeThreads` host implementation.
 - [`src/process_environment.rs`](./src/process_environment.rs) holds the pure
   environment rule that `NodeFactory` applies to each sidecar command.
+- [`src/node_options.rs`](./src/node_options.rs) holds the pure `NodeOptions`,
+  which reads `NODE_OPTIONS` as Node does and puts addresses in the place of
+  module names. [`src/base_preloads.rs`](./src/base_preloads.rs) runs the
+  lookup of these addresses and the trial for a base process.
 - [`src/workers.rs`](./src/workers.rs) defines the injected `WorkerFactory`,
   `Worker`, `Clock`, and `Diagnostics` traits. It also defines `SpawnFailure`,
   the factory error that says whether a child process started.

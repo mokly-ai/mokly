@@ -56,7 +56,7 @@ fn a_computed_require_accepts_a_working_manifest_that_differs_from_the_base() {
 }
 
 #[test]
-fn a_base_source_that_changes_after_its_read_stops_the_build() {
+fn a_base_source_that_changes_after_its_read_makes_changes_unavailable() {
     let root = fixture(
         LAYOUT,
         r#"
@@ -70,11 +70,13 @@ if (!existsSync(join(import.meta.dirname, "working.txt"))) writeFileSync(theme, 
     write(root.path(), "app/working.txt", "");
     let output = build(root.path());
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert_eq!(output.status.code(), Some(0), "{stderr}");
     assert!(
-        stderr.contains("Inputs changed during the build") && stderr.contains("theme.txt"),
+        stderr.contains("Base file changed during the build: app/theme.txt."),
         "{stderr}"
     );
+    let index = index(root.path());
+    assert_eq!(index.changes_status, ChangesStatus::Unavailable, "{stderr}");
 }
 
 #[test]
@@ -153,14 +155,19 @@ fn build(root: &Path) -> Output {
     )
 }
 
+fn index(root: &Path) -> CatalogueReadModel {
+    let path = root
+        .join("mokly-static")
+        .join(namespace::viewer("index.json"));
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+}
+
 fn assert_each_side_loads_its_copy(root: &Path) {
     let output = build(root);
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_eq!(output.status.code(), Some(0), "{stderr}");
     let published = root.join("mokly-static");
-    let index: CatalogueReadModel =
-        serde_json::from_slice(&fs::read(published.join(namespace::viewer("index.json"))).unwrap())
-            .unwrap();
+    let index = index(root);
     assert_eq!(index.changes_status, ChangesStatus::Ready, "{stderr}");
     let style = format!("styles/{STYLESHEET_PATH}");
     let before = routes::comparison_snapshot(

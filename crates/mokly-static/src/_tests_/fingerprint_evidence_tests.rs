@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_graph::source_snapshot::SourceSnapshot;
+use mokly_source_interface::error::SourceError;
 use mokly_source_interface::read_evidence::{FileIdentity, ReadBaseline};
 use mokly_source_interface::tree::{FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
@@ -127,27 +128,70 @@ fn worker_replacement_and_cache_replay_do_not_erase_earlier_observations() {
 }
 
 #[test]
-fn pinned_base_witnesses_never_read_or_replace_the_matching_head_path() {
+fn a_changed_base_read_fails_the_check_of_the_base_only_and_reads_no_head_path() {
     let tree = CapturedTree::new(Arc::new(Unimock::new(())));
-    let path = Path::new("/base/tokens.txt");
-    tree.observe_pinned_input(
-        path,
-        &ReadBaseline::ObservedWholeFile("base".into()),
-        Some("base"),
-    )
-    .unwrap();
+    let observe = |digest: &str| {
+        tree.observe_pinned_input(
+            Path::new("/base/tokens.txt"),
+            Path::new("tokens.txt"),
+            &ReadBaseline::ObservedWholeFile(digest.into()),
+            Some("base"),
+        )
+    };
+    observe("base").unwrap();
+    tree.verify_base().unwrap();
+    assert!(
+        matches!(observe("changed"), Err(SourceError::BaseChanged { path }) if path == Path::new("tokens.txt"))
+    );
     tree.verify().unwrap();
     assert!(
-        tree.observe_pinned_input(
-            path,
-            &ReadBaseline::ObservedWholeFile("changed".into()),
-            Some("base")
-        )
-        .is_err()
+        matches!(tree.verify_base(), Err(Error::BaseChanged { path }) if path == Path::new("tokens.txt"))
     );
-    assert!(
-        matches!(tree.verify(), Err(Error::InputsChanged { path: changed }) if changed == path)
-    );
+}
+
+#[test]
+fn a_write_to_the_base_copy_after_its_read_fails_the_check_of_the_base_only() {
+    let path = Path::new("/base/tokens.txt");
+    for written in [false, true] {
+        let live = Unimock::new((
+            SourceTreeMock::project
+                .each_call(matching!(_))
+                .answers(&|_, path| {
+                    Ok(Some(Node {
+                        identity: path.into(),
+                        lexical_kind: FileKind::File,
+                        kind: FileKind::File,
+                    }))
+                }),
+            SourceTreeMock::file_object
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(Some("object".into()))),
+            SourceTreeMock::digest
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| {
+                    Ok(if written { "new" } else { "old" }.into())
+                })),
+        ));
+        let tree = CapturedTree::new(Arc::new(live));
+        let read = ReadBaseline::ObservedFile {
+            digest: "old".into(),
+            identity: FileIdentity {
+                object: "object".into(),
+                canonical: Some(path.into()),
+            },
+        };
+        tree.observe_pinned_input(path, Path::new("tokens.txt"), &read, Some("old"))
+            .unwrap();
+        tree.verify().unwrap();
+        match tree.verify_base() {
+            Ok(()) => assert!(!written),
+            Err(Error::BaseChanged { path }) => {
+                assert!(written);
+                assert_eq!(path, Path::new("tokens.txt"));
+            }
+            Err(error) => panic!("{error}"),
+        }
+    }
 }
 
 #[test]

@@ -30,10 +30,11 @@ impl SourceTree for LeasedTree {
     fn observe_pinned_input(
         &self,
         path: &Path,
+        name: &Path,
         baseline: &ReadBaseline,
         digest: Option<&str>,
     ) -> Result<()> {
-        self.tree.observe_pinned_input(path, baseline, digest)
+        self.tree.observe_pinned_input(path, name, baseline, digest)
     }
     fn observe_input(&self, path: &Path, baseline: &ReadBaseline) -> Result<()> {
         self.tree.observe_input(path, baseline)

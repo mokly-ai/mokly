@@ -18,7 +18,10 @@ import type { DeclaringExports } from "./registry-paths.js";
 import { registerNextFont } from "./registry-styles.js";
 import { StoryUses } from "./story-use.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
-import { retainViteNodeInputs } from "./vite-node-peers.js";
+import {
+  requireCurrentReads,
+  retainViteNodeInputs,
+} from "./vite-node-peers.js";
 import { replayViteRenderers } from "./vite-renderer.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import {
@@ -35,7 +38,9 @@ const pending = new WeakMap<Generation, Promise<void>>();
 
 /** Evaluate once from immutable fetches, after the core installs every class map. */
 export async function evaluateVite(generation: Generation): Promise<void> {
-  if (!generation.compiled.vite || generation.exports) return;
+  if (!generation.compiled.vite) return;
+  requireCurrentReads();
+  if (generation.exports) return;
   let evaluation = pending.get(generation);
   if (!evaluation) {
     const sourceRoot = candidateLocation(generation.params.sourceRoot);

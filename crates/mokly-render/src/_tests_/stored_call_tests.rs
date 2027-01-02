@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::fragments::Fragments;
+use crate::repository_loads::repository_loads_tests::head_tree;
 
 #[test]
 fn stored_fragment_calls_keep_source_root_current_generation_and_exact_transport_inputs() {
@@ -36,6 +37,7 @@ fn stored_fragment_calls_keep_source_root_current_generation_and_exact_transport
             pool: Arc::new(pool.clone()),
             generation: "current".into(),
             source_root: "/exact/head".into(),
+            tree: Arc::new(head_tree()),
         }),
         RenderCacheHandle::new(Arc::new(Unimock::new(()))),
     );
