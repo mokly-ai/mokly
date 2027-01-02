@@ -49,14 +49,18 @@ export function authoredImport(
 
 /**
  * Whether a native `import.meta.resolve` started the lookup of Node that runs now. It asks for the
- * address alone, and only the calls inside Node tell it from an import.
+ * address alone, and only the calls inside Node tell it from an import. Node 26 has its own one.
  */
 export function resolvesAddress(): boolean {
-  const scripts = getCallSites(20).map(({ scriptName }) => scriptName);
-  const internal = (name: string) => name.startsWith("node:");
-  const inner = scripts.slice(scripts.findIndex(internal));
-  const end = inner.findIndex((name) => !internal(name));
-  return inner
-    .slice(0, end < 0 ? undefined : end)
-    .some((name) => name.endsWith("/initialize_import_meta"));
+  const calls = getCallSites(20);
+  const internal = ({ scriptName }: { scriptName: string }) =>
+    scriptName.startsWith("node:");
+  const inner = calls.slice(calls.findIndex(internal));
+  const end = inner.findIndex((call) => !internal(call));
+  const node = inner.slice(0, end < 0 ? undefined : end);
+  return (
+    node.some(({ scriptName }) =>
+      scriptName.endsWith("/initialize_import_meta"),
+    ) || node.at(-1)?.functionName === "resolve"
+  );
 }

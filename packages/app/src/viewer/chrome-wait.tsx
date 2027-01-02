@@ -1,7 +1,12 @@
-import { ControlPlaceholder, TextBar } from "../components/placeholders";
+import {
+  ControlPlaceholder,
+  GlyphPlaceholder,
+  TextBar,
+} from "../components/placeholders";
 
+import { useCompactBar } from "./bar-width";
 import { Slot } from "./chrome";
-import { PillChevron, PublicationPill } from "./pill";
+import { PillChevron, PublicationPill, glyphSize } from "./pill";
 
 /**
  * The bar's controls whose labels the answer decides, while the route reads
@@ -10,7 +15,7 @@ import { PillChevron, PublicationPill } from "./pill";
  * placeholder. The controls whose labels are known draw themselves disabled,
  * through `BarAction`'s waiting form. The publication pill waits the same way
  * while the entry resolves and nothing has named the reference: it holds no
- * control, only the reference's placeholder beside the state.
+ * control, only the placeholders of the loaded pill's parts.
  */
 
 /** The width of the workspace and project trigger at the bar's size, in px. */
@@ -44,7 +49,7 @@ export function ProjectTriggerWait() {
  * yet: a placeholder in the reference's own frame, where the pill's control
  * draws the name once a read gives it.
  */
-export function ReferenceTriggerWait() {
+function ReferenceTriggerWait() {
   return (
     <span className="fo-top-reference">
       <ControlPlaceholder size="sm" width={referenceTriggerWidth} />
@@ -52,12 +57,21 @@ export function ReferenceTriggerWait() {
   );
 }
 
+/** The pill's leading glyph, while a read decides which one it is. */
+function PillGlyphWait() {
+  return (
+    <span className="fo-canvas-pill-glyph" aria-hidden="true">
+      <GlyphPlaceholder size={glyphSize} />
+    </span>
+  );
+}
+
 /**
- * The pill's short SHA while a read decides it: a bar in the SHA's place after
+ * The full pill's short SHA while a read decides it: a bar in the SHA's place after
  * the hairline, and the chevron, hidden from assistive technology like every
  * placeholder.
  */
-export function PillMetaWait() {
+function PillMetaWait() {
   return (
     <span className="fo-top-state" aria-hidden="true">
       <span className="fo-canvas-pill-rule" />
@@ -70,18 +84,29 @@ export function PillMetaWait() {
 }
 
 /**
- * The publication slot. The reference and its SHA are the project's to tell,
- * so the pill holds no control: the reference is a placeholder in its own
- * frame beside the SHA's placeholder. The pill keeps its frame and its
- * hairline around them.
+ * The publication pill while nothing has named the reference yet. The
+ * reference and its SHA are a read's to tell, so the pill holds no control: it
+ * keeps its frame and its hairline around the parts of the loaded pill of the
+ * same bar, each in its placeholder form. The full pill draws the glyph, the
+ * reference, the SHA and the chevron, and the compact pill the glyph, the
+ * reference and the chevron.
  */
+export function PublicationPillWait() {
+  const compact = useCompactBar();
+  return (
+    <PublicationPill waiting>
+      <PillGlyphWait />
+      <ReferenceTriggerWait />
+      {compact ? <PillChevron /> : <PillMetaWait />}
+    </PublicationPill>
+  );
+}
+
+/** The publication slot, while the route reads the project. */
 export function PublicationSlotWait() {
   return (
     <Slot name="threads">
-      <PublicationPill waiting>
-        <ReferenceTriggerWait />
-        <PillMetaWait />
-      </PublicationPill>
+      <PublicationPillWait />
     </Slot>
   );
 }

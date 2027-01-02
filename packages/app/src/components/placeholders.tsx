@@ -140,10 +140,17 @@ export function ControlPlaceholder({
 /**
  * The State composition's glyph tile in its placeholder form, at the tile's
  * own size: the State card's, and the Agent tab's state part's, which holds
- * it in its own tile.
+ * it in its own tile. An icon that the answer decides gives its own `size`, in
+ * px, such as the publication pill's leading glyph.
  */
-export function GlyphPlaceholder() {
-  return <SkeletonBar width={glyphTile} height={glyphTile} radius="md" />;
+export function GlyphPlaceholder({ size }: { size?: number }) {
+  return (
+    <SkeletonBar
+      width={size ?? glyphTile}
+      height={size ?? glyphTile}
+      radius={size === undefined ? "md" : "sm"}
+    />
+  );
 }
 
 /**

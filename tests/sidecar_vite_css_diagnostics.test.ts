@@ -139,6 +139,28 @@ test("a failure of a setup from the repository root, such as a Storybook folder 
   );
 });
 
+test("a Vite diagnostic shows the message of a plain object that a plugin reports", () => {
+  const paths = { sourceRoot: path.resolve("repository"), name: () => "a.ts" };
+  const unreadable = {
+    get message() {
+      throw new Error("no message");
+    },
+  };
+  for (const [error, message] of [
+    [{ plugin: "lab", message: "cannot read" }, "lab: cannot read"],
+    [{ plugin: "lab", message: 1 }, "lab: [object Object]"],
+    [unreadable, "vite: Unknown error"],
+  ] as const)
+    assert.equal(
+      viteFailure(error, paths, path.resolve("a.ts")).message,
+      `a.ts: ${message}`,
+    );
+  assert.equal(
+    viteStylesheetFailure({ message: "cannot read" }, paths, "a.css").message,
+    "Vite plugin vite failed for a.css: cannot read; fix the Vite setup or the stylesheet",
+  );
+});
+
 test("a Vite message names only Mokly's virtual entry the entry module", () => {
   const paths = { name: () => "src/a.ts" };
   assert.equal(

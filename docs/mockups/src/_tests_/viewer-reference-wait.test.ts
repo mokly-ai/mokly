@@ -71,6 +71,22 @@ test("a publication's address waits for its reference in the trigger's own frame
     const placeholder = only(frame, "fo-wait-control");
     assert.equal(attribute(placeholder, "aria-hidden"), "true", where);
     assert.equal(label(frame), "", where);
+    // The read decides the glyph too, so a placeholder holds its place.
+    const glyph = only(slot, "fo-canvas-pill-glyph");
+    assert.equal(attribute(glyph, "aria-hidden"), "true", where);
+    // The compact bar hides the state, so its own chevron ends the pill.
+    assert.deepEqual(
+      byClass(slot, "fo-canvas-pill-chevron").map((chevron) =>
+        attribute(chevron, "class"),
+      ),
+      [
+        "fo-canvas-pill-chevron",
+        viewport === "desktop"
+          ? "fo-canvas-pill-chevron fo-compact-bar-only"
+          : "fo-canvas-pill-chevron",
+      ],
+      where,
+    );
     // The pill names no state, and no read gave a commit yet, so only the
     // chevron stands beside the placeholder.
     const state = only(slot, "fo-top-state");

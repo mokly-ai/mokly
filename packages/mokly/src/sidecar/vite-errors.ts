@@ -2,6 +2,7 @@ import path from "node:path";
 
 import type { Generation } from "./bundle.js";
 import { printedName } from "./diagnostic-paths.js";
+import { thrownText } from "./diagnostic-text.js";
 import { detail, SidecarError } from "./errors.js";
 import { testedViteRange } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -81,7 +82,7 @@ function located(
   version: string | undefined,
 ): string {
   const plugin = isRecord(error) && "plugin" in error ? error.plugin : "vite";
-  const [name, message] = [detail(plugin), detail(error)].map((text) =>
+  const [name, message] = [detail(plugin), reported(error)].map((text) =>
     viteDetail(paths, text),
   );
   return `${place}: ${name}: ${message}${viteVersion(version)}`;
@@ -118,11 +119,21 @@ export function viteStylesheetFailure(
     "plugin" in data ? detail(data.plugin) : "vite",
     stylesheet,
   );
-  const message = viteDetail(paths, detail(error), stylesheet);
+  const message = viteDetail(paths, reported(error), stylesheet);
   const location = stylesheetLocation(paths, stylesheet, data);
   return new SidecarError(
     "bundle-failed",
     `Vite plugin ${plugin} failed for ${location}: ${message}; fix the Vite setup or the stylesheet`,
+  );
+}
+
+/** The text of an error. A plugin can give `this.error` a plain object with a message. */
+function reported(error: unknown): string {
+  return thrownText(
+    error,
+    (error): error is Error =>
+      error instanceof Error ||
+      (isRecord(error) && typeof error.message === "string"),
   );
 }
 

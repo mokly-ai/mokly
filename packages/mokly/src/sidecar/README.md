@@ -1296,7 +1296,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   has no such place, so a hook that runs before the one of Mokly also gets those importers
   when the first lookup gives no package of the side. When a hook answers without the hook
   of Mokly, `recordAnswer` of [`vite-hook-answers.ts`](./vite-hook-answers.ts) puts its file
-  in the setup record.
+  in the setup record. On a base, [`late-answers.ts`](./late-answers.ts) first selects the
+  [file of the base](../../../../docs/protocol/mokly-base-repository-files.md#order) for an
+  answer that names a repository file. The load hooks of the project then still get the
+  address of the answer, because one of them can wait for exactly that address. The load
+  hooks of Mokly run after them and read the file of the base.
   [`vite-config-hook-imports.ts`](./vite-config-hook-imports.ts) keeps a name without a path
   that the bundle cannot find, because a config can register a hook while it runs. A static
   import of an ES module stays only when a hook answers it before the config runs.

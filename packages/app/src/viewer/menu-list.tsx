@@ -57,11 +57,10 @@ export type MenuItem =
       onSelect: () => void;
     };
 
-/** The roving focus that every menu of one popover or sheet shares. */
+/** What every menu of one popover or sheet shares for its keyboard. */
 interface MenuFocus {
-  /** The row that the Tab key reaches: the last focused, else the first. */
-  current: string;
-  setCurrent: (id: string) => void;
+  /** The row that the body starts on, which its own menu's Tab stop starts on. */
+  first: string;
   /** Keep one enabled row's element, or forget it with `null`. */
   register: (id: string, element: HTMLElement | null) => void;
 }
@@ -93,12 +92,14 @@ function assignRef<T>(ref: Ref<T> | undefined, element: T | null) {
 
 /**
  * The body of a popover or a sheet that holds menus, and the one keyboard
- * model over all of their rows. Each menu is one tab stop: the row that last
- * had focus, at first `first`. ArrowDown and ArrowUp move focus to the next
- * and previous enabled row, across every menu of the body, and wrap; Home
- * and End go to the first and the last. Enter and Space press a row, as a
- * button and a link take them, and Space follows a link too. A key pressed
- * anywhere else in the body, such as in the Theme choice, is left alone.
+ * model over all of their rows. Each menu is one tab stop, which its
+ * `MenuList` keeps: its row that last had focus, and until then `first` in the
+ * menu that holds it, or the first enabled row of any other menu. ArrowDown
+ * and ArrowUp move focus to the next and previous enabled row, across every
+ * menu of the body, and wrap; Home and End go to the first and the last. Enter
+ * and Space press a row, as a button and a link take them, and Space follows a
+ * link too. A key pressed anywhere else in the body, such as in the Theme
+ * choice, is left alone.
  * `firstRef` receives the first row, which a popover focuses as it opens, and
  * `bodyRef` the body itself. A body that holds no row and is `named` is a
  * group with that name, which `firstRef` receives in place of a row, so a
@@ -123,7 +124,6 @@ export function MenuBody({
   children: ReactNode;
 }) {
   const rows = useRef(new Map<string, HTMLElement>());
-  const [current, setCurrent] = useState(first);
   const register = useCallback(
     (id: string, element: HTMLElement | null) => {
       if (element) rows.current.set(id, element);
@@ -139,10 +139,7 @@ export function MenuBody({
     },
     [bodyRef, firstRef, named],
   );
-  const focus = useMemo(
-    () => ({ current, setCurrent, register }),
-    [current, register],
-  );
+  const focus = useMemo(() => ({ first, register }), [first, register]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const ordered = [...rows.current.values()].sort(documentOrder);
     const index = ordered.findIndex((row) => row === event.target);
@@ -196,10 +193,23 @@ function followPointer(event: PointerEvent<HTMLElement>) {
     row.focus({ preventScroll: true });
 }
 
-function MenuRow({ item }: { item: MenuItem }) {
-  const focus = useContext(MenuFocusContext);
-  const register = focus?.register;
-  const enabled = item.kind !== "action" || item.disabled !== true;
+/** Whether a row takes focus and a press. */
+function isEnabled(item: MenuItem): boolean {
+  return item.kind !== "action" || item.disabled !== true;
+}
+
+function MenuRow({
+  item,
+  current,
+  onCurrent,
+}: {
+  item: MenuItem;
+  /** Whether the row is its menu's Tab stop. */
+  current: boolean;
+  onCurrent: (id: string) => void;
+}) {
+  const register = useContext(MenuFocusContext)?.register;
+  const enabled = isEnabled(item);
   const ref = useCallback(
     (element: HTMLElement | null) =>
       register?.(item.id, enabled ? element : null),
@@ -208,8 +218,8 @@ function MenuRow({ item }: { item: MenuItem }) {
   const shared = {
     className: "fo-canvas-menu-row",
     role: "menuitem",
-    tabIndex: focus?.current === item.id ? 0 : -1,
-    onFocus: () => focus?.setCurrent(item.id),
+    tabIndex: current ? 0 : -1,
+    onFocus: () => onCurrent(item.id),
     onPointerMove: followPointer,
   };
   if (item.kind === "link")
@@ -255,7 +265,11 @@ function MenuRow({ item }: { item: MenuItem }) {
   );
 }
 
-/** One menu: a named list of rows, inside a `MenuBody`. */
+/**
+ * One menu: a named list of rows, inside a `MenuBody`. It is one Tab stop: the
+ * Tab key reaches its row that last had focus, else the row that the body
+ * starts on, else its first enabled row.
+ */
 export function MenuList({
   label,
   items,
@@ -263,10 +277,21 @@ export function MenuList({
   label: string;
   items: readonly MenuItem[];
 }) {
+  const first = useContext(MenuFocusContext)?.first;
+  const [held, setHeld] = useState<string>();
+  const enabled = items.filter(isEnabled).map((item) => item.id);
+  const current =
+    [held, first].find((id) => id !== undefined && enabled.includes(id)) ??
+    enabled[0];
   return (
     <div className="fo-canvas-menu-list" role="menu" aria-label={label}>
       {items.map((item) => (
-        <MenuRow key={item.id} item={item} />
+        <MenuRow
+          key={item.id}
+          item={item}
+          current={item.id === current}
+          onCurrent={setHeld}
+        />
       ))}
     </div>
   );

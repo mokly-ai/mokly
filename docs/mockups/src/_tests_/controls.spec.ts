@@ -284,3 +284,17 @@ test("thread status is one dotted pill", async ({ page }) => {
   await expect(pill).toHaveText("Open");
   await expect(pill.locator('[aria-hidden="true"]')).toHaveCount(1);
 });
+
+// The browser's own text rendering can open a gap inside a label at 2x.
+test("each button label renders its text as the document does", async ({
+  page,
+}) => {
+  for (const screen of ["app/viewer/branch", "app/settings/workspace"]) {
+    await page.goto(pathToFileURL(screenFile(screen, "desktop")).href);
+    const buttons = page.locator("button");
+    const renderings = await buttons.evaluateAll((all) =>
+      all.map((button) => getComputedStyle(button).textRendering),
+    );
+    expect([...new Set(renderings)], screen).toEqual(["geometricprecision"]);
+  }
+});

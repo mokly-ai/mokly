@@ -35,7 +35,7 @@ export function ViewerProjectLoadingScreen({
       state="loading"
       screen="app/viewer/loading/project"
       viewport={viewport}
-      publication={<SlotPlaceholder />}
+      publication={<SlotPlaceholder viewport={viewport} />}
       waiting="Opening your project"
     />
   );

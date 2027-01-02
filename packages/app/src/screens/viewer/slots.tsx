@@ -13,14 +13,14 @@ import {
   PullRequestLink,
   Slot,
 } from "../../viewer/chrome";
-import { PillMetaWait, ReferenceTriggerWait } from "../../viewer/chrome-wait";
+import { PublicationPillWait } from "../../viewer/chrome-wait";
 import { CloudControl } from "../../viewer/cloud-status";
 import type { CloudStatusInput } from "../../viewer/cloud-status";
 import { HistoryControl } from "../../viewer/history-control";
 import type { ViewerSlots } from "../../viewer/host";
 import type { LatestOffer } from "../../viewer/latest";
 import { LatestInBar, LatestNote } from "../../viewer/latest-commit";
-import { PublicationPill, PublicationTrigger } from "../../viewer/pill";
+import { PublicationTrigger } from "../../viewer/pill";
 import type { PillStatus, ReferenceKind } from "../../viewer/pill";
 import type { PresenceSlotInput } from "../../viewer/presence-control";
 import { FollowChip } from "../../viewer/presence-follow";
@@ -135,10 +135,7 @@ function publicationSlot(input: SlotInput): ReactNode {
   return (
     <Slot name="threads" slotRef={input.refs.threads}>
       {label === undefined ? (
-        <PublicationPill waiting>
-          <ReferenceTriggerWait />
-          <PillMetaWait />
-        </PublicationPill>
+        <PublicationPillWait />
       ) : (
         <PublicationTrigger
           label={label}
