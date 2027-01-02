@@ -18,6 +18,7 @@ import {
   firstReadTime,
   firstReads,
   installed,
+  sharedModule,
 } from "./vite-node-loads.js";
 
 /** What one request of a module selected, or the lookups that found nothing. */
@@ -218,4 +219,18 @@ export function callerFile(filename: string | null): string | undefined {
   return filename?.includes("?")
     ? nodeFile(pathToFileURL(filename).href)
     : (filename ?? undefined);
+}
+
+/**
+ * The keys for the requests of a module. A `require` names only the file of its caller, so it counts
+ * for each query of the file. All queries of a CommonJS module share its imports too.
+ */
+export function callers(
+  url: string | undefined,
+  file: string | undefined,
+): string[] {
+  if (url === undefined) return [];
+  if (file === undefined) return [url];
+  const address = sharedModule(file) ? [pathToFileURL(file).href] : [];
+  return [url, file, ...address];
 }

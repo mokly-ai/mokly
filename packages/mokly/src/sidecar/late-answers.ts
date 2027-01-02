@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import type {
   LoadHookSync,
   ResolveFnOutput,
@@ -34,6 +34,8 @@ export function lateAnswer(
   const mapped = sideModule(paths, given, context, answer);
   if (mapped === answer) return answer;
   const own = plain(mapped.url) + given.slice(plain(given).length);
+  // Node would load one module for two addresses of the project, such as a file and a link to it.
+  if (late.has(own) && late.get(own)!.given !== given) return answer;
   late.set(own, { own, given });
   return { ...answer, url: own };
 }
@@ -62,8 +64,6 @@ export function sideLoad(load?: LoadHookSync): { load?: LoadHookSync } {
 
 const plain = (url: string): string => url.split(/[?#]/u, 1)[0]!;
 
-function isFile(file: string | undefined): boolean {
-  return (
-    file !== undefined && !!statSync(file, { throwIfNoEntry: false })?.isFile()
-  );
-}
+/** A hook can also give the source for an address that names no file, or one that no file can have. */
+const isFile = (file: string | undefined): boolean =>
+  file !== undefined && existsSync(file) && statSync(file).isFile();

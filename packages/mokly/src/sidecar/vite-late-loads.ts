@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ResolveHookContext } from "node:module";
-import { pathToFileURL } from "node:url";
 
 import { servedBase } from "./base-resolve-hooks.js";
 import { firstLoad, lateAnswer } from "./late-answers.js";
@@ -12,6 +11,7 @@ import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
   callerFile,
+  callers,
   hasFile,
   keepChoices,
   keepFirst,
@@ -19,7 +19,7 @@ import {
 } from "./vite-late-files.js";
 import type { Target } from "./vite-late-files.js";
 import { nodeFile, required } from "./vite-node-files.js";
-import { installed, keepCaller, sharedModule } from "./vite-node-loads.js";
+import { installed, keepCaller } from "./vite-node-loads.js";
 
 /** One lookup of Node that runs now, from before the first hook of the project to its end. */
 interface Selection {
@@ -95,7 +95,9 @@ export function observeSelections(): void {
           authored.specifier === specifier || authored.lookup
             ? nextResolve(specifier, context)
             : nextResolve(authored.specifier, { ...authored.context });
-        if (!outer && !own.ways.has(selectedFile(result.url) ?? ""))
+        const seen =
+          authored.lookup || own.ways.has(selectedFile(result.url) ?? "");
+        if (!seen && loads(own, context))
           result = lateAnswer(servedBase(), authored.context, result);
         ({ url } = result);
         return result;
@@ -109,6 +111,12 @@ export function observeSelections(): void {
     load: firstLoad,
   });
 }
+
+/** Whether an import or a `require` started `own`, and not a request for an address alone. */
+const loads = ({ outer }: Selection, { conditions }: ResolveHookContext) =>
+  required(conditions)
+    ? !outer && !!running && running.target?.url === undefined
+    : !resolvesAddress();
 
 /**
  * Keep what one lookup of Node selected, for its import or for the `require` that runs now. A
@@ -269,17 +277,6 @@ export function reachedTargets(target: Target): readonly Target[] {
   const targets = [...all].filter(hasFile);
   reached.set(target, { edges, targets });
   return targets;
-}
-
-/**
- * The keys of `requests` for a module. A `require` names only the file of its caller, so it counts
- * for each query of the file. All queries of a CommonJS module share its imports too.
- */
-function callers(url: string | undefined, file: string | undefined): string[] {
-  if (url === undefined) return [];
-  if (file === undefined) return [url];
-  const address = sharedModule(file) ? [pathToFileURL(file).href] : [];
-  return [url, file, ...address];
 }
 
 /** Give the transform that calls this the uses that carry no async context while `run` runs. */
