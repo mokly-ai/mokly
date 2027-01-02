@@ -1,15 +1,21 @@
 //! A folder at a watch root or above it that each rebuild moves again starts one rebuild only.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use mokly_watch::event::{Action, Event};
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch_files::{self, Observers};
 use crate::serve_watch_state::State;
+
+/// The rebuilds in a row that the changes of one way to a missing file start.
+const LATE_LIMIT: u32 = 10;
+
+/// The time after which the count starts again. The time of the rebuilds in between does not count.
+const LATE_PAUSE: Duration = Duration::from_secs(30);
 
 /// Why Serve takes a change. Each way counts by itself, so that a change that Serve takes in one
 /// way never uses up the first change of another way.
@@ -40,11 +46,26 @@ pub(super) struct Moves {
     began: Option<SystemTime>,
     ended: Option<SystemTime>,
     repeated: BTreeSet<(Way, PathBuf)>,
+    /// When the rebuild that runs began, and the time that all earlier ones took.
+    rebuilds: Option<SystemTime>,
+    spent: Duration,
+    late: BTreeMap<PathBuf, Late>,
+}
+
+/// The rebuilds in a row that the changes of one way started.
+struct Late {
+    /// When the preparation before the last one of them began.
+    after: SystemTime,
+    at: SystemTime,
+    /// The time that all rebuilds had taken then.
+    spent: Duration,
+    count: u32,
 }
 
 impl Moves {
     /// A preparation begins at `now`. The window opens with the first one after an adoption.
     pub(super) fn begin(&mut self, now: SystemTime) {
+        self.rebuilds.get_or_insert(now);
         if self.ended.take().is_some() || self.began.is_none() {
             self.began = Some(now);
         }
@@ -53,6 +74,14 @@ impl Moves {
     /// Serve adopts the candidate of the last preparation at `now`.
     pub(super) fn end(&mut self, now: SystemTime) {
         self.ended = Some(now);
+        self.finish(now);
+    }
+
+    /// The rebuild that runs ends at `now`, good or not.
+    pub(super) fn finish(&mut self, now: SystemTime) {
+        if let Some(began) = self.rebuilds.take() {
+            self.spent += now.duration_since(began).unwrap_or_default();
+        }
     }
 
     /// Whether the move of `path` at `time` starts a rebuild.
@@ -76,6 +105,31 @@ impl Moves {
     /// Whether no earlier change of `path` during a rebuild counted as an edit in this way.
     pub(super) fn first(&mut self, way: Way, path: &Path) -> bool {
         self.repeated.insert((way, path.into()))
+    }
+
+    /// Whether a change of the way of `written` at `now` starts one more rebuild, when the last
+    /// preparation began at `after`. A program can make the missing file and delete it in turns
+    /// some time after each rebuild, which looks like the edits of a person.
+    pub(super) fn again(&mut self, written: &Path, after: SystemTime, now: SystemTime) -> bool {
+        let late = self.late.entry(written.into()).or_insert(Late {
+            after,
+            at: now,
+            spent: self.spent,
+            count: 1,
+        });
+        let since = now.duration_since(late.at).unwrap_or_default();
+        let idle = since.saturating_sub(self.spent - late.spent);
+        if idle > LATE_PAUSE {
+            late.count = 1;
+        } else if late.after != after {
+            late.count = late.count.saturating_add(1);
+        } else {
+            return late.count <= LATE_LIMIT;
+        }
+        late.after = after;
+        late.at = now;
+        late.spent = self.spent;
+        late.count <= LATE_LIMIT
     }
 }
 

@@ -196,6 +196,7 @@ fn stamp_of(tree: &MemoryTree) -> InputStamp {
         memberships: BTreeMap::from([("/repo/src".into(), None)]),
         templates: Vec::new(),
         template_starts: BTreeMap::new(),
+        passed_folders: BTreeSet::new(),
         unretained: BTreeMap::new(),
         projections: BTreeMap::new(),
         physical: BTreeMap::from([(LINK.into(), None)]),
@@ -287,4 +288,13 @@ fn a_membership_holds_a_special_file_and_no_folder_or_submodule() {
             .insert(source.clone(), children(child("app.js", kind)));
         assert_eq!(stamp.matches(&checked), expected, "{kind:?}");
     }
+}
+
+#[test]
+fn a_link_that_reaches_a_file_is_no_missing_file() {
+    let mut checked = tree([Missing; ENTRIES]);
+    let stamp = stamp_of(&checked);
+    let link = checked.nodes.entry(FILES[0].into());
+    link.or_insert(node("/repo/part.js")).lexical_kind = FileKind::Symlink;
+    assert!(!stamp.matches(&checked));
 }

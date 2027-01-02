@@ -15,6 +15,7 @@ import type { LayoutFact } from "./layout-facts.js";
 import { directoryEntries } from "./lookup-places.js";
 import { inside } from "./path-scope.js";
 import type { DirectoryEntries } from "./resolution-lookups.js";
+import { real } from "./template-evidence.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
 import { sameEntries } from "./vite-lookup-listings.js";
 import type { viteMetadata } from "./vite-metadata.js";
@@ -36,6 +37,8 @@ export interface ViteSnapshot {
   layoutFiles: ReadonlySet<string>;
   /** The places that a failed renderer missed. Vite keeps the failure in its module graph. */
   missingPlaces: ReadStates;
+  /** The linked folders of the package copies that a lookup passed. */
+  folders: ReadonlyMap<string, string>;
 }
 
 export function snapshotViteInputs(
@@ -72,6 +75,7 @@ export function snapshotViteInputs(
     ),
     directories: new Map(),
     missingPlaces,
+    folders: paths.lookups.folders,
   };
 }
 
@@ -138,6 +142,8 @@ export async function changedViteInputs(
   if (snapshot) {
     for (const [file, state] of snapshot.missingPlaces)
       if (pathState(file) !== state) metadata = true;
+    for (const [link, target] of snapshot.folders)
+      if (real(link) !== target) metadata = true;
     for (const [file, digest] of Object.entries(snapshot.metadata)) {
       const current =
         !snapshot.ownerAliasManifests.has(file) &&

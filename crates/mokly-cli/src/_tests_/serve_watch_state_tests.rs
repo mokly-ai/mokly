@@ -13,7 +13,7 @@ use mokly_source_interface::read_states::{
 use mokly_watch::event::{Action, Batch, Event, Kind};
 use mokly_watch::observer::ObserverMock;
 use mokly_watch::plan::Plan;
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use super::serve_watch_coverage_tests::adoptable;
 use super::serve_watch_stale_tests::replayed;
@@ -43,6 +43,16 @@ pub(crate) fn lookups(file: &str, created: bool) -> CompileLookups {
         reported: BTreeSet::new(),
         reads: Arc::new(reads),
     }
+}
+
+/// A disk without a link, where each folder exists.
+pub(crate) fn unlinked() -> impl Clause {
+    (
+        ObserversMock::identity
+            .each_call(matching!(_))
+            .answers(&|_, path| Ok(Some(path.into()))),
+        ObserversMock::link.each_call(matching!(_)).returns(None),
+    )
 }
 
 struct Watched {
@@ -94,6 +104,7 @@ fn watched(taken: Vec<Event>) -> Watched {
             .each_call(matching!(_))
             .returns(None),
         ObserversMock::touched.each_call(matching!(_)).returns(None),
+        unlinked(),
         ObserversMock::leads_on
             .each_call(matching!(_))
             .returns(true),

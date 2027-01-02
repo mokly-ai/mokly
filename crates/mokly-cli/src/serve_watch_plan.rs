@@ -19,6 +19,7 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::{Plan, TemplateWays};
 
 use crate::serve_watch::{CandidateWatch, watch_result};
+use crate::serve_watch_dangling;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_rules::RuleLinks;
 use crate::serve_watch_ways::{self, Unobserved};
@@ -66,20 +67,24 @@ impl<'a> PlanInputs<'a> {
     ) -> Self {
         let catalogue = prepared.generation.catalogue();
         let generation = catalogue.javascript.generation.as_ref();
+        let stylesheet_resolution = prepared.generation.stylesheet_resolution();
         Self {
+            template_ways: serve_watch_dangling::ways(
+                prepared,
+                generation,
+                &stylesheet_resolution,
+                files,
+            ),
             config: Cow::Borrowed(&prepared.config),
             sources: Cow::Borrowed(&catalogue.model.sources),
             directories: Cow::Borrowed(prepared.generation.stylesheet_directories()),
             resources: prepared.generation.watch_files(),
-            stylesheet_resolution: prepared.generation.stylesheet_resolution(),
+            stylesheet_resolution,
             blocked: prepared
                 .read_states
                 .as_ref()
                 .map_or_else(BTreeSet::new, |reads| reads.blocked()),
             rule_links,
-            template_ways: generation.map_or_else(TemplateWays::new, |generation| {
-                serve_watch_ways::ways(&generation.template_ways, files)
-            }),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(&prepared.config.repo_root).ok(),
             resolution: generation.map(|generation| Resolution {

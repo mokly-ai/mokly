@@ -14,6 +14,7 @@ import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
 import type { StorybookLinks } from "./storybook-links.js";
+import { withLinkedFolders } from "./template-evidence.js";
 import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
@@ -191,6 +192,10 @@ export function viteRecipe(
     inputDirectories: Object.fromEntries(lists),
     metadataDirectories: Object.fromEntries(
       lists.map(([directory, names]) => [paths.metadataName(directory), names]),
+    ),
+    ...withLinkedFolders(
+      {},
+      ...graphs.map(({ compile }) => compile.metadata.paths.lookups),
     ),
     inputs,
     metadataInputs,

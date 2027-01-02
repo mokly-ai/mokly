@@ -98,6 +98,7 @@ async fn replayed(disk: Disk) -> (Vec<Event>, bool) {
                     path.into()
                 }))
             })),
+        ObserversMock::link.each_call(matching!(_)).returns(None),
         ObserversMock::names
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, _| {

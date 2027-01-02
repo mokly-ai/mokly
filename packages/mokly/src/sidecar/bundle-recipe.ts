@@ -34,6 +34,7 @@ import {
   recordStorybookInputs,
   storybookInputsAgree,
 } from "./storybook-inputs.js";
+import { withLinkedFolders } from "./template-evidence.js";
 import { contentInputs, toolchainIdentity } from "./toolchain.js";
 
 /** One finished compile and the state that its plugins recorded. */
@@ -267,7 +268,7 @@ export async function bundleRecipe(
       ]),
     ].sort(),
     ...directories,
-    ...files.templates,
+    ...withLinkedFolders(files.templates, paths.lookups),
     ...(importLinks.length && { importLinks }),
     inputs: physicalInputs,
     metadataInputs,

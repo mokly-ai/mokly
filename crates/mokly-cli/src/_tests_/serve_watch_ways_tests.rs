@@ -22,20 +22,20 @@ use crate::serve_watch_files::{NativeObservers, Observers};
 use crate::serve_watch_state::{self, State};
 
 /// A repository whose template import writes `links/cur`, which leads to `v1`.
-pub(super) struct Project {
+pub(crate) struct Project {
     folder: TempDir,
-    pub(super) root: PathBuf,
-    pub(super) files: NativeObservers,
-    pub(super) state: Arc<Mutex<State>>,
+    pub(crate) root: PathBuf,
+    pub(crate) files: NativeObservers,
+    pub(crate) state: Arc<Mutex<State>>,
     events: Arc<Mutex<Vec<Event>>>,
 }
 
 /// The observer watches each folder, apart from those that `gap` names.
-pub(super) fn project(gap: &'static str) -> Project {
+pub(crate) fn project(gap: &'static str) -> Project {
     ruled(gap, None)
 }
 
-pub(super) fn ruled(gap: &'static str, rules: Option<WatchConfig>) -> Project {
+pub(crate) fn ruled(gap: &'static str, rules: Option<WatchConfig>) -> Project {
     let folder = tempfile::tempdir().unwrap();
     let root = folder.path().canonicalize().unwrap().join("repo");
     for name in ["links", "v1", "v2", "specs"] {
@@ -92,7 +92,7 @@ pub(super) fn ruled(gap: &'static str, rules: Option<WatchConfig>) -> Project {
 }
 
 impl Project {
-    pub(super) fn at(&self, path: &str) -> PathBuf {
+    pub(crate) fn at(&self, path: &str) -> PathBuf {
         self.root.join(path)
     }
 
@@ -102,13 +102,13 @@ impl Project {
     }
 
     /// The action that a change of `path` starts.
-    pub(super) fn action(&self, path: &str, kind: Kind) -> Option<Action> {
+    pub(crate) fn action(&self, path: &str, kind: Kind) -> Option<Action> {
         let event = Event::new(self.at(path), kind);
         self.events.lock().unwrap().push(event);
         self.drained()
     }
 
-    fn drained(&self) -> Option<Action> {
+    pub(crate) fn drained(&self) -> Option<Action> {
         let (accepted, errors, _) = drain(self.state.clone(), &self.files);
         assert!(errors.is_empty());
         accepted.into_iter().map(|(_, action)| action).max()

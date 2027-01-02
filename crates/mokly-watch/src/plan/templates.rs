@@ -81,9 +81,11 @@ impl Plan {
     /// Only a template import reads the entries of the target or follows a link there, and a file
     /// there needs its parent.
     pub(crate) fn spares(&self, path: &Path, directory: &Path) -> bool {
-        (self.template_folders.contains_key(path) || self.template_places().any(|at| at == path))
+        // A plan can have thousands of files, and the last check reads each way.
+        (directory == path || !self.exact.contains_key(path))
             && !self.resolution_directories.contains_key(path)
-            && (directory == path || !self.exact.contains_key(path))
+            && (self.template_folders.contains_key(path)
+                || self.template_places().any(|at| at == path))
     }
 
     /// The folders of the template imports with their lookups.

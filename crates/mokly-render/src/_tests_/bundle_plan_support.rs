@@ -92,6 +92,7 @@ pub(super) fn result(
             metadata_directories: BTreeMap::new(),
             template_imports: Vec::new(),
             template_starts: Default::default(),
+            passed_folders: Default::default(),
             unmapped_dependency_directories: None,
         }),
     }

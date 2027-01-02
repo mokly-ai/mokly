@@ -142,6 +142,7 @@ pub(crate) fn result(dependency_root: &str, react: &str) -> results::Bundle {
             metadata_directories: BTreeMap::new(),
             template_imports: Vec::new(),
             template_starts: Default::default(),
+            passed_folders: Default::default(),
         }),
         generation: "generation".into(),
         modules: Default::default(),

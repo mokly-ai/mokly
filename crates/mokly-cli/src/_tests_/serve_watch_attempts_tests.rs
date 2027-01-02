@@ -10,7 +10,7 @@ use mokly_watch::event::{Batch, Event, Kind};
 use mokly_watch::observer::ObserverMock;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::serve_watch::serve_watch_state_tests::lookups;
+use crate::serve_watch::serve_watch_state_tests::{lookups, unlinked};
 use crate::serve_watch::serve_watch_tests::watch;
 use crate::serve_watch::{WatchInputs, WatchedInputs};
 use crate::serve_watch_files::ObserversMock;
@@ -46,8 +46,7 @@ impl Attempts {
             now: 60,
             ..Disk::default()
         }));
-        let (taken, clock, touched, modified) =
-            (disk.clone(), disk.clone(), disk.clone(), disk.clone());
+        let [taken, clock, touched, modified] = [(); 4].map(|()| disk.clone());
         let observer = Unimock::new((
             ObserverMock::observes.each_call(matching!(_)).returns(true),
             ObserverMock::replace
@@ -65,6 +64,7 @@ impl Attempts {
         ))
         .no_verify_in_drop();
         let files = Unimock::new((
+            unlinked(),
             ObserversMock::now
                 .each_call(matching!())
                 .answers_arc(Arc::new(move |_| time(clock.lock().unwrap().now))),

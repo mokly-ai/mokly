@@ -13,6 +13,7 @@ fn ways(written: &str, places: &[&str]) -> TemplateWays {
     let way = TemplateWay {
         directory: "/repo/v1".into(),
         places: places.collect(),
+        limited: false,
     };
     BTreeMap::from([(written.into(), way)])
 }

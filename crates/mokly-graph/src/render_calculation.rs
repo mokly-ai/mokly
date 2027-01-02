@@ -159,6 +159,7 @@ fn build_folders(
             resolution_directories: BTreeMap::new(),
             template_folders: BTreeMap::new(),
             template_ways: BTreeMap::new(),
+            passed_folders: BTreeSet::new(),
             resolution_roots: BTreeMap::new(),
             resolution_targets: BTreeMap::new(),
             imported_assets: BTreeSet::new(),

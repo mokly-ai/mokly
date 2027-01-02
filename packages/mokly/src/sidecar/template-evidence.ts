@@ -7,6 +7,7 @@ import type { TemplateImport } from "../generated/sidecar/TemplateImport.js";
 import { everyInput } from "./file-digests.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
+import type { LookupRecord } from "./resolution-lookups.js";
 import { matchedEntries } from "./template-imports.js";
 import type { TemplateLookup } from "./template-imports.js";
 
@@ -15,7 +16,10 @@ const skipped = (folder: string) =>
   folder === "node_modules" || folder === ".git";
 
 /** The evidence of the template imports of a compile. */
-type Templates = Pick<CompiledGeneration, "templateImports" | "templateStarts">;
+type Templates = Pick<
+  CompiledGeneration,
+  "passedFolders" | "templateImports" | "templateStarts"
+>;
 
 /** The lookups that a reuse check repeats. No name exists for a folder outside the roots. */
 export function templateEvidence(
@@ -56,6 +60,24 @@ export function templateEvidence(
   };
 }
 
+/** The evidence of `templates`, with the linked folders that the package lookups passed. */
+export function withLinkedFolders(
+  templates: Templates,
+  ...lookups: ReadonlyArray<Pick<LookupRecord, "folders">>
+): Templates {
+  const linked = lookups.flatMap(({ folders }) => [...folders]);
+  if (!linked.length) return templates;
+  const starts = { ...Object.fromEntries(linked), ...templates.templateStarts };
+  const passed = linked
+    .map(([link]) => link)
+    .filter((link) => !Object.hasOwn(templates.templateStarts ?? {}, link));
+  return {
+    ...templates,
+    templateStarts: starts,
+    ...(passed.length && { passedFolders: [...new Set(passed)].sort() }),
+  };
+}
+
 /** Whether each lookup of a compile still starts in the recorded folder and matches its files. */
 export async function currentTemplates({
   templateImports,
@@ -78,7 +100,7 @@ function loaded(file: string): string {
 }
 
 /** The path that the core also gives an entry. An entry that is gone keeps its written path. */
-function real(entry: string): string {
+export function real(entry: string): string {
   try {
     return fs.realpathSync.native(entry);
   } catch {
