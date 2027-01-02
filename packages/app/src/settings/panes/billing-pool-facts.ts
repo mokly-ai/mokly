@@ -86,18 +86,22 @@ export function resetDay(pool: AgentPool): string | undefined {
 }
 
 /**
- * The overage of a Team period. Once the overage reaches a limit that an
+ * The overage of a Team period. Once the overage reached a limit that an
  * owner chose, the fact says so in the words of the panel's overage line,
  * because turns on Mokly credits then wait. Otherwise it names the period by
- * the day it renews.
+ * the day it renews. The read says which one holds, because `spent` is rounded
+ * up, so it can equal the limit while room is left. A read without the fact,
+ * as from an API of the earlier release, has not reached the limit.
  */
 function overageFact(
+  pool: AgentPool,
   spent: number,
-  limit: number,
   resets: string | undefined,
 ): string {
-  if (limit > 0 && spent >= limit) {
-    return money(spent) + " of your " + money(limit) + " limit";
+  if (pool.overageLimitReached) {
+    return (
+      money(spent) + " of your " + money(pool.overageLimitCents ?? 0) + " limit"
+    );
   }
   return resets ? money(spent) + " until " + resets : money(spent);
 }
@@ -128,11 +132,7 @@ export function poolRows(
     if (pool.overageSpentCents !== null) {
       rows.push([
         poolCopy.overage,
-        overageFact(
-          pool.overageSpentCents,
-          pool.overageLimitCents ?? 0,
-          resets,
-        ),
+        overageFact(pool, pool.overageSpentCents, resets),
       ]);
     }
   }

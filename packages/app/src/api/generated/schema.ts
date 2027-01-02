@@ -2079,6 +2079,12 @@ export interface components {
             /** Format: int64 */
             overageLimitCents: number | null;
             /**
+             * @description Whether the exact overage reached a limit above zero, which
+             *     `overageSpentCents` cannot tell, because it is rounded up. The reply
+             *     leaves it out until then.
+             */
+            overageLimitReached?: boolean;
+            /**
              * @description Why the period accepts no overage, so that the overage limit does not
              *     apply. The reply leaves it out while the period accepts overage.
              */
