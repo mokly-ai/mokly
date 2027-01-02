@@ -7,6 +7,7 @@ import { missingFile } from "./file-digests.js";
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import { loaderImport, nodeFile } from "./vite-node-files.js";
+import { sharedModule } from "./vite-node-loads.js";
 import { reached, sameProbe, SetupRecord } from "./vite-setup-record.js";
 
 /**
@@ -83,9 +84,10 @@ export class SetupLoad {
   }
 
   /**
-   * Add what `require.resolve` found to `setup`, apart from the files that are gone now.
+   * Add what `require.resolve` found to `setup`, apart from the files that are gone now. A file
+   * that the setup also opened, or that Node holds as a module, must keep its state.
    */
-  joinResolved(setup: SetupRecord): void {
+  joinResolved(setup: SetupRecord, storybook = false): void {
     const { files, settings, probes, links } = this.record;
     const found = new Map<string, string | null | undefined>([
       ...settings,
@@ -100,6 +102,14 @@ export class SetupLoad {
       if (!setup.links.has(file) && (found.has(file) || !this.wrote(file)))
         setup.links.set(file, target);
     for (const [file, digest] of found) {
+      const used =
+        files.get(file) &&
+        (setup.opened.get(file) ??
+          (storybook && sharedModule(file) ? digest : undefined));
+      if (used) {
+        setup.read(file, used);
+        continue;
+      }
       const now = layoutDigest(file);
       if (now === undefined || (now === null && digest !== null)) continue;
       const state = digest === undefined ? now : digest;
