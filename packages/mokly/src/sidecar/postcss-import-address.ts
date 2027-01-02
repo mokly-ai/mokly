@@ -36,8 +36,9 @@ export function importAddress(
 ): string {
   const name = `${value as string}`;
   if (parent !== undefined && readsParent()) {
-    const url = `${parent as string}`;
-    if (!url.startsWith("file:")) return import.meta.resolve(name, url);
+    const url = parent instanceof URL ? parent.href : parent;
+    if (typeof url !== "string" || !url.startsWith("file:"))
+      return import.meta.resolve(name, url as string);
     file = fileURLToPath(url);
   }
   const address = sideAddress(sources, name, file);
