@@ -10,6 +10,7 @@ import { act, fireEvent, within } from "@testing-library/react";
 import { createRef } from "react";
 
 import type { MoklyViewerHandle } from "../src/host/types.js";
+import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 
 import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -228,3 +229,37 @@ for (const layout of ["full", "compact"] as const)
       assert.deepEqual(shown(), opening, between);
     }
   });
+
+test("a use case keeps its views while the window crosses the layout breakpoint and comes back", async (t) => {
+  let compact = false;
+  const listeners = new Set<() => void>();
+  const viewer = await renderHostedViewer(t, TOUR, undefined, () =>
+    t.mock.method(window, "matchMedia", (query: string) => ({
+      get matches() {
+        return query === NARROW_SHELL && compact;
+      },
+      addEventListener: (_type: string, listener: () => void) =>
+        listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) =>
+        listeners.delete(listener),
+    })),
+  );
+  const toggle = (name: string) =>
+    viewer.container.querySelector<HTMLInputElement>(
+      `[data-frames-toggle="${name}"]`,
+    )!;
+  const shown = () => ["desktop", "mobile"].map((name) => toggle(name).checked);
+  const cross = async (next: boolean) => {
+    compact = next;
+    await act(async () => {
+      for (const listener of listeners) listener();
+      await flush();
+    });
+  };
+  await press(toggle("mobile"));
+  assert.deepEqual(shown(), [true, true]);
+  await cross(true);
+  assert.deepEqual(shown(), [false, true]);
+  await cross(false);
+  assert.deepEqual(shown(), [true, true]);
+});

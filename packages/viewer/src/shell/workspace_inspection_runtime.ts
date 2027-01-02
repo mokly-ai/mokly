@@ -86,13 +86,19 @@ interface PresentationInput {
   sessions: readonly ShellFrameSession[];
 }
 
-/** Explain a preview that has not arrived from the state of its details. */
-function undelivered(
-  delivery: DetailDelivery | undefined,
-): InspectionAvailability {
+/**
+ * Explain a preview that has not arrived. Only a view that lacks its details
+ * names their state: after a failed refresh, a held view still loads its frame.
+ */
+function undelivered({
+  data,
+  delivery,
+}: WorkspaceInspectionContext): InspectionAvailability {
   return {
     available: false,
-    reason: undeliveredReason(delivery?.status),
+    reason: undeliveredReason(
+      data.viewUsagePending ? delivery?.status : undefined,
+    ),
     undelivered: true,
   };
 }
@@ -140,13 +146,13 @@ export function inspectionAvailability(
         session.usage.status === "pending",
     )
   )
-    return undelivered(input.delivery);
+    return undelivered(input);
   if (
     input.views.some((view) => !view.usage) ||
     sessions.some((session) => !validFrameUsage(session))
   )
     return input.data.viewUsagePending
-      ? undelivered(input.delivery)
+      ? undelivered(input)
       : {
           available: false,
           reason: "Component inspection is unavailable for this view.",

@@ -211,6 +211,25 @@ test("each delivery state that brings no preview gives its reason, and keeps a h
   }
 });
 
+test("a held view whose frame still loads after a failed refresh waits for its preview", () => {
+  const { catalogue, model } = holding(["product/browse/home"]);
+  const entry = catalogue.byPath.get("product/browse/home");
+  assert.ok(entry?.kind === "screen");
+  const data = publicWorkspace(catalogue, model, entry);
+  assert.equal(data.viewUsagePending, undefined);
+  const { reason } = inspectionAvailability(
+    {
+      comparisonActive: false,
+      data,
+      delivery: { status: "failed", retry: () => {} },
+      invalidSelection: false,
+      views: data.views,
+    },
+    [],
+  );
+  assert.equal(reason, WAITING_REASON);
+});
+
 test("highlighting ends for a cause that no load removes", () => {
   assert.equal(
     endsHighlight({ available: false, reason: "This preview is unavailable." }),
