@@ -12,7 +12,7 @@ import type { AccountsRead } from "./workspace-github";
 import { Projects } from "./workspace-projects";
 import type { Plan, Role } from "./workspace-projects";
 
-function WorkspacePane({
+export function WorkspacePane({
   state,
   viewport,
   installation = "connected",
@@ -67,7 +67,7 @@ function WorkspacePane({
       viewport={viewport}
       title="Workspace"
       screen={screen}
-      hidden={role === "member" ? memberHiddenPanes : []}
+      hidden={role === "owner" || role === "admin" ? [] : memberHiddenPanes}
     >
       {state === "error" ? (
         <StateMessage
