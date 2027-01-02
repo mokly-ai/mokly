@@ -1,7 +1,7 @@
 import type { ApiError } from "../../api/errors";
 import { ErrorDetails } from "../../components/error-details";
 import { StateMessage } from "../../components/page-parts";
-import { useOpening } from "../../data/optional-configuration";
+import { useOpensSoon } from "../../data/optional-configuration";
 
 /**
  * What a refused installation start means to the reader. GitHub that has not
@@ -41,7 +41,7 @@ function InstallRefusal({ error }: { error: ApiError }) {
  * no press. Nothing was refused then, so it is no alert and has no reference.
  */
 export function InstallNotice({ error }: { error: ApiError | undefined }) {
-  const opensSoon = useOpening("github") === "opens-soon";
+  const opensSoon = useOpensSoon("github");
   if (error) return <InstallRefusal error={error} />;
   return opensSoon ? (
     <StateMessage

@@ -2,7 +2,7 @@ import { useCallback } from "react";
 
 import type { Billing } from "../api/types";
 import { readBilling, startCheckout } from "../data/billing";
-import { useOpening } from "../data/optional-configuration";
+import { useOpensSoon } from "../data/optional-configuration";
 import {
   useInvalidateResources,
   workspaceResourceScope,
@@ -99,7 +99,7 @@ export function CheckoutUpgrade({
   const external = opensStripeOutside();
   const watchCheckout = usePlanOnFocus(id);
   const write = useWrite(nothingToDo, alwaysSendable);
-  const billing = useOpening("billing");
+  const unconfigured = useOpensSoon("billing");
   // The record is made in the step that sends the reader to Checkout, so a
   // press whose screen has gone records nothing. It is the signed-in
   // account's, and a reader whom no session names keeps none.
@@ -120,9 +120,11 @@ export function CheckoutUpgrade({
   );
   // Billing that this deployment has not opened is not a refused write: no
   // retry can succeed, so the fragment is never handed it, and the control
-  // keeps its own label.
-  const opensSoon =
-    billing === "opens-soon" || write.error?.reason === "operation-unavailable";
+  // keeps its own label. A start that runs or was refused speaks for itself,
+  // also when the configuration answer changes meanwhile.
+  const opensSoon = write.error
+    ? write.error.reason === "operation-unavailable"
+    : unconfigured && !write.pending;
   const failure = formFailure(
     { pending: write.pending, error: opensSoon ? undefined : write.error },
     {},

@@ -6,18 +6,13 @@ import { useConfiguration } from "./configuration-provider";
 type OptionalConfiguration = keyof Pick<Configuration, "github" | "billing">;
 
 /**
- * What the page's configuration answer says of one optional configuration.
- * Only an explicit `false` of a settled answer says that it opens soon. After
- * a failed read it counts as open, so the API's refusal is the only word on a
- * configuration that the page could not read.
+ * Whether the page's configuration answer says that one optional configuration
+ * opens soon, which a screen then says before a press or a read. Only an
+ * explicit `false` says it. Until the answer comes, and after its read failed,
+ * the screen works as if the configuration is there, and the API's refusal
+ * says it, so no screen depends on this read.
  */
-export type Opening = "waiting" | "opens-soon" | "open";
-
-/** Learn before a press or a read whether one optional configuration is there. */
-export function useOpening(name: OptionalConfiguration): Opening {
+export function useOpensSoon(name: OptionalConfiguration): boolean {
   const answer = useConfiguration();
-  if (answer.status === "loading") return "waiting";
-  return answer.status === "ready" && answer.value[name] === false
-    ? "opens-soon"
-    : "open";
+  return answer.status === "ready" && answer.value[name] === false;
 }

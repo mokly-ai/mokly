@@ -7,6 +7,7 @@ import type { TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import { act, render, screen } from "@testing-library/react";
+import type { DetachedWindowAPI } from "happy-dom";
 import { createElement } from "react";
 
 import { api } from "../../../api/client";
@@ -15,6 +16,7 @@ import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { emptyAgentPool } from "../../agent-pool-fixture";
 import { apiFailure } from "../../api-responses";
 import { configuration } from "../../data/agent-fixtures";
+import { fixtureDesktopOrigin } from "../../desktop-fixture";
 
 /**
  * The real Billing pane in a DOM under the page's configuration answer, with
@@ -28,6 +30,8 @@ registerHooks({
       ? { url: pressDoubles, shortCircuit: true }
       : next(specifier, context),
 });
+
+declare const happyDOM: DetachedWindowAPI;
 
 const workspace: Workspace = {
   id: "01994f10-0000-7000-8000-000000000079",
@@ -141,4 +145,32 @@ test("the plan shows while the configuration answer is still read, and it stays"
   await settled();
   screen.getByTestId("upgrade-to-team");
   assert.equal(reads.billing, 1);
+});
+
+// Catches a focus that trusts an answer which is minutes old, in both ways.
+test("a focus of the desktop window asks the API whether billing is there", async (t) => {
+  happyDOM.setURL(fixtureDesktopOrigin + "/acme/-/settings/billing");
+  const focus = async () => {
+    act(() => void window.dispatchEvent(new Event("focus")));
+    await settled();
+  };
+  let configured = false;
+  const reads = await open(
+    t,
+    Response.json(configuration({ billing: false })),
+    () => (configured ? free() : unavailable("operation-unavailable")),
+  );
+  await focus();
+  screen.getByText(opensSoon);
+  assert.equal(reads.billing, 1);
+
+  configured = true;
+  await focus();
+  screen.getByTestId("upgrade-to-team");
+  assert.equal(reads.billing, 2);
+
+  configured = false;
+  await focus();
+  screen.getByText(opensSoon);
+  assert.equal(reads.billing, 3);
 });

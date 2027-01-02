@@ -6,7 +6,7 @@ import type { TestContext } from "node:test";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { DetachedWindowAPI } from "happy-dom";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
@@ -107,20 +107,18 @@ for (const { control, address } of steps) {
     assert.equal(screen.getAllByText(opensSoon).length, 1);
   });
 
-  test(`${control}: the step keeps its waiting form until the configuration answer comes`, async (t) => {
+  // Catches a step that a slow answer holds back or draws anew.
+  test(`${control}: the step works before the configuration answer comes, and then says it`, async (t) => {
     const held = Promise.withResolvers<Response>();
     await open(t, address, held.promise);
-    // Every other read of the step has its answer by then.
-    await act(async () => {
-      for (let turn = 0; turn < 20; turn += 1)
-        await new Promise((resolve) => setImmediate(resolve));
-    });
-    assert.equal(screen.queryByRole("button", { name: control }), null);
-    assert.ok(document.querySelector('[aria-busy="true"]'));
-
-    held.resolve(Response.json(configuration()));
-    await screen.findByRole("button", { name: control });
+    const start = await screen.findByRole("button", { name: control });
     assert.equal(screen.queryByText(opensSoon), null);
+    start.focus();
+
+    held.resolve(Response.json(configuration({ github: false })));
+    await screen.findByText(opensSoon);
+    assert.ok(screen.getByRole("button", { name: control }) === start);
+    assert.ok(document.activeElement === start);
   });
 
   test(`${control}: a step whose configuration read failed learns it from the refusal`, async (t) => {

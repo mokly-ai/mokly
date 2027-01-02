@@ -62,9 +62,9 @@ Where the [configuration answer](./rest-api-surface.md#configuration-answer)
 says that the deployment has no GitHub App, the install step and the connect
 situation show "App installation opens soon" above their action before any
 press. Nothing was refused, so the line is no alert and has no reference. The
-action stays enabled, and each step draws its wait until the first
-configuration answer settles. When that read fails, the refusal of a press
-says the same line, with its reference.
+action stays enabled, and neither step waits for the configuration answer.
+Until it comes, and when its read fails, the refusal of a press says the same
+line, with its reference.
 
 `/install?installationId=N` is the connect situation. It requires a signed-in
 session. A signed-out reader signs in with this address as `returnTo`. The

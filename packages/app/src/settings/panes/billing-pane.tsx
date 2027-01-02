@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import type { AgentPool as Pool, Workspace, Project } from "../../api/types";
 import { Action } from "../../components/action";
@@ -8,7 +8,7 @@ import {
   readBilling,
   startCheckout,
 } from "../../data/billing";
-import { useOpening } from "../../data/optional-configuration";
+import { useOpensSoon } from "../../data/optional-configuration";
 import { useResource } from "../../data/use-resource";
 import {
   useAddressPathname,
@@ -40,10 +40,10 @@ import { useFocusReads } from "./billing-watch";
  * amount of the price the deployment verified, and the pane computes the
  * monthly total from them, so no number here is one Stripe has not agreed to.
  * A deployment with no billing configured says so in the page's configuration
- * answer, and the pane then sends no read. Where that answer is missing, the
- * read answers `operation-unavailable`. Neither is a failure of this pane —
- * nothing was pressed and nothing was refused — so it says the one thing it
- * knows where its facts would be.
+ * answer, and a pane that opens then sends no read. Where that answer is
+ * missing, the read answers `operation-unavailable`. Neither is a failure of
+ * this pane — nothing was pressed and nothing was refused — so it says the one
+ * thing it knows where its facts would be.
  *
  * `checkout` is the surface's: the page a Checkout started now returns to,
  * which the pane records in the same step as it sends the reader to
@@ -70,11 +70,14 @@ export function BillingPane({
   const confirmationRead = useRef(
     landing === "success" ? workspace.id : undefined,
   );
-  const unconfigured = useOpening("billing") === "opens-soon";
+  const opensSoon = useOpensSoon("billing");
+  // Only a pane that opens under that answer skips its read. The answer can be
+  // minutes old, so the desktop window's focus asks the API itself.
+  const [skipsRead, setSkipsRead] = useState(opensSoon);
   const billing = useResource(
     () => readBilling(workspace.id),
     "billing:" + workspace.id,
-    confirmationRead.current !== workspace.id && !unconfigured,
+    confirmationRead.current !== workspace.id && !(skipsRead && opensSoon),
   );
   // Taken apart rather than held as one value: the resource object is rebuilt
   // every render, and the confirmation must not restart with it.
@@ -124,12 +127,16 @@ export function BillingPane({
   // after Checkout, until the webhook writes Team or the bounded wait ends.
   const external = opensStripeOutside();
   const { reload } = billing;
+  const readAgain = useCallback(() => {
+    setSkipsRead(false);
+    reload();
+  }, [reload]);
   const readPlan = useCallback(() => readBilling(workspace.id), [workspace.id]);
   const watchCheckout = useFocusReads(
     workspace.id,
     readPlan,
     acceptRead,
-    reload,
+    readAgain,
   );
   const checkout = useWrite(nothingToDo, alwaysSendable);
   const portal = useWrite(nothingToDo, alwaysSendable);
@@ -191,7 +198,7 @@ export function BillingPane({
     );
   }
   if (
-    (unconfigured && shown === undefined) ||
+    (opensSoon && billing.state.status === "loading") ||
     (billing.state.status === "error" &&
       billing.state.error.reason === "operation-unavailable")
   ) {
