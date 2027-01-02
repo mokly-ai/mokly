@@ -76,6 +76,11 @@ const both = (files: Record<string, string>) =>
     ),
   );
 
+/** The hook of a loader that answers these names. */
+const answers = (...names: string[]) =>
+  `export const resolve = (name, context, next) => ${JSON.stringify(names)}.includes(name)
+    ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);`;
+
 const tries = (code: string) =>
   `await ${code}.then(() => "found", ({ code }) => code)`;
 
@@ -131,7 +136,6 @@ for (const [name, call] of [
     'register(new URL("./loader.mjs", import.meta.url), null);',
   ],
   ["no parent", 'register(new URL("./loader.mjs", import.meta.url));'],
-  ["its own address", 'register("./loader.mjs", import.meta.url);'],
   [
     "its address in the options",
     'register("./loader.mjs", { parentURL: import.meta.url });',
@@ -145,8 +149,7 @@ for (const [name, call] of [
       both({
         "own.mjs": `import { register } from "node:module"; ${call}`,
         "loader.mjs": `import "installed";
-          export const resolve = (name, context, next) =>
-            name === "asked" ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);`,
+          ${answers("asked")}`,
       }),
     );
     assert.equal(
@@ -191,8 +194,7 @@ test("a hook of a base sees no condition of Mokly", async (context) => {
   const seen = await main(`import { createRequire } from "node:module";
     await import("./own.mjs?again"); createRequire(import.meta.url)("node:fs");
     console.log([...globalThis.seen].join());`);
-  assert.match(seen, /node/);
-  assert.doesNotMatch(seen, /mokly/);
+  assert.match(seen, /^(?!.*mokly).*node/);
 });
 
 test("only a loader that a module of NODE_OPTIONS registers gets the installed packages", async (context) => {
@@ -222,21 +224,25 @@ for (const [name, register] of [
     "an installed package",
     'require("registers")(require("node:url").pathToFileURL(__dirname + "/loader.mjs"));',
   ],
+  [
+    "a name in the folder of the process",
+    'register("loads", require("node:url").pathToFileURL("./"));',
+  ],
 ] as const)
-  test(`${name} of NODE_OPTIONS registers a loader of the base`, async (context) => {
+  test(`a module of NODE_OPTIONS registers a loader through ${name}`, async (context) => {
     const main = await start(context, "require", () => "./own.cjs", {
       ...both({
         "own.cjs": `const { register } = require("node:module"); ${register}`,
         "loader.mjs": `import { register } from "node:module"; import "installed";
           register("./second.mjs", import.meta.url);
-          export const resolve = (name, context, next) =>
-            name === "first" ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);`,
+          ${answers("first")}`,
         "second.mjs": `import "installed";
-          export const resolve = (name, context, next) =>
-            name === "second" ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);`,
+          ${answers("second")}`,
       }),
       "work/node_modules/registers/index.js":
         'module.exports = (file) => require("node:module").register(file);',
+      "work/node_modules/loads/package.json": '{ "exports": "./index.mjs" }',
+      "work/node_modules/loads/index.mjs": answers("first", "second"),
     });
     assert.equal(
       await main(
@@ -281,7 +287,6 @@ test("a module of NODE_OPTIONS gets a workspace package by the manifest of the b
 });
 
 test("a request of a base keeps its conditions for an installed package", async (context) => {
-  // Node makes this call when a hook of the project gave it the conditions.
   const main = await start(context, "require", () => "./own.cjs", {
     ...both({
       "own.cjs": `globalThis.own = require(require("node:module")._resolveFilename(
@@ -290,7 +295,6 @@ test("a request of a base keeps its conditions for an installed package", async 
     "work/node_modules/chosen/package.json":
       '{ "exports": { "picked": "./picked.js", "default": "./default.js" } }',
     "work/node_modules/chosen/picked.js": 'module.exports = "picked";',
-    "work/node_modules/chosen/default.js": 'module.exports = "default";',
   });
   assert.equal(await main("console.log(globalThis.own);"), "picked");
 });

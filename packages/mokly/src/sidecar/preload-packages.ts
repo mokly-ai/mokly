@@ -58,9 +58,10 @@ export class PreloadPackages {
 
   /** The same place in the installation, for a place of the base. */
   installed(place: string): string {
-    return this.inBase(place)
-      ? path.join(this.installation, path.relative(this.base, place))
-      : place;
+    if (!this.inBase(place)) return place;
+    // An importer can be a folder, which ends with a separator.
+    const end = /[\\/]$/.test(place) ? path.sep : "";
+    return path.join(this.installation, path.relative(this.base, place), end);
   }
 
   /** Where the base has an answer of the installation, or nothing for a file that both sides share. */
