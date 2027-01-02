@@ -15,13 +15,7 @@
  * with a key names it in `aria-keyshortcuts` and in its key tooltip.
  */
 
-import {
-  useLayoutEffect,
-  useRef,
-  type JSX,
-  type ReactNode,
-  type Ref,
-} from "react";
+import type { JSX, ReactNode, Ref } from "react";
 
 import { HostSlot } from "../embedded-layout/host-slot.js";
 import type { KeyHints } from "../key-tooltip/key-tooltip.js";
@@ -146,11 +140,9 @@ export function PanelTabs({
 }
 
 /**
- * The body of one tab: the tab panel that its tab names, which fills the
- * body of a `FloatingPanel` and scrolls apart from the other tabs. A host
- * keeps the body of a tab that is not selected mounted and hidden, so its
- * content keeps its state and the tab its scroll place. A body that mounts
- * hidden starts at its top when it first shows.
+ * The body of one tab: the tab panel that its tab names, which a host
+ * scrolls with its panel. A host keeps the body of a tab that is not
+ * selected mounted and hidden, so its content keeps its state.
  */
 export function PanelTabBody({
   children,
@@ -165,22 +157,12 @@ export function PanelTabBody({
   /** The id of the body's tab. */
   labelledBy: string;
 }) {
-  const body = useRef<HTMLDivElement>(null);
-  const unseen = useRef(hidden);
-  useLayoutEffect(() => {
-    if (hidden || !unseen.current) return;
-    unseen.current = false;
-    // Firefox gives a box the scroll place of an earlier one that stood at
-    // the same position in the document, such as the last entry's tab body.
-    if (body.current) body.current.scrollTop = 0;
-  }, [hidden]);
   return (
     <div
       aria-labelledby={labelledBy}
       className="mbk-panel-tab-body mbk-reset"
       hidden={hidden}
       id={id}
-      ref={body}
       role="tabpanel"
     >
       {children}

@@ -275,7 +275,13 @@
 /* Inspect's split fills the panel's body: the tree takes its share of the
    split, one half by default, whatever the number of its open rows, and the
    details under it scroll apart from the tree, so the body itself scrolls
-   nothing. */
+   nothing. A parent of the split, such as the panel's tab body, gives it
+   the body's height. */
+.mbk-reset:has(> .mbk-inspect-split) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .mbk-inspect-split {
   display: flex;
   flex: 1 1 auto;

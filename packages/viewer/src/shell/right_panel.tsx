@@ -242,6 +242,7 @@ export function EntryRightPanel({
       noun="panel"
       ref={elements?.panel}
       resize={resize}
+      scroll
       sheet={sheet}
       side="right"
     >

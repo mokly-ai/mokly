@@ -129,7 +129,7 @@ test("a title, a story name and a variant name that are one long word wrap insid
   // A line wider than the panel makes its body scroll sideways.
   expect(
     await details.evaluate((element) => {
-      const body = element.closest('[role="tabpanel"]');
+      const body = element.closest("[data-floating-scroll]");
       return body && body.scrollWidth - body.clientWidth;
     }),
   ).toBe(0);

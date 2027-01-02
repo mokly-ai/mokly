@@ -78,12 +78,12 @@ selects the Browse tab.
   a destination without the kept tab selects the Browse tab, because every
   entry has it and a full page load opens it first.
 
-Each tab's body scrolls inside the panel while the tab strip stays in place,
-and keeps its scroll place while another tab shows. Inspect splits its body
-between the Layers tree and the details, as [Inspect](#inspect) says. In the
-compact layout the panel is a bottom sheet with the same tabs. The dock names
-the selected tab and opens the sheet, and the sheet's strip switches the tab.
-The panel stays available on a removed screen, which has no compare modes.
+The panel's body scrolls inside the panel while the tab strip stays in place.
+Inspect splits its body between the Layers tree and the details, as
+[Inspect](#inspect) says. In the compact layout the panel is a bottom sheet
+with the same tabs. The dock names the selected tab and opens the sheet, and
+the sheet's strip switches the tab. The panel stays available on a removed
+screen, which has no compare modes.
 
 ## Browse
 

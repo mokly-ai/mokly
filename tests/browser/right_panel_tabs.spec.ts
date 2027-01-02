@@ -100,45 +100,6 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await expectTabs(page, ["Browse", "Inspect"], "Browse");
 });
 
-test("Browse keeps its scroll place while Inspect shows, in the panel and in the sheet", async ({
-  page,
-  changes,
-}) => {
-  const browse = browseTab(page);
-  /** How far the Browse tab stands from its top and from its end. */
-  const place = () =>
-    browse.evaluate((body) => {
-      let scroller: Element = body;
-      while (!/auto|scroll/u.test(getComputedStyle(scroller).overflowY))
-        scroller = scroller.parentElement!;
-      const { clientHeight, scrollHeight, scrollTop } = scroller;
-      return {
-        moved: scrollTop > 0,
-        toEnd: Math.round(scrollHeight - clientHeight - scrollTop),
-      };
-    });
-  for (const viewport of [
-    { width: 1440, height: 420 },
-    { width: 390, height: 560 },
-  ]) {
-    await page.setViewportSize(viewport);
-    await page.goto(`/view/${changes.paths.changed}/`);
-    if (viewport.width < 900) await openPanelSheet(page);
-    await expect(changesSection(page)).toBeVisible();
-    await browse.hover();
-    await expect
-      .poll(async () => {
-        await page.mouse.wheel(0, 2000);
-        return place();
-      })
-      .toEqual({ moved: true, toEnd: 0 });
-    await openPanelTab(page, "Inspect");
-    await expect(browse).toBeHidden();
-    await openPanelTab(page, "Browse");
-    expect(await place()).toEqual({ moved: true, toEnd: 0 });
-  }
-});
-
 test("a removed screen's previous version has Browse alone", async ({
   page,
   changes,

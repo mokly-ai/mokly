@@ -119,29 +119,25 @@ span.mbk-panel-tab {
   user-select: none;
 }
 
-/* Each tab's body fills the panel's body and is a scroll region of its own, so
-   a tab keeps its place while another one shows, and content that fills the
-   body, such as Inspect's split, scrolls its own parts. It clips to the
-   panel's radius, which the sheet does not have at its bottom. */
 .mbk-panel-tab-body {
   display: flex;
-  flex: 1;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: 12px;
 }
 
 .mbk-panel-tab-body[hidden] {
   display: none;
 }
 
-/* The slot of a host's tab fills the tab, so a host's content can fill the
-   panel and scroll its own parts. Content taller than the panel scrolls the
-   slot. The rules lay out the slot's container and never reach into the
-   host's content. */
+/* The host's tab fills the panel's body, and its slot fills the tab, so a
+   host's content can fill the panel and scroll its own parts. Content
+   taller than the panel scrolls the slot. The rules lay out the slot's
+   container and never reach into the host's content. */
+.mbk-panel-host-body {
+  flex: 1;
+  min-height: 0;
+}
+
 .mbk-panel-host-body > [data-mokly-slot="hostTab"] {
   display: flex;
   flex: 1;
@@ -182,10 +178,6 @@ span.mbk-panel-tab {
 }
 
 @media (width < 56.25rem) {
-  .mbk-panel-tab-body {
-    border-radius: 0;
-  }
-
   .mbk-panel-tabs {
     --mbk-panel-tab-space: 12px;
   }
