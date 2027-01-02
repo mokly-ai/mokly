@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
+import { folder, storyProject } from "./fixtures/storybook_vite.js";
 import { stylesheetConfig } from "./fixtures/vite_stylesheets.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { build, git, write } from "./helpers/static_changes.js";
@@ -49,6 +50,13 @@ async function project(
       ]),
     ),
   });
+  await commitBase(root);
+  for (const [name, text] of Object.entries(files))
+    await write(root, name, text);
+  return root;
+}
+
+async function commitBase(root: string) {
   for (const args of [
     ["init", "-q"],
     ["config", "user.name", "Mokly Test"],
@@ -58,9 +66,6 @@ async function project(
     ["branch", "fixture-base"],
   ])
     await git(root, ...args);
-  for (const [name, text] of Object.entries(files))
-    await write(root, name, text);
-  return root;
 }
 
 test("a base stylesheet shows the text that the Vite setup of the base writes into a committed file", async (context) => {
@@ -110,3 +115,44 @@ for (const [name, setup] of [
     assert.equal(code, 1, stderr);
     assert.match(stderr, /Inputs changed during the build: .*first\.txt/u);
   });
+
+test("a base Storybook setup can write a file again that its folder copy made", async (context) => {
+  const root = await storyProject(context, {
+    [`${folder}/main.ts`]: `import fs from "node:fs";
+      import { createRequire } from "node:module";
+      const require = createRequire(import.meta.url);
+      const at = (name) => new URL(name, import.meta.url);
+      const made = require.resolve("./made/value.json");
+      fs.cpSync(at("template"), at("made"), { recursive: true });
+      fs.writeFileSync(made, JSON.stringify(String(process.hrtime.bigint())));
+      export default { framework: "@storybook/react-vite" };`,
+    [`${folder}/template/value.json`]: "0",
+    [`${folder}/made/value.json`]: "0",
+  });
+  await commitBase(root);
+  const { index, stderr } = await build(root, ["--sidecars=1"]);
+  assert.equal(index.changesStatus, "ready", stderr);
+});
+
+test("a base PostCSS module can write a file again that its folder copy made", async (context) => {
+  const root = await consumer(context, {
+    ".gitignore": "node_modules\n.context/\n",
+    "mokly.config.json": stylesheetConfig(["src/first.css"], {
+      compiler: undefined,
+      postcss: "postcss.mjs",
+      review: { base: "fixture-base" },
+    }),
+    "postcss.mjs": `import fs from "node:fs";
+      const at = (name) => new URL(name, import.meta.url);
+      fs.cpSync(at("template"), at("made"), { recursive: true });
+      fs.writeFileSync(at("made/value.txt"), String(process.hrtime.bigint()));
+      export default { plugins: [] };`,
+    "template/value.txt": "0",
+    "made/value.txt": "0",
+    "src/first.css": "p { color: red; }",
+    "src/first.mockup.ts": page("first"),
+  });
+  await commitBase(root);
+  const { index, stderr } = await build(root, ["--sidecars=1"]);
+  assert.equal(index.changesStatus, "ready", stderr);
+});

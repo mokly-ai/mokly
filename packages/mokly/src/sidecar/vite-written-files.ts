@@ -36,8 +36,10 @@ const written = new Map<string, Write>();
 /** The removals that did not end yet. */
 const removals = new Set<Promise<void>>();
 const realPath = fs.realpathSync.native;
-const { lstatSync, readFileSync, statSync } = fs;
+// The setup load watches the calls of `fs`, and these reads must stay out of its record.
+const { closeSync, lstatSync, openSync, readSync, statSync } = fs;
 let observed = false;
+let keepsStates = true;
 
 /**
  * Whether the code of this process wrote `file`, a real path. No time tells this, because a
@@ -71,10 +73,15 @@ export function wroteFiles(): boolean {
   return written.size > 0;
 }
 
-/** Keep the name of each file that a later `fs` call of this process writes or removes. */
-export function observeWrittenFiles(): void {
+/**
+ * Keep the name of each file that a later `fs` call of this process writes or removes, and with
+ * `states` also its state. A PostCSS process uses only the names. It records each read before this
+ * module loads, so the check of a copied file would count there as a read of the plugin.
+ */
+export function observeWrittenFiles({ states = true } = {}): void {
   if (observed) return;
   observed = true;
+  keepsStates = states;
   for (const [name, place] of Object.entries(writers)) {
     observeWrites(fs, `${name}Sync`, place);
     observeWrites(fs, name, place);
@@ -220,17 +227,34 @@ function fileState(file: string): string | null {
 /** Whether a copy wrote `file`. With `force: false` or a filter it leaves some files as they are. */
 function sameText(from: string, file: string): boolean {
   try {
-    if (!statSync(file).isFile()) return false;
-    return readFileSync(from).equals(readFileSync(file));
+    const { size } = statSync(from);
+    const written = statSync(file);
+    if (!written.isFile() || written.size !== size) return false;
+    return bytes(from, size).equals(bytes(file, size));
   } catch {
     return false;
+  }
+}
+
+function bytes(file: string, size: number): Buffer {
+  const handle = openSync(file, "r");
+  try {
+    const content = Buffer.alloc(size);
+    for (let place = 0; place < size;) {
+      const read = readSync(handle, content, place, size - place, place);
+      if (!read) break;
+      place += read;
+    }
+    return content;
+  } finally {
+    closeSync(handle);
   }
 }
 
 /** Keep `file`, or each file below this folder that the call took from `source`. */
 function keep(file: string, source = file, opens = false): void {
   const write = (file: string, from = file) => {
-    if (from === file || sameText(from, file)) {
+    if (keepsStates && (from === file || sameText(from, file))) {
       const state = opens ? undefined : fileState(file);
       written.set(file, { state, removed: false });
     } else if (!written.has(file))
