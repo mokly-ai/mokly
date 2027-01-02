@@ -108,13 +108,14 @@ value of the side. A module of Mokly comes first there. It tells each
 file that Node finds for an import, for a `require`, or for a hook or a loader of
 the project, and each file that code opens through `node:fs` or
 `process.loadEnvFile`, also in a thread. Of a link, it tells the link and its
-target. The trial also counts what the modules load up to 200 ms after the start. No
+target. The trial also counts what the modules load up to 200 ms after the start, and
+it waits up to 5 seconds until each thread started. No
 process that renders gets this module. For a base, this trial is also the one of the
 section above. A file in the folder for temporary files does not count, because a tool
 keeps its cache there.
 
-A module can create a file that must not exist yet, such as a lock. The trial ends
-before that, so that the process that renders can create it.
+A module can create a file that must not exist yet, such as a lock. The trial removes
+such a file at its end, so that the process that renders can create it.
 
 Mokly needs no trial when the value names only modules of packages and files outside
 the repository. It then starts no process for the digest.
@@ -126,9 +127,10 @@ The keys of a side match no other run and no other side when Mokly does not know
 each file. This is so in these cases:
 
 - The trial fails, ends early, or gives no answer in 30 seconds.
-- A file changes after a module read it in the trial.
+- A file of the repository changes after a module read it in the trial.
 - A module starts another Node process, a script, such as the one of a package manager,
-  or a thread without these options.
+  or a thread without these options. A command with the name `node` counts as Node, also
+  when it leads to the program of a version manager.
 - A base loads the working file for an absolute path, because its own file does not
   load.
 
@@ -150,8 +152,8 @@ edit then keeps no render for another side or a later run, and takes none.
 
 Mokly does not see these inputs: a file that code reads through `node:fs`, or that a
 thread loads, after the start, a list of the files of a folder, a test of whether a
-file exists, a program other than Node that a module starts, and a file of the repository that a tool loads when the value names
-only tools. A change in a package without a new version, or in a file outside the
+file exists, a program other than Node that a module starts, and a file of the
+repository that a tool loads when the value names only tools. A change in a package without a new version, or in a file outside the
 repository, moves no key too.
 
 Decision: one trial tells the files. Rejected: to record the files in each

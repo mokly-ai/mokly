@@ -5,14 +5,14 @@
  */
 import type { ResolveHook } from "node:module";
 
-import { recordFile, silentThreads } from "./preload-records.js";
+import { ownTrial, recordFile, recordLookup } from "./preload-records.js";
 
-const recording = silentThreads() !== undefined;
+const recording = ownTrial() !== undefined;
 
 export const resolve: ResolveHook = async (specifier, context, next) => {
   const found = await next(specifier, context);
   if (recording) {
-    recordFile(found.url);
+    recordLookup(found.url);
     recordFile(context.parentURL);
   }
   return found;

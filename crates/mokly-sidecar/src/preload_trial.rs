@@ -92,7 +92,8 @@ impl NodeFactory {
             .arg(program(side.entry, "preload-trial.js"))
             .env("NODE_OPTIONS", with_options(&[start, record], value));
         if !record.is_empty() {
-            trial.env("MOKLY_PRELOAD_RECORDS", "trial");
+            let installation = dunce::canonicalize(self.installation.as_deref()?).ok()?;
+            trial.env("MOKLY_PRELOAD_RECORDS", installation);
         }
         self.output(trial, side.root)
     }

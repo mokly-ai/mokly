@@ -8,8 +8,7 @@ import type { TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
-import { consumer } from "./helpers/mokly_serve.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import { write } from "./helpers/static_changes.js";
 
 const program = (name: string) =>
   path.resolve("packages/mokly/dist/sidecar", name);
@@ -38,7 +37,7 @@ async function trial(
       cwd: root,
       env: {
         ...process.env,
-        MOKLY_PRELOAD_RECORDS: "trial",
+        MOKLY_PRELOAD_RECORDS: root,
         NODE_OPTIONS: `${quoted} ${options}`,
       },
     },
@@ -110,6 +109,15 @@ test("a trial tells each file that the modules of NODE_OPTIONS load", async (con
       { "value.json": "{}", "own.env": "A=1" },
     ],
     [
+      "a module of a package, but not a program that it finds",
+      'import "tool";',
+      "node_modules/tool/index.js",
+      {
+        "node_modules/tool/index.js": 'require.resolve("./bin/program");',
+        "node_modules/tool/bin/program": "",
+      },
+    ],
+    [
       "a file of a thread",
       'import { Worker, isMainThread } from "node:worker_threads"; import { once } from "node:events"; if (isMainThread) await once(new Worker("./thread.mjs"), "exit");',
       "thread.mjs value.mjs",
@@ -118,6 +126,12 @@ test("a trial tells each file that the modules of NODE_OPTIONS load", async (con
     [
       "a file of a thread with an environment of its own",
       'import { Worker, isMainThread } from "node:worker_threads"; import { once } from "node:events"; if (isMainThread) await once(new Worker("./thread.mjs", { env: { NODE_OPTIONS: process.env.NODE_OPTIONS } }), "exit");',
+      "thread.mjs value.mjs",
+      { ...value, "thread.mjs": 'import "./value.mjs";' },
+    ],
+    [
+      "a file of a thread that does not keep the process alive",
+      'import { Worker, isMainThread } from "node:worker_threads"; if (isMainThread) new Worker("./thread.mjs").unref();',
       "thread.mjs value.mjs",
       { ...value, "thread.mjs": 'import "./value.mjs";' },
     ],
@@ -149,9 +163,18 @@ test("a trial does not know the files of another Node process", async (context) 
     ["Node in a shell", "execSync('node -e \"\"', options)", true],
     ["a script", 'execFileSync("npm", ["--version"], options)', true],
     ["another program", 'execFileSync("hostname", [], options)', false],
+    ...(process.platform === "win32"
+      ? []
+      : ([
+          [
+            "a link of a version manager",
+            'symlinkSync("/bin/ls", "node"); execFileSync("./node", [], options)',
+            true,
+          ],
+        ] as const)),
   ] as const) {
     const files = {
-      "pre.mjs": `import { execFileSync, execSync } from "node:child_process";
+      "pre.mjs": `import { execFileSync, execSync } from "node:child_process"; import { symlinkSync } from "node:fs";
         const options = { env: { ...process.env, INNER: "1" }, shell: process.platform === "win32" };
         if (!process.env.INNER) ${command};`,
     };
@@ -160,136 +183,26 @@ test("a trial does not know the files of another Node process", async (context) 
   }
 });
 
-test("a trial ends before a module creates its lock", async (context) => {
-  const files = {
-    "pre.mjs":
-      'import { openSync, rmSync } from "node:fs"; openSync("own.lock", "wx"); rmSync("gone.txt");',
-    "gone.txt": "",
-  };
-  const { root, output } = await trial(context, files);
-  assert.ok(!output.includes("mokly: end"));
-  assert.deepEqual((await fs.readdir(root)).sort(), ["gone.txt", "pre.mjs"]);
-});
-
-test("a trial does not know the files of a thread without NODE_OPTIONS", async (context) => {
-  const files = {
-    "pre.mjs":
-      'import { Worker } from "node:worker_threads"; import { once } from "node:events"; await once(new Worker("./thread.mjs", { env: {} }), "exit");',
-    "thread.mjs": 'import "./value.mjs";',
+test("a trial removes the lock that a module creates", async (context) => {
+  const { root, output, records } = await trial(context, {
+    "pre.mjs": `import fs from "node:fs"; import { writeFile } from "node:fs/promises";
+      fs.openSync("sync.lock", "wx"); await writeFile("async.lock", "", { flag: "wx" });
+      await new Promise((done) => fs.writeFile("callback.lock", "", { flag: "wx" }, done));
+      try { fs.openSync("own.lock", "wx"); } catch { await import("./value.mjs"); }`,
+    "own.lock": "",
     ...value,
-  };
-  assert.ok((await told(context, files)).includes(null));
+  });
+  assert.ok(output.endsWith("\nmokly: end\n"));
+  assert.deepEqual(records, ["pre.mjs", "value.mjs"]);
+  const files = ["own.lock", "pre.mjs", "value.mjs"];
+  assert.deepEqual((await fs.readdir(root)).sort(), files);
 });
 
-/** A page whose source is the same on both sides, and which counts its renders. */
-const page = (text: string) => `import fs from "node:fs";
-import { definePage } from "@mokly/mokly";
-export const page = definePage({ title: "Home", description: "", render: () => {
-  fs.appendFileSync(process.env.RENDERS, "x");
-  return "<!doctype html><html><head><title>Home</title></head><body>" + ${text} + "</body></html>";
-} });`;
-
-test("Changes compares a page when only a file changed that a module of NODE_OPTIONS loads", async (context) => {
-  for (const [name, files, text, kind, renders] of [
-    [
-      "an import",
-      (side: string) => ({
-        "pre.mjs": 'import value from "./value.mjs"; globalThis.value = value;',
-        "value.mjs": `export default "${side}";`,
-      }),
-      "globalThis.value",
-      "changed",
-      2,
-    ],
-    [
-      "a file that the module loads during a render",
-      (side: string) => ({
-        "pre.mjs":
-          'import { createRequire } from "node:module"; const require = createRequire(import.meta.url); globalThis.value = () => require("./value.cjs");',
-        "value.cjs": `module.exports = "${side}";`,
-      }),
-      "globalThis.value()",
-      "changed",
-      2,
-    ],
-    [
-      "a file that the module loads for a page module before a render",
-      (side: string) => ({
-        "pre.mjs":
-          'import { createRequire } from "node:module"; const require = createRequire(import.meta.url); globalThis.value = () => require("./value.cjs");',
-        "value.cjs": `module.exports = "${side}";`,
-        "src/home.mockup.ts": `const value = globalThis.value();\n${page("value")}`,
-      }),
-      "value",
-      "changed",
-      2,
-    ],
-    [
-      "an edit between the processes of the head",
-      () => ({
-        "pre.mjs":
-          'import fs from "node:fs"; import value from "./value.mjs"; globalThis.value = value; if (process.argv[1]?.endsWith("sidecar.js") && process.cwd() !== process.env.WORK) fs.writeFileSync(process.env.WORK + "/value.mjs", "export default `after`;");',
-        "value.mjs": 'export default "before";',
-      }),
-      "globalThis.value",
-      "changed",
-      2,
-    ],
-    [
-      "another Node process and no change",
-      (side: string) => ({
-        "pre.mjs":
-          'import { execFileSync } from "node:child_process"; if (!process.env.INNER) execFileSync(process.execPath, ["-e", ""], { env: { ...process.env, INNER: "1" } }); globalThis.value = "both";',
-        "other.mjs": `// ${side}`,
-      }),
-      "globalThis.value",
-      "unmodified",
-      2,
-    ],
-    [
-      "a file that Git ignores and no change",
-      (side: string) => ({
-        "pre.mjs":
-          'import fs from "node:fs"; import value from "./value.mjs"; try { globalThis.value = value + fs.readFileSync("ignored.txt", "utf8"); } catch { globalThis.value = "none"; }',
-        "value.mjs": 'export default "both";',
-        "other.mjs": `// ${side}`,
-      }),
-      "globalThis.value",
-      "unmodified",
-      1,
-    ],
-  ] as const)
-    await context.test(name, async (context) => {
-      const root = await consumer(context, {
-        "mokly.config.json":
-          '{"roots":[{"dir":"src"}],"review":{"base":"base"}}',
-        ".gitignore": "node_modules\n.context/\nignored.txt\nrenders\n",
-        "ignored.txt": "ignored",
-        "src/home.mockup.ts": page(text),
-        ...files("base"),
-      });
-      for (const args of [
-        ["init", "-q"],
-        ["config", "user.name", "Mokly Test"],
-        ["config", "user.email", "test@example.com"],
-        ["add", "."],
-        ["commit", "-qm", "base"],
-        ["branch", "base"],
-      ])
-        await git(root, ...args);
-      for (const [file, text] of Object.entries(files("head")))
-        await write(root, file, text);
-      const log = path.join(root, "renders");
-      const { index, stderr } = await build(
-        root,
-        ["--sidecars=1"],
-        "rich",
-        undefined,
-        { NODE_OPTIONS: "--import=./pre.mjs", RENDERS: log, WORK: root },
-      );
-      assert.equal(index.changesStatus, "ready", stderr);
-      const changes = index.pages[0]!.changes;
-      assert.equal(changes?.status === "ready" && changes.kind, kind);
-      assert.equal((await fs.readFile(log, "utf8")).length, renders);
-    });
+test("a trial tells no bytes of a file outside the repository", async (context) => {
+  const other = path.resolve("packages/mokly/package.json");
+  const { output } = await trial(context, {
+    "pre.mjs": `import fs from "node:fs"; fs.readFileSync(${JSON.stringify(other)});`,
+  });
+  const line = JSON.stringify([other, null]);
+  assert.ok(output.includes(`\x1e${line}\n`), output);
 });

@@ -45,9 +45,12 @@ function nodeProgram(file: string): boolean {
   try {
     if (!statSync(file).isFile()) return false;
     const real = realpathSync(file);
+    // A version manager names a link `node` that leads to a program of its own.
     return (
       real === realpathSync(process.execPath) ||
-      /^node(?:\.exe)?$|\.(?:cmd|bat)$/i.test(path.basename(real)) ||
+      [file, real].some((name) =>
+        /^node(?:\.exe)?$|\.(?:cmd|bat)$/i.test(path.basename(name)),
+      ) ||
       firstBytes(real) === "#!"
     );
   } catch {
