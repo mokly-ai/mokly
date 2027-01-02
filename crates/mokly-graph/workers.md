@@ -53,8 +53,9 @@ Two kinds of queued work have no such skip:
 
 - `capture_window` runs every admitted index after a cancellation. Its consumer
   frees the slot of an index only after it takes the result of that index. A
-  skipped index would keep its slot, and the window would wait for ever. Each
-  capture task keeps its own check.
+  skipped index would keep its slot, and the window would wait for ever. The
+  task that captures documents keeps its own check. The task that captures
+  stylesheets and assets has no check, so each read that is left still runs.
 - A failed write, or any other `false` from `consume`, stops admission only.
   Each index that the stream already admitted still runs, unless its task has
   its own stop flag.

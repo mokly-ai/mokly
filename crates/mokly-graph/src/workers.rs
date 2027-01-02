@@ -110,7 +110,7 @@ pub trait RenderWorkers: Send + Sync {
         None
     }
     /// Run a bounded capture window and join every admitted task before returning.
-    /// It skips no index, so each task keeps its own cancellation check.
+    /// It skips no index, so a task that must stop after a cancel makes its own check.
     fn capture_window(
         &self,
         _limit: usize,

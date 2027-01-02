@@ -174,7 +174,7 @@ impl RenderWorkers for CancellableWorkers {
     }
     /// Forward without a check. A consumer frees the slot of an index only after it
     /// takes the result of that index, so a skipped index would keep its slot and the
-    /// window would wait for ever. The supplied tasks keep their own checks.
+    /// window would wait for ever. A task that must stop makes its own check.
     fn capture_window(
         &self,
         limit: usize,
