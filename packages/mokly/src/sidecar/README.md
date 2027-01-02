@@ -1402,7 +1402,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   selects to the base sources. `loaderQuery`
   gives the query that `tsx` adds to the name of a file, and each mapped name
   keeps it. A module without a file, which only a hook of the project knows,
-  stays as it is.
+  stays as it is. So does a file that the base lacks and that this process wrote,
+  because an installed package can make a module and load it.
   [`vite-written-files.ts`](./vite-written-files.ts) keeps the names of the files
   that the `fs` calls of a base process write.
   `moduleUrl` gives the URL of each answer of `require.resolve`,
