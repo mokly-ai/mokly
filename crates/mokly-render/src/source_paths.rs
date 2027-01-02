@@ -74,6 +74,11 @@ pub(crate) fn linked_name(repository_roots: &[PathBuf], path: &Path) -> Option<S
     )
 }
 
+/// Whether a name is one of [`linked_name`].
+pub(crate) fn is_linked(name: &str) -> bool {
+    name.starts_with(LINKED_INPUT_PREFIX)
+}
+
 /// Decode a name of [`linked_name`] to the path of the read.
 pub(crate) fn linked_input(
     repository_roots: &[PathBuf],

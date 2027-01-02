@@ -1,6 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { pathToFileURL } from "node:url";
 
+import { baseModule, resolveBaseFile } from "./base-modules.js";
+import type { BaseRequest } from "./base-packages.js";
 import { answerResolve, registerSideHooks } from "./base-resolve-hooks.js";
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
@@ -10,13 +12,7 @@ import { inside, repositoryOwned } from "./path-scope.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
 import { FreshViteWorker } from "./vite-errors.js";
-import {
-  linkedFile,
-  nativeRequire,
-  nodeFile,
-  resolveNodeFile,
-  sideModule,
-} from "./vite-node-files.js";
+import { linkedFile, nativeRequire, nodeFile } from "./vite-node-files.js";
 import {
   mappedPaths,
   recordNodeImport,
@@ -29,6 +25,7 @@ import {
 } from "./vite-setup-react.js";
 import type { SelectReact } from "./vite-setup-react.js";
 import { observeWrittenFiles } from "./vite-written-files.js";
+import { workingReadsCurrent } from "./working-tree-reads.js";
 
 const active = new AsyncLocalStorage<Generation | undefined>();
 const loadedFiles = new Map<string, string | null>();
@@ -73,10 +70,16 @@ export function retainViteNodeInputs(
     loadedDirectories.set(directory, names);
 }
 
+/** Node keeps what it loaded, so a change of the files that decided it needs a fresh process. */
+export function requireCurrentReads(): void {
+  if (!workingReadsCurrent()) throw new FreshViteWorker();
+}
+
 /** Admit files that stand for the packages which this process loads from now on. */
 export function retainNodeFiles(
   files: ReadonlyMap<string, string | null>,
 ): void {
+  requireCurrentReads();
   for (const [file, digest] of files)
     if (conflicts(loadedFiles, file, digest)) throw new FreshViteWorker();
   for (const [file, digest] of files) loadedFiles.set(file, digest);
@@ -121,16 +124,22 @@ export function withViteNodePeers<T>(
         const installed =
           dependencyParent(generation, parent) || linkedFile(parent);
         if (!installed || !react) {
-          if (!paths || !(installed || paths.repositoryOwned(parent)))
-            return native();
+          const roots = paths
+            ? [paths.sourceRoot, ...paths.repositoryRoots]
+            : [];
+          const repository = roots.some((root) => inside(root, parent));
+          if (!paths || !(installed || repository)) return native();
+          const request: BaseRequest = {
+            paths,
+            specifier,
+            context,
+            next: nextResolve,
+            native: (run) => active.exit(run),
+          };
           const result =
             resolvePaths(specifier, context, nextResolve, (found) =>
-              sideModule(paths, specifier, context, found),
-            ) ??
-            resolveNodeFile(paths, specifier, context, {
-              next: nextResolve,
-              native: (run) => active.exit(run),
-            });
+              baseModule(request, found),
+            ) ?? resolveBaseFile(request);
           recordNodeImport(context, result.url);
           checkSelectedReact(specifier, context, result.url);
           return result;

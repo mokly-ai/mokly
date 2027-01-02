@@ -134,6 +134,9 @@ graph.
 to the [repository files](./mokly-vite-adapter-installed-packages.md)
 behind it, each with the SHA-256 digest of its bytes. Only a base under the Vite
 adapter has the field, and only when Node loaded such a file. The core adds the
-names and digests to the key record of the installed module. The list can also
+names and digests to the key record of the installed module. A file of the
+working tree that [decides a load](./mokly-base-repository-files.md#evidence) has
+the name `node_modules/.mokly-roots/linked/{index}/{path}`, where `{index}` is the
+place of its root in the repository roots. The list can also
 name a file that Node only resolved, or one that another module of the same
 package folder requires, because Node shares the lookup of a `require` there.

@@ -137,7 +137,8 @@ pub struct Render {
     /// Supplied slots and their physical placements.
     pub slots: Vec<SlotDraft>,
     /// The repository files that Node loaded for the modules of this render, with the digest of
-    /// the bytes that it loaded. A base takes a head render only when its files are equal.
+    /// the bytes that it loaded. A base takes a head render only when its files are equal. A base
+    /// also gives the files of the working tree that decided its loads, by their private names.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, String>>")]
     pub repository_loads: BTreeMap<String, String>,
@@ -159,7 +160,8 @@ pub enum StoryRender {
         name: String,
         /// The message with filesystem paths in logical source space.
         reason: String,
-        /// The repository files of this render, as a successful one gives them.
+        /// The repository files of this render, as a successful one gives them. A base also gives
+        /// each file for which it has other code than the head, or none, with an empty digest.
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         #[ts(optional, as = "Option<BTreeMap<String, String>>")]
         repository_loads: BTreeMap<String, String>,

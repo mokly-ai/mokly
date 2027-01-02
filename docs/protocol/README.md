@@ -6,9 +6,8 @@ release and verification tooling around them. A page that describes behaviour
 which is not implemented yet starts with a status line. Every other page
 describes implemented behaviour, by the [repository rules](../../AGENTS.md#repository-rules).
 
-The [path contract](./mokly-paths.md) defines the path-based model: every entry
-is identified by a path derived from its file, Markdown files are documents,
-and moves are paired with their previous path.
+The [path contract](./mokly-paths.md) defines the path-based model: every entry is identified by a path
+derived from its file, Markdown files are documents, and moves are paired with their previous path.
 
 ## Graceful Handling
 
@@ -75,6 +74,7 @@ How the Rust core and the sidecar turn sources into documents: the sidecar proto
 How two commits are compared: tree comparison, CSS attribution, component evidence, moves, removed entries, and the comparison routes.
 
 - [Base Source And Dependency Preparation](./mokly-base-preparation.md)
+- [Repository Files That Node Loads On A Base](./mokly-base-repository-files.md)
 - [Base Dependency Installation](./mokly-base-dependencies.md)
 - [Base Manager Configuration](./mokly-base-manager-configuration.md)
 - [Base Install Processes](./mokly-base-install-processes.md)

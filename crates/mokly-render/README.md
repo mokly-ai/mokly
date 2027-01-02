@@ -845,7 +845,9 @@ view after the edit and counts real process starts and hello calls.
   that Node loaded behind an installed module of a Vite base to the value imports
   of that module, in the whole graph and in each folder graph. So they enter the
   keys of the base documents and link no stylesheet. Its `authored` leaves out a
-  file that the base commit does not have, because a module wrote it.
+  file that the base commit does not have, because a module wrote it. It keeps a file of
+  the working tree that [decides a load](../../docs/protocol/mokly-base-repository-files.md#evidence),
+  which has a private name, and `observe` gives that file to the evidence of the tree.
 - [`src/bundle_repairs.rs`](./src/bundle_repairs.rs) holds the `describe` that
   callers use. After a failure in a Serve head, it maps the files of the failed
   bundle request, or those of the bundle that a later step rejected, into the

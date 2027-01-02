@@ -170,7 +170,10 @@ retention disabled.
   [`src/base_files.rs`](./src/base_files.rs) compares the repository files
   that Node loaded for a render with the files of a base. The base takes no head
   render when one differs. The entries of a Vite base have the number of the base
-  in their names, because its keys can miss a file that a render looks for.
+  in their names, because its keys can miss a file that a render looks for. The head
+  render does not stand in for a failed base render that got other code than a build of
+  the head. `replaces` finds such a failed story, and a failed document says it with its
+  error code.
 - [`src/rendering.rs`](./src/rendering.rs) finishes a document.
 
 See [render graph modules](./code.md) for more entry points.

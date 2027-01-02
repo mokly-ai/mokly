@@ -146,7 +146,7 @@ pub(crate) fn describe(
                 refreshed
             };
             bundle_attempt::served(runtime, &existing.lease.epoch);
-            return bundle_finish::finish(runtime, side, compiler, context, existing, None);
+            return bundle_finish::finish(runtime, &tree, side, compiler, context, existing, None);
         }
         prepared_maps = Some(maps);
     }
@@ -269,7 +269,7 @@ pub(crate) fn describe(
         missing_places: bundle_attempt::missing_places(result),
     });
     bundle_attempt::remember(runtime, &state);
-    bundle_finish::finish(runtime, side, compiler, context, state, Some(result))
+    bundle_finish::finish(runtime, &tree, side, compiler, context, state, Some(result))
 }
 
 /// The PostCSS preparation of an attempt under the prepared context rules. A Serve base attempt

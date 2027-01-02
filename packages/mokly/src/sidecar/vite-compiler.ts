@@ -47,6 +47,7 @@ import {
   stylesheetSetup,
 } from "./vite-setups.js";
 import { viteToolchain } from "./vite-toolchain.js";
+import { workingInputs } from "./working-tree-evidence.js";
 
 /** The probe of the one folder that gives the setup of a graph. */
 function ownProbe(
@@ -233,16 +234,14 @@ export class ViteCompiler {
           () => css.run(setup, input, request.stylesheet, request.file, writes),
         );
         if (this.contexts.staleFiles) throw new FreshViteWorker();
+        const envInputs = [...result.envInputs!, ...workingInputs(paths)];
         for (const [candidate, graph] of opened) {
           await verifySetup(graph.setup, graph.input.paths);
           if (candidate === graphSetup.key) continue;
           for (const { name, digest } of graph.setup.state.inputs)
             if (!Object.hasOwn(result.metadataInputs, name))
               result.metadataInputs[name] = digest;
-          result.envInputs = [
-            ...(result.envInputs ?? []),
-            ...graph.setup.state.envInputs,
-          ];
+          envInputs.push(...graph.setup.state.envInputs);
         }
         const storybookSetups =
           request.owner?.kind === "graph"
@@ -257,6 +256,7 @@ export class ViteCompiler {
         return {
           ...result,
           ...(Object.keys(changed).length && { changedLayouts: changed }),
+          envInputs,
           storybookSetups,
           storybookLinks: links,
         };

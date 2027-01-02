@@ -17,7 +17,7 @@ import { inside, logical } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { bareSpecifier } from "./specifier.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
-import { wroteFile } from "./vite-written-files.js";
+import { baseFile } from "./working-tree-files.js";
 
 export interface NodeResolve {
   next(specifier: string, context: ResolveHookContext): ResolveFnOutput;
@@ -70,20 +70,6 @@ export function linkedFile(file: string): boolean {
   return linked.has(file);
 }
 
-/**
- * Resolve an import of an installed package, or of a repository file that Node
- * loads for one, to the file of this side.
- */
-export function resolveNodeFile(
-  paths: ModulePaths,
-  specifier: string,
-  context: ResolveHookContext,
-  resolve: NodeResolve,
-): ResolveFnOutput {
-  const result = selectNodeFile(paths, specifier, context, resolve);
-  return sideModule(paths, specifier, context, result);
-}
-
 /** The file of this side for a file that Node selected in another repository root. */
 export function sideModule(
   paths: ModulePaths,
@@ -112,21 +98,22 @@ export function sideModule(
   }
   const root = paths.repositoryRoots.find((root) => inside(root, real));
   if (root === undefined) return result;
-  let mapped;
-  try {
-    mapped = paths.resolveSync(real, specifier, undefined, {
+  const request = { specifier, file, importer: parent ?? "" };
+  const mapped = baseFile(paths, request, () => {
+    const mapped = paths.resolveSync(real, specifier, undefined, {
       mappedTargetHint: true,
     });
-  } catch (error) {
-    // An installed package can make a module in the working tree, which no commit has.
-    if (wroteFile(real)) return result;
-    throw error;
+    const [target, source] = [logical(root, real), paths.name(mapped)];
+    if (source !== target && !query && !loadable(mapped))
+      throw new Error(
+        `module ${target} has no build in this side, and Node cannot load its source ${source}`,
+      );
+    return mapped;
+  });
+  if (mapped === undefined) {
+    if (link) linked.add(real).add(file);
+    return result;
   }
-  const [target, source] = [logical(root, real), paths.name(mapped)];
-  if (source !== target && !query && !loadable(mapped))
-    throw new Error(
-      `module ${target} has no build in this side, and Node cannot load its source ${source}`,
-    );
   if (link) linked.add(mapped);
   const url = pathToFileURL(mapped + query);
   ({ search: url.search, hash: url.hash } = new URL(result.url));

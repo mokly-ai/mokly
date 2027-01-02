@@ -64,8 +64,8 @@ candidates and possible link targets that the index tracks with
 Git starts no file system monitor hook or daemon for them. Other Git commands
 keep their monitor setting.
 
-The PostCSS process of a base asks Git itself whether a commit can have a working
-tree [file that the base lacks](./mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base).
+A sidecar process of a base asks Git itself whether a commit can have a working
+tree [file that the base lacks](./mokly-base-repository-files.md#order).
 It runs `git ls-files` and `git rev-parse` without the monitor, a helper, or
 a lazy fetch. Each command waits for its result, and the process that starts it
 owns it. It removes the variables that the

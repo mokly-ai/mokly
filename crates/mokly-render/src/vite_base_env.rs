@@ -15,6 +15,7 @@ use mokly_source_interface::tree::SourceTree;
 
 use crate::input_stamp::InputStamp;
 use crate::runtime::Runtime;
+use crate::source_paths;
 use crate::storybook_links::FolderLinks;
 use crate::stylesheet_cache::CachedStylesheets;
 
@@ -100,19 +101,32 @@ impl StylesheetEnv {
         if let Some(base) = &self.base {
             base.record(&stamp.vite_env);
         }
+        for input in &stamp.vite_env {
+            if source_paths::is_linked(&input.name) {
+                self.observe(input)?;
+            }
+        }
         for input in stamp.vite_env.iter().filter(|input| input.render) {
+            self.observe(input)?;
             bundle.resolution_files.insert(input.name.clone());
             if let Some(digest) = &input.digest {
                 let baseline = ReadBaseline::Late(digest.clone());
-                if let Some(file) = &input.file
-                    && let Err(source) = self.tree.observe_input(Path::new(file), &baseline)
-                {
-                    return Err(CssError::Internal(InternalError::Provider {
-                        source: Box::new(source),
-                    }));
-                }
                 bundle.read_evidence.insert(input.name.clone(), baseline);
             }
+        }
+        Ok(())
+    }
+
+    /// Stop the build after an edit of the file.
+    fn observe(&self, input: &ViteEnvInput) -> Result<()> {
+        if let (Some(file), Some(digest)) = (&input.file, &input.digest)
+            && let Err(source) = self
+                .tree
+                .observe_input(Path::new(file), &ReadBaseline::Late(digest.clone()))
+        {
+            return Err(CssError::Internal(InternalError::Provider {
+                source: Box::new(source),
+            }));
         }
         Ok(())
     }

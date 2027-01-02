@@ -20,6 +20,7 @@ import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { endStates } from "./vite-layout-inputs.js";
 import { mergedPlaces, withPlaces } from "./vite-missing-places.js";
+import { workingInputs } from "./working-tree-evidence.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -124,7 +125,10 @@ export function viteRecipe(
             declaredExports: first.compile.declaredExports,
             setupDigest: first.compile.setupDigest,
           }),
-      envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
+      envInputs: [
+        ...graphs.flatMap(({ compile }) => compile.setup.envInputs),
+        ...workingInputs(paths),
+      ],
       storybookSetups,
       ...((changedLayouts.length || Object.keys(changedFiles).length) && {
         changedLayouts: { ...endStates(changedLayouts), ...changedFiles },
