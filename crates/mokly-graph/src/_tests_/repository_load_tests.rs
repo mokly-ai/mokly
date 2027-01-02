@@ -139,8 +139,10 @@ fn a_failed_base_render_that_got_other_code_keeps_its_own_result() {
     let error = broken.render(route).unwrap_err();
     assert!(format!("{error:?}").contains("no source in this side"));
 
-    let replaced = base(|| Ok(failed_story("")));
-    assert!(String::from_utf8(read(&replaced)).unwrap().contains(BASE));
-    let failed = base(|| Ok(failed_story("one")));
+    for failed in [|| Ok(failed_story("")), || Ok(failed_story("one"))] {
+        let own = String::from_utf8(read(&base(failed))).unwrap();
+        assert!(own.contains(BASE), "{own}");
+    }
+    let failed = base(|| Ok(failed_story("two")));
     assert!(String::from_utf8(read(&failed)).unwrap().contains(HEAD));
 }

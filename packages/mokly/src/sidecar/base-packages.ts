@@ -18,12 +18,12 @@ import {
   required,
 } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
+import { replaceFile, workingFile } from "./working-tree-files.js";
 import {
   basePackage,
   linkedPackage,
   otherManifest,
-  workingFile,
-} from "./working-tree-files.js";
+} from "./working-tree-packages.js";
 import { workspaceImport, workspaceRequest } from "./workspace-imports.js";
 
 /** An import that Node makes on a base. */
@@ -38,15 +38,23 @@ export function packageFile(
   request: BaseRequest,
   selected: ResolveFnOutput,
 ): ResolveFnOutput {
-  const { paths, specifier } = request;
+  const { paths, specifier, context } = request;
   const file = nodeFile(selected.url);
-  const folder = file && otherManifest(paths, specifier, file);
+  if (file === undefined) return selected;
+  const asked = {
+    specifier,
+    file,
+    importer: nodeFile(context.parentURL) ?? "",
+  };
+  const folder = otherManifest(paths, asked);
   if (!folder) return selected;
-  return select(request, folder, (error) => {
+  const result = select(request, folder, (error) => {
     // This names the package and what the user can do.
-    workingFile(paths, { specifier, file });
+    workingFile(paths, asked);
     throw error;
   });
+  if (result.url !== selected.url) replaceFile(paths, asked);
+  return result;
 }
 
 /** The same for a request that the manifest of the working tree refuses. */

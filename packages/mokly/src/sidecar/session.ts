@@ -238,7 +238,7 @@ export class Session {
           request.method === "renderStory"
             ? request.params.storyId
             : request.params.handle;
-        return baseRender(async () =>
+        return baseRender(generation, handle, async () =>
           withRepositoryLoads(
             generation,
             handle,

@@ -280,7 +280,7 @@ export function repositoryLoads(
 }
 
 /** The files that Node loaded for `starts`, and `starts` themselves. */
-function reached(starts: Iterable<string>): Set<string> {
+export function reached(starts: Iterable<string>): Set<string> {
   const files = new Set(starts);
   for (const file of files)
     for (const importer of [file, path.dirname(file)])

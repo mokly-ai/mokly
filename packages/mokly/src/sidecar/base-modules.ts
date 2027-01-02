@@ -6,7 +6,11 @@ import { pathToFileURL } from "node:url";
 import { found, packageFile, refusedPackage } from "./base-packages.js";
 import type { BaseRequest } from "./base-packages.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
-import { relativeSource, scriptRequest } from "./postcss-relative-source.js";
+import {
+  relativeName,
+  relativeSource,
+  scriptRequest,
+} from "./postcss-relative-source.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 import {
   loaderQuery,
@@ -72,7 +76,7 @@ function missingPath({
 }: BaseRequest): ResolveFnOutput | undefined {
   const importer = nodeFile(context.parentURL)!;
   const named = nodeFile(specifier) ?? specifier;
-  const relative = /^\.\.?(?:\/|$)/.test(named);
+  const relative = relativeName(named);
   const resolve = (name: string, parent = context.parentURL) => {
     try {
       if (required(context.conditions)) {

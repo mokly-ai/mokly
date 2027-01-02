@@ -1,14 +1,9 @@
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 
 import { uncommittable } from "./ignored-files.js";
 import type { ModulePaths } from "./module-paths.js";
-import type { PackageLocation } from "./package-lookup.js";
-import { inside, logical, sourceFile } from "./path-scope.js";
-import { PhysicalInputs } from "./physical-inputs.js";
-import { ownerPackage } from "./postcss-package-copy.js";
-import { bareSpecifier } from "./specifier.js";
+import { inside, logical } from "./path-scope.js";
 import { withNativeFiles } from "./storybook-vite-files.js";
 import { wroteFile } from "./vite-written-files.js";
 import {
@@ -17,26 +12,14 @@ import {
   realFile,
   repositoryRoot,
 } from "./working-tree-evidence.js";
+import { dependencies, sideFile, working } from "./working-tree-packages.js";
+import type { Request } from "./working-tree-packages.js";
 import { digestOf, readWorkingFile } from "./working-tree-reads.js";
-
-interface Request {
-  specifier: string;
-  /** The file that Node selects for the specifier. */
-  file: string;
-  importer: string;
-}
 
 /** Whether the base loads a file of the working tree, and the files that were compared for it. */
 interface Decision {
   loads: boolean;
   compared: readonly string[];
-}
-
-interface WorkingFile {
-  root: string;
-  file: string;
-  /** The workspace package that the import names, when the base has it too. */
-  owner: PackageLocation | undefined;
 }
 
 /** What the files of a package folder of the base say about the one of the working tree. */
@@ -71,14 +54,20 @@ export function baseFile(
       keepEvidence(paths, file, [file, ...decision.compared]);
     return !!decision?.loads;
   };
-  const build = withNativeFiles(() =>
-    unchangedBuild(paths, { ...request, file }),
-  );
+  const build = withNativeFiles(() => unchangedBuild(paths, request));
   if (loads(build)) return undefined;
+  const replaced = () => {
+    replaceFile(paths, request);
+    // The importer can handle the error, and then only its own evidence tells about the load.
+    if (build)
+      keepEvidence(paths, realFile(request.importer), [
+        file,
+        ...build.compared,
+      ]);
+  };
   try {
     const own = mapped();
-    if (own !== sideFile(paths, root, file)) keepReplaced(root, file);
-    if (build) keepEvidence(paths, own, build.compared);
+    if (own !== sideFile(paths, root, file)) replaced();
     return own;
   } catch (error) {
     let loaded = false;
@@ -87,11 +76,21 @@ export function baseFile(
         wroteFile(file) ||
         loads(withNativeFiles(() => workingFile(paths, request)));
     } finally {
-      if (!loaded) keepReplaced(root, file);
+      if (!loaded) replaced();
     }
     if (loaded) return undefined;
     throw error;
   }
+}
+
+/** Keep that the importer on the base gets another file or an error in place of the file. */
+export function replaceFile(
+  paths: ModulePaths,
+  { file, importer }: Request,
+): void {
+  const real = realFile(file);
+  const root = repositoryRoot(paths, real);
+  if (root !== undefined) keepReplaced(realFile(importer), logical(root, real));
 }
 
 /** The file of this side for one that Node selects for a setup. Only a base can take another one. */
@@ -104,8 +103,9 @@ export function setupFile(
     paths.resolveSync(file, specifier, undefined, { mappedTargetHint: true });
   if (paths.repositoryRoots.every((root) => root === paths.sourceRoot))
     return mapped();
-  return working(paths, specifier, realFile(file))
-    ? (baseFile(paths, { specifier, file, importer: "" }, mapped) ?? file)
+  const request = { specifier, file, importer: "" };
+  return working(paths, request)
+    ? (baseFile(paths, request, mapped) ?? file)
     : mapped();
 }
 
@@ -116,11 +116,12 @@ export function setupFile(
  */
 function unchangedBuild(
   paths: ModulePaths,
-  { specifier, file, importer }: Request,
+  request: Request,
 ): Decision | undefined {
-  const parent = realFile(importer);
-  const found = working(paths, specifier, file);
+  const parent = realFile(request.importer);
+  const found = working(paths, request);
   if (!found) return undefined;
+  const { file } = found;
   const inBase = fs.existsSync(sideFile(paths, found.root, file));
   const build = [...builds].find(
     ([folder]) => inside(folder, file) && inside(folder, parent),
@@ -139,10 +140,10 @@ function unchangedBuild(
   const packages = new Set([directory]);
   const compared: string[] = [];
   for (const folder of packages) {
-    const { files, changed } = comparison(paths, found.root, folder);
+    const { files, changed } = comparison(paths, folder);
     compared.push(...files);
     if (changed !== undefined) return { loads: false, compared };
-    for (const name of dependencies(folder, found.root)) packages.add(name);
+    for (const name of dependencies(paths, folder)) packages.add(name);
   }
   builds.set(directory, compared);
   return { loads: true, compared };
@@ -154,9 +155,9 @@ function unchangedBuild(
  */
 export function workingFile(
   paths: ModulePaths,
-  { specifier, file }: Pick<Request, "specifier" | "file">,
+  request: Request,
 ): Decision | undefined {
-  const found = working(paths, specifier, realFile(file));
+  const found = working(paths, request);
   if (!found || !uncommittable(found.root, found.file)) return undefined;
   const { root, owner } = found;
   if (!owner) return { loads: true, compared: [] };
@@ -164,7 +165,7 @@ export function workingFile(
   const own = path.join(directory, "package.json");
   if (!fs.existsSync(sideFile(paths, root, own)))
     return { loads: uncommittable(root, own), compared: [] };
-  const { files, changed } = comparison(paths, root, directory);
+  const { files, changed } = comparison(paths, directory);
   if (changed === undefined) {
     builds.set(directory, files);
     return { loads: true, compared: files };
@@ -175,70 +176,11 @@ export function workingFile(
   );
 }
 
-/** The folder of this side for a package folder of the working tree, or nothing without one. */
-export function basePackage(
-  paths: ModulePaths,
-  folder: string,
-): string | undefined {
-  const root = repositoryRoot(paths, folder);
-  if (root === undefined || inside(paths.sourceRoot, folder)) return;
-  const base = sideFile(paths, root, folder);
-  return fs.existsSync(path.join(base, "package.json")) ? base : undefined;
-}
-
-/**
- * The folder of this side for the package that the import names, when its manifest selects files
- * in another way than the one of the working tree, which gave `file`.
- */
-export function otherManifest(
-  paths: ModulePaths,
-  specifier: string,
-  file: string,
-): string | undefined {
-  const owner = working(paths, specifier, realFile(file))?.owner;
-  const base = owner && basePackage(paths, owner.directory);
-  const [own, other] = [base, owner?.directory].map((folder) => {
-    const { exports, main } = folder ? readManifest(folder) : {};
-    return JSON.stringify([exports, main]);
-  });
-  return own === other ? undefined : base;
-}
-
-/** The real folder of the package that Node finds for an importer. */
-export function linkedPackage(
-  importer: string,
-  name: string,
-): string | undefined {
-  const link = (createRequire(importer).resolve.paths("package") ?? [])
-    .map((folder) => path.join(folder, name))
-    .find((link) => fs.existsSync(link));
-  return link && fs.realpathSync.native(link);
-}
-
-/** A file of the working tree, or nothing for a file of this side or of an installed package. */
-function working(
-  paths: ModulePaths,
-  specifier: string,
-  file: string,
-): WorkingFile | undefined {
-  if (inside(paths.sourceRoot, file) || paths.dependencyDirectory(file)) return;
-  const root = repositoryRoot(paths, file);
-  if (root === undefined) return;
-  const named = bareSpecifier(specifier) && !path.isAbsolute(specifier);
-  const owner = named
-    ? ownerPackage(new PhysicalInputs(), path.dirname(file))
-    : undefined;
-  return { root, file, owner };
-}
-
 /** Compare each file of the base folder. A changed one has other bytes, or none. */
-function comparison(
-  paths: ModulePaths,
-  root: string,
-  folder: string,
-): Comparison {
+function comparison(paths: ModulePaths, folder: string): Comparison {
   const known = comparisons.get(folder);
   if (known) return known;
+  const root = repositoryRoot(paths, folder)!;
   const base = sideFile(paths, root, folder);
   const names = fs.existsSync(path.join(base, "package.json"))
     ? fs
@@ -269,25 +211,4 @@ function equal(file: string, other: string): boolean {
     fs.existsSync(other) &&
     digest === digestOf(fs.readFileSync(other))
   );
-}
-
-/** The folders of the workspace packages that the manifest of a package names. */
-function dependencies(folder: string, root: string): string[] {
-  const names = Object.entries(readManifest(folder))
-    .filter(([field]) => /dependencies$/i.test(field))
-    .flatMap(([, packages]) => Object.keys(packages ?? {}));
-  return names.flatMap((name) => {
-    const real = linkedPackage(path.join(folder, "package.json"), name);
-    return real && sourceFile(root, real) ? [real] : [];
-  });
-}
-
-function readManifest(folder: string): Record<string, unknown> {
-  const file = path.join(folder, "package.json");
-  const text = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
-  return JSON.parse(text) as Record<string, unknown>;
-}
-
-function sideFile(paths: ModulePaths, root: string, file: string): string {
-  return path.join(paths.sourceRoot, logical(root, file));
 }

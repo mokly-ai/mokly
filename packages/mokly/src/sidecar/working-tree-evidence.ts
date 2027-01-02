@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 
 import type { ViteEnvInput } from "../generated/sidecar/ViteEnvInput.js";
 
@@ -7,12 +8,15 @@ import type { ModulePaths } from "./module-paths.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
 import { readWorkingFile, workingReads } from "./working-tree-reads.js";
 
-/** The files of the working tree that decided the load of each file, by its real path. */
-const evidence = new Map<string, readonly string[]>();
-/** The files of the working tree in whose place the base got another file or an error. */
-const replaced = new Set<string>();
+/**
+ * The files of the working tree that decided the load of each file, by its real path. The files that
+ * refused a load belong to its importer.
+ */
+const evidence = new Map<string, Set<string>>();
+/** The names of the files in whose place each importer on the base got another file or an error. */
+const replaced = new Map<string, Set<string>>();
 
-/** Keep the files that decided that the base loads `file`, which is of either side. */
+/** Keep the files that decided about a load of `file`, or by `file`. */
 export function keepEvidence(
   paths: ModulePaths,
   file: string,
@@ -21,7 +25,7 @@ export function keepEvidence(
   const root = repositoryRoot(paths, compared[0]!)!;
   const files = [...compared, ...ruleFiles(root, compared[0]!)];
   files.forEach(readWorkingFile);
-  evidence.set(file, files);
+  add(evidence, file, files);
 }
 
 /**
@@ -37,7 +41,8 @@ export function workingLoads(
   for (const loaded of files)
     for (const file of evidence.get(realFile(loaded)) ?? []) {
       const digest = readWorkingFile(file);
-      if (digest !== null) loads[workingName(paths, file)] = digest;
+      const name = workingName(paths, file);
+      if (digest !== null && name) loads[name] = digest;
     }
   return loads;
 }
@@ -45,7 +50,7 @@ export function workingLoads(
 /** The state of each file of the working tree that decided a load of this process. */
 export function workingInputs(paths: ModulePaths): ViteEnvInput[] {
   return workingReads().map(([file, digest]) => ({
-    name: workingName(paths, file),
+    name: workingName(paths, file) ?? path.basename(file),
     file,
     digest,
     working: true,
@@ -53,20 +58,36 @@ export function workingInputs(paths: ModulePaths): ViteEnvInput[] {
   }));
 }
 
-/** The names of the files in whose place the base got another file or an error. */
-export function replacedFiles(): readonly string[] {
-  return [...replaced];
+/** The names of the files in whose place the base got another file or an error for `importers`. */
+export function replacedFiles(importers: Iterable<string>): string[] {
+  return replaced.size
+    ? [...importers].flatMap((file) => [
+        ...(replaced.get(realFile(file)) ?? []),
+      ])
+    : [];
 }
 
 /** The private name of a repository file of the installation, as the core writes it. */
-function workingName(paths: ModulePaths, file: string): string {
+function workingName(paths: ModulePaths, file: string): string | undefined {
   const index = paths.repositoryRoots.findIndex((root) => inside(root, file));
-  return `node_modules/.mokly-roots/linked/${index}/${logical(paths.repositoryRoots[index]!, file)}`;
+  return index < 0
+    ? undefined
+    : `node_modules/.mokly-roots/linked/${index}/${logical(paths.repositoryRoots[index]!, file)}`;
 }
 
-/** Keep the name of a file in whose place the base gets another file or an error. */
-export function keepReplaced(root: string, file: string): void {
-  replaced.add(logical(root, file));
+/** Keep the name of a file in whose place an importer on the base gets another file or an error. */
+export function keepReplaced(importer: string, name: string): void {
+  add(replaced, importer, [name]);
+}
+
+function add(
+  map: Map<string, Set<string>>,
+  key: string,
+  values: readonly string[],
+): void {
+  const known = map.get(key) ?? new Set();
+  for (const value of values) known.add(value);
+  map.set(key, known);
 }
 
 /** The repository root of a file of the working tree that no installation holds. */

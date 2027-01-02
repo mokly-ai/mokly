@@ -43,6 +43,9 @@ pub(crate) fn observe<'a>(
     loads: impl IntoIterator<Item = (&'a String, &'a String)>,
     tree: &SideTree,
 ) -> Result<()> {
+    if tree._base.is_none() {
+        return Ok(());
+    }
     for (file, digest) in loads {
         let path = tree.root.join(file);
         if tree.linked(&path).is_none() {

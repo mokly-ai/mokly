@@ -65,11 +65,24 @@ function committable(
 export function ruleFiles(root: string, file: string): string[] {
   const folders = logical(root, path.dirname(file)).split("/").filter(Boolean);
   return [
-    path.join(root, ".git/info/exclude"),
+    excludeFile(root),
     ...[...folders.keys(), folders.length].map((count) =>
       path.join(root, ...folders.slice(0, count), ".gitignore"),
     ),
   ];
+}
+
+const excludes = new Map<string, string>();
+
+/** A linked worktree shares the file of the main one. */
+function excludeFile(root: string): string {
+  let file = excludes.get(root);
+  if (file === undefined) {
+    const name = git(root, ["rev-parse", "--git-path", "info/exclude"]);
+    file = path.resolve(root, name?.trimEnd() || ".git/info/exclude");
+    excludes.set(root, file);
+  }
+  return file;
 }
 
 function git(folder: string, args: string[]): string | undefined {

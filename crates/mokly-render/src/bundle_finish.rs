@@ -32,6 +32,9 @@ pub(crate) fn finish(
     }
     let loads = bundle.definitions.repository_loads.iter().flatten();
     repository_loads::observe(loads.flat_map(|(_, files)| files), tree)?;
+    let inputs = bundle.stamp.vite_env.iter();
+    let inputs = inputs.filter_map(|input| Some((&input.name, input.digest.as_ref()?)));
+    repository_loads::observe(inputs, tree)?;
     let watch = bundle_watch::inputs(runtime, &side, &bundle, result)?;
     bundle_repairs::keep(runtime, &side, &bundle, &watch);
     let lease = Arc::new(PreparedLease {
