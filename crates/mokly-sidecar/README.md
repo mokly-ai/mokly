@@ -562,7 +562,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   failure. Only the return pass
   caller receives that error.
   [`src/pool_return_spawn.rs`](./src/pool_return_spawn.rs) starts the head
-  worker of a step through hello.
+  worker of a step through hello. When a stop ends that worker during hello,
+  the step gives no error. `WorkerControl::killed` tells such an end from a
+  crash, because it is false for a process that exited by itself.
 - [`src/pool_options.rs`](./src/pool_options.rs) defines `Launch` and
   `PoolOptions`, the launch settings and the pool size and deadline override.
   The pool sets `Launch::capture_durability` when it keeps a bundle store. It

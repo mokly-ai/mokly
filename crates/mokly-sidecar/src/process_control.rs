@@ -107,6 +107,12 @@ impl WorkerControl for ProcessControl {
     fn tree_ended(&self) -> bool {
         *self.lock_ended()
     }
+
+    /// The process can end before its kill returns. The lock waits for that kill.
+    fn killed(&self) -> bool {
+        let _ended = self.lock_ended();
+        self.group.root_killed()
+    }
 }
 
 /// A process that no caller finished still gets its kill.

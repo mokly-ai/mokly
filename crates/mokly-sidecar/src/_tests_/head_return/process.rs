@@ -22,6 +22,8 @@ pub(super) enum Mode {
     Ready,
     Hello,
     ShutdownHello,
+    /// The process ends during hello, and the value says whether a kill ended it.
+    EndedHello(bool),
     IdleShutdown,
     Retired,
     Unconfirmed,
@@ -109,6 +111,9 @@ fn worker(
         .answers_arc(Arc::new(move |_, _| {
             hello_events.emit(Event::Hello(id));
             hello_hook(Event::Hello(id));
+            if matches!(mode, Mode::EndedHello(_)) {
+                return Err(Error::Crashed);
+            }
             fail(&hello_fault, &Event::Hello(id))
         }));
     let request_events = events.clone();
@@ -214,6 +219,12 @@ fn worker(
         Mode::Ready => Unimock::new((hello, kill)),
         Mode::Hello => Unimock::new((hello, kill, finish)),
         Mode::ShutdownHello => Unimock::new((hello, kill, finish, shutdown)),
+        Mode::EndedHello(killed) => Unimock::new((
+            hello,
+            kill,
+            finish,
+            ControlMock::killed.next_call(matching!()).returns(killed),
+        )),
         Mode::IdleShutdown => Unimock::new((hello, exchange, finish, shutdown)),
         Mode::Retired => Unimock::new((hello, exchange, kill, finish, shutdown)),
         Mode::Unconfirmed => Unimock::new((hello, exchange, kill, finish, shutdown, report)),

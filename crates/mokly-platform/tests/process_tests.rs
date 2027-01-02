@@ -4,6 +4,9 @@
 #[path = "process_tree/job_close.rs"]
 mod job_close;
 
+#[path = "process_tree/root_killed.rs"]
+mod root_killed;
+
 #[cfg(unix)]
 mod unix {
     //! Real Unix process trees.

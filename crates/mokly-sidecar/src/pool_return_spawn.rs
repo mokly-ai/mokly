@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::error::Result;
+use crate::error::{Error, ProtocolError, Result};
 use crate::pool::Pool;
 use crate::pool_options::Launch;
 use crate::pool_state::Slot;
@@ -44,8 +44,10 @@ impl Pool {
             .worker
             .handshake(self.options.timeout_ms.unwrap_or(30_000))
         {
+            // Before the retirement, which also kills, only a stop kills this process.
+            let stopped = ended(&error) && spawned.control.killed();
             self.retire_return(index, spawned)?;
-            return Err(error);
+            return if stopped { Ok(None) } else { Err(error) };
         }
         self.lock().replacement_reasons.remove(&index);
         span.record("status", "ok");
@@ -64,4 +66,12 @@ impl Pool {
             last_compilation: None,
         }))
     }
+}
+
+/// Whether the output of the process ended before its reply, also inside a frame.
+fn ended(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::Crashed | Error::Protocol(ProtocolError::Truncated)
+    )
 }
