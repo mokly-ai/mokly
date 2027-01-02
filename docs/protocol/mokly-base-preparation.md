@@ -171,8 +171,10 @@ base:
   later base renders.
 - Under the Vite adapter, each
   [working-tree env file](./mokly-vite-adapter-inputs.md#the-base-side) that
-  the base setup reads is unchanged, present or absent. The working index
-  lists the same env candidates and possible link targets.
+  the base setup reads, and each file that
+  [decides a load](./mokly-base-repository-files.md#evidence), is unchanged,
+  present or absent. The working index lists the same env candidates and
+  possible link targets.
 - The effective checkout settings of the base commit are unchanged: the Git
   configuration and the attributes of each file. A preparation samples them
   before its first base read.

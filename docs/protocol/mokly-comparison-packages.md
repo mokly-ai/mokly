@@ -246,5 +246,5 @@ the outer repository tracks or can add.
 
 A later base reads only the outer repository's commit, which can include an
 untracked file but only the commit ID of a nested checkout. Node can still load
-the head's [ignored file](./mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base)
-for PostCSS on a base, and Changes then misses a change of that file.
+the head's [ignored file](./mokly-base-repository-files.md#order)
+on a base, and Changes then misses a change of that file.

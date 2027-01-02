@@ -28,7 +28,7 @@ import { readStorybook } from "./storybook-main.js";
 import { ViteCompiler } from "./vite-compiler.js";
 import { evaluateVite } from "./vite-evaluate.js";
 import { withViteNodePeers } from "./vite-node-peers.js";
-import { withRepositoryLoads } from "./vite-render-loads.js";
+import { baseRender, withRepositoryLoads } from "./vite-render-loads.js";
 import { withViteRequestEnvironment } from "./vite-setup-environment.js";
 
 type RenderRequest = Extract<Request, { method: `render${string}` }>;
@@ -234,12 +234,16 @@ export class Session {
         refuseLateLoaders();
         const generation = this.generation(request.params.generation);
         await evaluateVite(generation);
-        return withRepositoryLoads(
-          generation,
+        const handle =
           request.method === "renderStory"
             ? request.params.storyId
-            : request.params.handle,
-          await renderRequest(generation, request),
+            : request.params.handle;
+        return baseRender(async () =>
+          withRepositoryLoads(
+            generation,
+            handle,
+            await renderRequest(generation, request),
+          ),
         );
       }
       case "processCss":

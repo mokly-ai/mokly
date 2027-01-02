@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import type { Generation } from "./bundle.js";
+import { SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { partOfFile } from "./part-renderers.js";
 import {
@@ -9,6 +10,7 @@ import {
   nodeModules,
   sidePaths,
 } from "./vite-node-loads.js";
+import { replacedFiles } from "./working-tree-evidence.js";
 
 interface RenderLoads {
   since: number;
@@ -60,6 +62,27 @@ export function withRepositoryLoads<T extends object>(
   return Object.keys(loads.files).length
     ? { ...result, repositoryLoads: loads.files }
     : result;
+}
+
+/**
+ * Mark the failure of a base render in a process that gave the base other code than a build of the
+ * head. The head render can show that build, so it does not stand in for this one.
+ */
+export async function baseRender<T extends object>(
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    const result = await run();
+    const files = replacedFiles();
+    if (!("reason" in result) || !files.length) return result;
+    const loads = Object.fromEntries(files.map((file) => [file, ""]));
+    const own = "repositoryLoads" in result ? result.repositoryLoads : {};
+    return { ...result, repositoryLoads: { ...loads, ...(own as object) } };
+  } catch (error) {
+    throw replacedFiles().length && error instanceof SidecarError
+      ? new SidecarError("bundle-failed", error.message)
+      : error;
+  }
 }
 
 /** The graph names of the modules that a render starts from. */

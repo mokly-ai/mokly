@@ -226,7 +226,8 @@ pub struct Definitions {
     #[ts(optional)]
     pub story_registrations: Option<Vec<StoryRegistration>>,
     /// For each installed module of a base, the repository files that Node loaded behind it
-    /// during evaluation, with their digests. Absent when Node loaded none.
+    /// during evaluation, with their digests. A file of the working tree that the base loads has
+    /// its private name, with the files that decided this load. Absent when Node loaded none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub repository_loads: Option<BTreeMap<String, BTreeMap<String, String>>>,

@@ -1,6 +1,6 @@
 //! The files of a base, which prove a render that loaded repository files behind its key.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -81,6 +81,13 @@ impl BaseFiles {
 /// render of a Vite compilation. The marker cannot occur in an ordinary hexadecimal key.
 pub(crate) fn stored_entry(key: &NodeKey) -> NodeKey {
     NodeKey(format!("base:{}", key.0))
+}
+
+/// Whether the base had other code, or none, for a file that the head render loaded. A failed render
+/// of the base then gives the file without a digest.
+pub(crate) fn replaces(own: &Artifact, head: &Artifact) -> bool {
+    let loaded: BTreeSet<_> = repository_loads(head).map(|(file, _)| file).collect();
+    repository_loads(own).any(|(file, digest)| digest.is_empty() && loaded.contains(file))
 }
 
 fn repository_loads(render: &Artifact) -> impl Iterator<Item = (&String, &String)> {

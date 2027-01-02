@@ -8,13 +8,6 @@ import type { ModulePaths } from "./module-paths.js";
 import { nearestPackage } from "./package-lookup.js";
 import { inside, logical } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
-import { ownLookups } from "./postcss-own-lookups.js";
-import {
-  basePackage,
-  linkedPackage,
-  otherManifest,
-  workingFile,
-} from "./postcss-working-files.js";
 import { bareSpecifier, packageName } from "./specifier.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 import {
@@ -25,18 +18,24 @@ import {
   required,
 } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
+import {
+  basePackage,
+  linkedPackage,
+  otherManifest,
+  workingFile,
+} from "./working-tree-files.js";
 import { workspaceImport, workspaceRequest } from "./workspace-imports.js";
 
-interface PackageRequest {
+/** An import that Node makes on a base. */
+export interface BaseRequest extends NodeResolve {
   paths: ModulePaths;
   specifier: string;
   context: ResolveHookContext;
-  next: NodeResolve["next"];
 }
 
 /** The file of a workspace package that Node selected, through the manifest of this side. */
 export function packageFile(
-  request: PackageRequest,
+  request: BaseRequest,
   selected: ResolveFnOutput,
 ): ResolveFnOutput {
   const { paths, specifier } = request;
@@ -45,14 +44,14 @@ export function packageFile(
   if (!folder) return selected;
   return select(request, folder, (error) => {
     // This names the package and what the user can do.
-    workingFile(paths, specifier, file);
+    workingFile(paths, { specifier, file });
     throw error;
   });
 }
 
 /** The same for a request that the manifest of the working tree refuses. */
 export function refusedPackage(
-  request: PackageRequest,
+  request: BaseRequest,
   error: unknown,
 ): ResolveFnOutput | undefined {
   const { paths, specifier, context } = request;
@@ -82,7 +81,7 @@ export function refusedPackage(
 
 /** Ask Node inside the package of this side. A missing build gives its source. */
 function select(
-  { paths, specifier, context, next }: PackageRequest,
+  { paths, specifier, context, next, native }: BaseRequest,
   root: string,
   missing: (error: unknown) => never,
 ): ResolveFnOutput {
@@ -102,7 +101,7 @@ function select(
     // Node gives the main file of a folder only to a `require`.
     if (required(context.conditions) || name === root) {
       const parent = importer + loaderQuery(context.parentURL);
-      return found(ownLookups.run(() => createRequire(parent).resolve(name)));
+      return found(native(() => createRequire(parent).resolve(name)));
     }
     return next(path.isAbsolute(name) ? pathToFileURL(name).href : name, {
       ...context,

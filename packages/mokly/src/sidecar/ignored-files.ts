@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { logical } from "./path-scope.js";
+import { readWorkingFile } from "./working-tree-reads.js";
 
 /** The variables that select another checkout than the one of the folder. */
 const checkout = [
@@ -23,7 +23,6 @@ const checkout = [
 ];
 /** The files at each asked path that a commit can have, or nothing without a repository. */
 const lists = new Map<string, ReadonlySet<string> | undefined>();
-const readRuleFiles = new Set<string>();
 
 /**
  * Whether no commit of the repository at `root` can have `file`: Git ignores it, or only a
@@ -36,9 +35,10 @@ export function uncommittable(
 ): boolean {
   if (!lists.has(folder)) lists.set(folder, committable(root, folder));
   const names = lists.get(folder);
-  if (!names || names.has(logical(root, file))) return false;
-  readRules(root, path.dirname(file));
-  return true;
+  if (!names) return false;
+  // A later change of the rules can change the answer.
+  ruleFiles(root, file).forEach(readWorkingFile);
+  return !names.has(logical(root, file));
 }
 
 function committable(
@@ -61,19 +61,15 @@ function committable(
   return repository ? new Set() : undefined;
 }
 
-/** Read the rules, because a later change of them can change the answer. */
-function readRules(root: string, folder: string): void {
-  const parts = logical(root, folder).split("/").filter(Boolean);
-  for (const file of [
+/** The files of the repository that can tell Git to ignore `file`. */
+export function ruleFiles(root: string, file: string): string[] {
+  const folders = logical(root, path.dirname(file)).split("/").filter(Boolean);
+  return [
     path.join(root, ".git/info/exclude"),
-    ...[...parts.keys(), parts.length].map((count) =>
-      path.join(root, ...parts.slice(0, count), ".gitignore"),
+    ...[...folders.keys(), folders.length].map((count) =>
+      path.join(root, ...folders.slice(0, count), ".gitignore"),
     ),
-  ]) {
-    if (readRuleFiles.has(file)) continue;
-    readRuleFiles.add(file);
-    if (fs.existsSync(file)) fs.readFileSync(file);
-  }
+  ];
 }
 
 function git(folder: string, args: string[]): string | undefined {

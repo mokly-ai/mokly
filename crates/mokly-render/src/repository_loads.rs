@@ -5,17 +5,21 @@ use std::iter;
 use std::path::Path;
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use mokly_source_interface::read_evidence::ReadBaseline;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{InternalError, Result};
+use crate::sources::SideTree;
 
 /// The digest of each repository file that Node found behind each installed module.
 type Loads = BTreeMap<String, BTreeMap<String, String>>;
 type Values = BTreeMap<String, BTreeSet<String>>;
 type Digests = BTreeMap<String, Option<String>>;
 
-/// Keep the files that the source tree of a side has. A module can write a file and then find it
-/// with `require.resolve`. Such a file is an output, and its bytes can differ in each run.
+/// Keep the files that the source tree of a side has, and the files of the working tree that a
+/// base loads in place of a missing one, which the sidecar gives by their private names. A module
+/// can write a file and then find it with `require.resolve`. Such a file is an output, and its
+/// bytes can differ in each run.
 pub(crate) fn authored(loads: &Loads, tree: &dyn SourceTree, root: &Path) -> Result<Loads> {
     let mut authored = Loads::new();
     for (installed, files) in loads {
@@ -31,6 +35,25 @@ pub(crate) fn authored(loads: &Loads, tree: &dyn SourceTree, root: &Path) -> Res
         }
     }
     Ok(authored)
+}
+
+/// Give each file of the working tree among the loads of a base to the evidence of its tree. An edit
+/// during the build then stops the build, and a later one ends the use of a base that Serve keeps.
+pub(crate) fn observe<'a>(
+    loads: impl IntoIterator<Item = (&'a String, &'a String)>,
+    tree: &SideTree,
+) -> Result<()> {
+    for (file, digest) in loads {
+        let path = tree.root.join(file);
+        if tree.linked(&path).is_none() {
+            continue;
+        }
+        let baseline = ReadBaseline::Late(digest.clone());
+        if let Err(source) = tree.observe_input(&path, &baseline) {
+            return Err(InternalError::Source { source }.into());
+        }
+    }
+    Ok(())
 }
 
 /// Add the files of each installed module to the values that it imports, in the whole graph
@@ -62,4 +85,4 @@ pub(crate) fn include(
 
 #[cfg(test)]
 #[path = "_tests_/repository_loads_tests.rs"]
-mod repository_loads_tests;
+pub(crate) mod repository_loads_tests;

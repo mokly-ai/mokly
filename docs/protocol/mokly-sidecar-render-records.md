@@ -70,6 +70,9 @@ Under the Vite adapter, each of these results and a failed story can also have
 `repositoryLoads`. It maps each repository file that Node loaded for the modules
 of the render to the SHA-256 digest of its bytes, under the rules for
 [loads during a render](./mokly-vite-adapter-installed-packages.md#loads-during-a-render).
+A failed story of a base maps each file in whose place the base got its own code,
+or an error, to an empty digest. A render that fails without a result then has the
+error code `bundle-failed`.
 The sidecar permits authored ignore wrappers in `renderPage` HTML for the
 core page rules. The core converts them into ignore regions. Other reserved
 `<mokly-…>` elements remain rejected, and component or screen output must use

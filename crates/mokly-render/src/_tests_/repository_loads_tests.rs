@@ -2,15 +2,41 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use mokly_compare::cache_types::Lease;
+use mokly_compare::dependency_types::{Resolved, Tier};
+use mokly_source_interface::read_evidence::ReadBaseline;
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
-use super::{authored, include};
+use super::{authored, include, observe};
+use crate::dependency_usage::DependencyUsageMock;
+use crate::side::BaseSide;
+use crate::sources::SideTree;
 
 const INSTALLED: &str = "node_modules/kit/index.js";
 const LOADED: &str = "packages/ws/index.js";
+
+/// A file of the working tree that a base loads, by its private name.
+const WORKING: &str = "node_modules/.mokly-roots/linked/0/packages/ws/dist/index.js";
+const DISK: &str = "/repository/packages/ws/dist/index.js";
+
+/// The tree of a head that reads no file.
+pub(crate) fn head_tree() -> SideTree {
+    SideTree {
+        _base: None,
+        sources: Arc::new(Unimock::new(())),
+        dependencies: Arc::new(Unimock::new(())),
+        usage: Arc::new(Unimock::new(())),
+        aliases: BTreeMap::new(),
+        root: "/repository".into(),
+        dependency_roots: vec!["/repository/node_modules".into()],
+        repository_roots: vec!["/repository".into()],
+        pinned: false,
+    }
+}
 
 fn graph(folder: &str, modules: &[(&str, &[&str])]) -> JavaScriptFolderGraph {
     JavaScriptFolderGraph {
@@ -101,4 +127,56 @@ fn only_a_file_of_the_source_tree_is_an_authored_load() {
     let kept = authored(&loads, &tree, root).unwrap();
 
     assert_eq!(kept, BTreeMap::from([(INSTALLED.into(), files(&[LOADED]))]));
+}
+
+#[test]
+fn a_base_keeps_and_observes_the_working_file_that_it_loads() {
+    let node = Node {
+        identity: DISK.into(),
+        kind: FileKind::File,
+        lexical_kind: FileKind::File,
+    };
+    let tree = SideTree {
+        _base: Some(Arc::new(BaseSide {
+            working_root: "/repository".into(),
+            sources: Arc::new(Lease {
+                directory: "/base".into(),
+                guard: Box::new(Unimock::new(())),
+            }),
+            dependencies: Resolved {
+                tier: Tier::Working,
+                node_modules: "/repository/node_modules".into(),
+                module_resolution: Default::default(),
+                warning: None,
+                lease: None,
+                repository_roots: vec!["/repository".into()],
+            },
+            cache_namespace: None,
+            identity: "base".into(),
+        })),
+        dependencies: Arc::new(Unimock::new((
+            SourceTreeMock::project
+                .next_call(matching!((path) if *path == Path::new(DISK)))
+                .returns(Ok(Some(node))),
+            SourceTreeMock::observe_inputs
+                .next_call(matching!((path, reads) if *path == Path::new(DISK)
+                    && **reads == BTreeSet::from([ReadBaseline::Late("bytes".into())])))
+                .returns(Ok(())),
+        ))),
+        usage: Arc::new(Unimock::new(
+            DependencyUsageMock::linked_read
+                .next_call(matching!((path, _) if *path == Path::new(DISK)))
+                .returns(()),
+        )),
+        pinned: true,
+        ..head_tree()
+    };
+    let files = BTreeMap::from([(WORKING.into(), "bytes".into())]);
+    let loads = BTreeMap::from([(INSTALLED.into(), files.clone())]);
+
+    assert_eq!(authored(&loads, &tree, &tree.root).unwrap(), loads);
+    observe(&files, &tree).unwrap();
+    // A file of the side itself is already an input of its tree, and a head has no such name.
+    observe(&BTreeMap::from([(LOADED.into(), "bytes".into())]), &tree).unwrap();
+    observe(&files, &head_tree()).unwrap();
 }

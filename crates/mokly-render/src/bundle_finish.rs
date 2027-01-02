@@ -12,13 +12,15 @@ use crate::error::Result;
 use crate::leases::{ContextLease, PreparedLease};
 use crate::runtime::Runtime;
 use crate::side::{self, SideInputs};
+use crate::sources::SideTree;
 use crate::stylesheet_compiler::StylesheetPreparation;
-use crate::{bundle_repairs, bundle_watch};
+use crate::{bundle_repairs, bundle_watch, repository_loads};
 
-/// `result` is the sidecar result of the bundle, and nothing for a bundle that the core
-/// retained.
+/// `tree` is the tree of the side. `result` is the sidecar result of the bundle, and nothing for
+/// a bundle that the core retained.
 pub(crate) fn finish(
     runtime: &Runtime,
+    tree: &SideTree,
     side: SideInputs,
     compiler: Arc<dyn StylesheetPreparation>,
     context: Option<Arc<ContextLease>>,
@@ -28,6 +30,8 @@ pub(crate) fn finish(
     if let Some(env) = &runtime.vite_base_env {
         env.record(&bundle.stamp.vite_env);
     }
+    let loads = bundle.definitions.repository_loads.iter().flatten();
+    repository_loads::observe(loads.flat_map(|(_, files)| files), tree)?;
     let watch = bundle_watch::inputs(runtime, &side, &bundle, result)?;
     bundle_repairs::keep(runtime, &side, &bundle, &watch);
     let lease = Arc::new(PreparedLease {
