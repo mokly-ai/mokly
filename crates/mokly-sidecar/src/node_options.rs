@@ -9,8 +9,10 @@ use ts_rs::TS;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum PreloadKind {
-    /// `--import` and `--loader` take a module address.
+    /// `--import` takes a module address.
     Import,
+    /// `--loader` takes a module address too, and it runs the module in another way.
+    Loader,
     /// `--require` takes a path.
     Require,
 }
@@ -30,7 +32,7 @@ pub(crate) struct Preload {
 pub(crate) struct NodeOptions {
     text: String,
     places: Vec<Place>,
-    /// The modules to look up, in their order. An absolute name is not in the list.
+    /// The modules, in their order.
     pub(crate) preloads: Vec<Preload>,
     /// The options that change a lookup, as arguments of Node.
     pub(crate) lookup: Vec<String>,
@@ -61,7 +63,8 @@ impl NodeOptions {
     /// Split a value, or return `None` when Node refuses it.
     pub(crate) fn parse(text: String) -> Option<Self> {
         let mut tokens = tokens(&text)?.into_iter().peekable();
-        let (mut places, mut preloads, mut lookup) = (vec![], vec![], vec![]);
+        let (mut places, mut preloads) = (vec![], vec![]);
+        let mut lookup = vec![];
         while let Some(token) = tokens.next() {
             let (option, joined) = match token.text.split_once('=') {
                 Some((option, value)) if option.starts_with("--") => (option, Some(value)),
@@ -73,7 +76,8 @@ impl NodeOptions {
                 continue;
             }
             let kind = match name.as_str() {
-                "--import" | "--loader" | "--experimental-loader" => Some(PreloadKind::Import),
+                "--import" => Some(PreloadKind::Import),
+                "--loader" | "--experimental-loader" => Some(PreloadKind::Loader),
                 "--require" | "-r" => Some(PreloadKind::Require),
                 "--conditions" | "-C" => None,
                 _ => continue,
@@ -102,11 +106,10 @@ impl NodeOptions {
             };
             match kind {
                 None => lookup.push(format!("--conditions={value}")),
-                Some(kind) if !absolute(&value) => {
+                Some(kind) => {
                     preloads.push(Preload { kind, name: value });
                     places.push(place);
                 }
-                Some(_) => {}
             }
         }
         Some(Self {
@@ -118,7 +121,7 @@ impl NodeOptions {
     }
 
     /// Put each address in the place of its name. A name without an address stays.
-    pub(crate) fn with_addresses(&self, addresses: &[Option<String>]) -> String {
+    pub(crate) fn with_addresses(&self, addresses: &[Option<&str>]) -> String {
         let mut text = self.text.clone();
         for (place, address) in self.places.iter().zip(addresses).rev() {
             if let Some(address) = address {
@@ -185,7 +188,7 @@ fn lookup_flag(option: &str) -> bool {
 
 /// A path from a root, a Windows drive, or an address with a scheme names the same module in each
 /// folder.
-fn absolute(name: &str) -> bool {
+pub(crate) fn is_absolute(name: &str) -> bool {
     name.starts_with(['/', '\\'])
         || name.split_once(':').is_some_and(|(scheme, _)| {
             scheme.starts_with(|first: char| first.is_ascii_alphabetic())

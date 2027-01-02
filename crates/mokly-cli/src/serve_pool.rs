@@ -163,6 +163,9 @@ struct ScheduledPool {
 }
 
 impl SidecarPool for ScheduledPool {
+    fn preloads(&self, source_root: &Path) -> Option<String> {
+        self.inner.preloads(source_root)
+    }
     fn record_served_render(&self, source_root: &Path, call: Call) {
         self.inner.record_served_render(source_root, call);
     }

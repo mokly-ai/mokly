@@ -81,6 +81,7 @@ impl SidecarClient for Client {
             quiet: false,
             call: Call::Hello(Hello {
                 capture: self.capture.clone(),
+                marks: true,
                 timings: self.timings,
             }),
         };
