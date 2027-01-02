@@ -151,22 +151,47 @@ fn a_changed_base_read_fails_the_check_of_the_base_only_and_reads_no_head_path()
 
 #[test]
 fn a_write_to_the_base_copy_after_its_read_fails_the_check_of_the_base_only() {
-    let (tree, version) = fixture();
     let path = Path::new("/base/tokens.txt");
-    let read = ReadBaseline::ObservedFile {
-        digest: "old".into(),
-        identity: FileIdentity {
-            object: String::new(),
-            canonical: Some(path.into()),
-        },
-    };
-    tree.observe_pinned_input(path, Path::new("tokens.txt"), &read, Some("old"))
-        .unwrap();
-    *version.lock().unwrap() = "new".into();
-    tree.verify().unwrap();
-    assert!(
-        matches!(tree.verify_base(), Err(Error::BaseChanged { path }) if path == Path::new("tokens.txt"))
-    );
+    for written in [false, true] {
+        let live = Unimock::new((
+            SourceTreeMock::project
+                .each_call(matching!(_))
+                .answers(&|_, path| {
+                    Ok(Some(Node {
+                        identity: path.into(),
+                        lexical_kind: FileKind::File,
+                        kind: FileKind::File,
+                    }))
+                }),
+            SourceTreeMock::file_object
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(Some("object".into()))),
+            SourceTreeMock::digest
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| {
+                    Ok(if written { "new" } else { "old" }.into())
+                })),
+        ));
+        let tree = CapturedTree::new(Arc::new(live));
+        let read = ReadBaseline::ObservedFile {
+            digest: "old".into(),
+            identity: FileIdentity {
+                object: "object".into(),
+                canonical: Some(path.into()),
+            },
+        };
+        tree.observe_pinned_input(path, Path::new("tokens.txt"), &read, Some("old"))
+            .unwrap();
+        tree.verify().unwrap();
+        match tree.verify_base() {
+            Ok(()) => assert!(!written),
+            Err(Error::BaseChanged { path }) => {
+                assert!(written);
+                assert_eq!(path, Path::new("tokens.txt"));
+            }
+            Err(error) => panic!("{error}"),
+        }
+    }
 }
 
 #[test]
