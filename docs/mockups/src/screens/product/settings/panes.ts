@@ -108,6 +108,11 @@ export const projectPanes: readonly PaneId[] = panes
   .filter((pane) => pane.section === "Project")
   .map((pane) => pane.id);
 
+/** The panes that need a workspace, which a guest of one project has not. */
+export const workspacePanes: readonly PaneId[] = panes
+  .filter((pane) => pane.section === "Workspace")
+  .map((pane) => pane.id);
+
 /**
  * The panes that a member or a reviewer does not see: Billing, which only
  * owners and admins read. The rail of a drawing that such a reader reads

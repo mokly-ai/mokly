@@ -21,6 +21,12 @@ export const workspaceOwners = {
     region: "pane",
     files: ["settings/panes/sections-pane.tsx", "settings/panes.ts"],
   },
+  // The index of a guest, who belongs to no workspace: fewer rows of the same
+  // list.
+  "app/settings/sections/guest": {
+    region: "pane",
+    files: ["settings/panes/sections-pane.tsx", "settings/panes.ts"],
+  },
   "app/settings/account": {
     region: "pane",
     files: ["settings/panes/account-pane.tsx", ...shared],

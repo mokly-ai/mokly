@@ -60,6 +60,16 @@ export const workspaceSettingsSituations = [
     name: "mac-app",
     states: ["default"],
   },
+  // The index of a guest of one project, who belongs to no workspace. The
+  // index has its four variants, so this drawing is a screen beside it.
+  {
+    path: "app/settings/sections/guest",
+    family: "settings",
+    screen: "sections",
+    name: "guest",
+    sibling: true,
+    states: ["default"],
+  },
   {
     path: "app/settings/workspace/suspended",
     family: "settings",

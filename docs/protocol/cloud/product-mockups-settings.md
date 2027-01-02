@@ -41,6 +41,9 @@ Its leaf remains `sections`, yielding `app/settings/sections` and shell
 URL `/view/product/settings/sections/`. Its generated views are
 `app/settings/sections/index.<viewport>[.dark].html`.
 The empty variant shows the You section and the **Create workspace** action.
+`app/settings/sections/guest` is the index of a guest of one project, who
+belongs to no workspace: the You and Project sections, with no Workspace
+section.
 
 A confirmation that interrupts a row or a field, a form for one subject, such
 as the Members pane's invite and role forms, and the reveal of a secret a write

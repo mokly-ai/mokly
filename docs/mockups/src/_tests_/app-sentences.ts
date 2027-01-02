@@ -105,6 +105,7 @@ export const sentences: Partial<
     "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
   ],
   "app/settings/sections/mac-app": ["Your name, email and GitHub connection"],
+  "app/settings/sections/guest": ["Your name, email and GitHub connection"],
   "app/settings/project/no-builds": [
     {
       sentence: "This project publishes from CI.",
