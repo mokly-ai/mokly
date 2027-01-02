@@ -2098,6 +2098,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each file that decides this with `fs`, so that the read evidence has it.
   [`postcss-ignored-files.ts`](./postcss-ignored-files.ts) asks Git whether a
   commit can have a file.
+  [`postcss-base-packages.ts`](./postcss-base-packages.ts) selects the file of a
+  workspace package when its manifest on the base has other `exports` or another
+  `main`.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
