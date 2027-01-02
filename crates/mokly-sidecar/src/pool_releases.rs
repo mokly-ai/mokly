@@ -99,7 +99,7 @@ impl Pool {
             }
             Release::Context(id) => {
                 state.contexts.remove(&id);
-                state.affinity.remove(&id);
+                state.release_context(&id);
             }
         }
         self.ready.notify_all();

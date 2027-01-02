@@ -57,6 +57,8 @@ pub(super) struct EagerSlot {
     pub(super) index: usize,
     pub(super) fresh: bool,
     pub(super) source_claim: Option<u64>,
+    /// The PostCSS context of the call, which stays on the slot until the call takes it.
+    pub(super) context: Option<String>,
     pub(super) taken: bool,
 }
 

@@ -142,6 +142,21 @@ impl State {
         }
     }
 
+    /// The caller released `context`. The eager call that reserved its slot can still take it, so
+    /// the slot keeps it, without the plugin state of the released one.
+    pub(super) fn release_context(&mut self, context: &str) {
+        let claimed = self
+            .eager
+            .values()
+            .any(|eager| !eager.taken && eager.context.as_deref() == Some(context));
+        match self.affinity.get_mut(context) {
+            Some(affinity) if claimed => affinity.hold = Hold::Reserved,
+            _ => {
+                self.affinity.remove(context);
+            }
+        }
+    }
+
     /// Slot `index` gets no process, so another slot can take the contexts that no process
     /// holds. A live context keeps the slot, because a new process would lose its plugin state
     /// without an error.

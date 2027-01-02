@@ -3,7 +3,7 @@
 use std::sync::{Arc, Condvar, Mutex, Weak};
 
 use crate::pool_cleanup;
-use crate::pool_state::State;
+use crate::pool_state::{Hold, State};
 
 /// A call-scoped hold that becomes durable only when a new worker slot starts.
 pub struct CallClaim {
@@ -49,6 +49,9 @@ impl Drop for CallClaim {
             if let Some(reserved) = state.eager.remove(&owner.id)
                 && !reserved.taken
             {
+                state.affinity.retain(|context, affinity| {
+                    affinity.hold == Hold::Live || reserved.context.as_ref() != Some(context)
+                });
                 if reserved.fresh {
                     state.free.insert(reserved.index);
                     if let Some(growth) = reserved

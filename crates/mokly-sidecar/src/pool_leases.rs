@@ -20,7 +20,7 @@ impl Pool {
         claim: Option<u64>,
     ) -> Result<(usize, Option<Slot>, Option<StartLease>)> {
         let root = root.unwrap_or(&self.launch.repository);
-        if let Some(reserved) = claim.and_then(|claim| self.take_eager(call, root, claim)) {
+        if let Some(reserved) = claim.and_then(|claim| self.take_eager(claim)) {
             return Ok(reserved);
         }
         let mut state = self.lock();
