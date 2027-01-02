@@ -11,6 +11,7 @@ import {
   stylesheetConfig,
 } from "./fixtures/vite_stylesheets.js";
 import { consumer } from "./helpers/mokly_serve.js";
+import { link } from "./helpers/native_resolution.js";
 
 const color = "tools/color.cjs";
 const stylesheet = "styles/src/site.css";
@@ -74,8 +75,16 @@ test("Serve does not loop when each stylesheet writes the module that its plugin
   });
 });
 
-/** `before` runs in each transform of a module before the plugin requires its own module. */
-function modules(context: TestContext, before = "") {
+/**
+ * `before` runs in each transform of a module before the plugin requires its own module, which
+ * `name` selects.
+ */
+function modules(
+  context: TestContext,
+  before = "",
+  name = color,
+  files: Record<string, string> = {},
+) {
   return consumer(context, {
     "mokly.config.json": stylesheetConfig([]),
     "vite.config.mjs": `import fs from "node:fs";
@@ -85,7 +94,7 @@ function modules(context: TestContext, before = "") {
         if (!id.endsWith("/color.ts")) return;
         fs.appendFileSync(import.meta.dirname + "/transforms.log", "t");
         ${before}
-        return code.replace("__COLOR__", load("./${color}").color);
+        return code.replace("__COLOR__", load("./${name}").color);
       } }] };`,
     "transforms.log": "",
     [color]: 'exports.color = "navy";',
@@ -95,6 +104,7 @@ function modules(context: TestContext, before = "") {
       "<p>{color}</p>",
     ),
     "src/note.screen.html": note(0),
+    ...files,
   });
 }
 
@@ -106,6 +116,34 @@ test("Serve shows each edit of a module that a plugin requires for a JavaScript 
     assert.match(await read(card), /navy/u);
     for (const value of ["maroon", "olive"]) {
       await publish(() => write(color, `exports.color = "${value}";`));
+      assert.match(await read(card), new RegExp(value, "u"));
+    }
+  });
+});
+
+test("Serve shows each edit of a manifest and of a link that select the module of a plugin", async (context) => {
+  const main = (file: string) => JSON.stringify({ main: file });
+  const root = await modules(context, "", "current", {
+    "tools/package.json": main("color.cjs"),
+    "tools/other.cjs": 'exports.color = "maroon";',
+    "third/package.json": main("color.cjs"),
+    "third/color.cjs": 'exports.color = "olive";',
+  });
+  const current = path.join(root, "current");
+  const target = async (folder: string) => {
+    await fs.rm(current, { force: true });
+    await link(path.join(root, folder), current);
+  };
+  await target("tools");
+  await withSetupWatch(context, root, async ({ publish, read, write }) => {
+    assert.match(await read(card), /navy/u);
+    for (const [value, edit] of [
+      ["maroon", () => write("tools/package.json", main("other.cjs"))],
+      ["navy", () => write("tools/package.json", main("color.cjs"))],
+      ["olive", () => target("third")],
+      ["navy", () => target("tools")],
+    ] as const) {
+      await publish(edit);
       assert.match(await read(card), new RegExp(value, "u"));
     }
   });
