@@ -13,6 +13,7 @@ import { commonJsNames, importedNames } from "./postcss-common-js.js";
 import { moduleBytes } from "./postcss-evidence.js";
 import { importAddress } from "./postcss-import-address.js";
 import { localModule } from "./postcss-local-imports.js";
+import { ownPackage } from "./postcss-package-copy.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
 import { postcssRequireTarget } from "./postcss-require-target.js";
 import { resolutionOptions } from "./resolution.js";
@@ -123,7 +124,10 @@ function requireLocal(file: string): unknown {
     localModule(
       moduleBytes(file).toString(),
       file,
-      (name, options, missing) => importProject(file, name, options, missing),
+      {
+        owns: (name) => ownPackage(sources, name, file),
+        load: (...request) => importProject(file, ...request),
+      },
       resolve,
     )(module, module.exports, require, path.dirname(file), file);
     return module.exports;
@@ -138,13 +142,13 @@ async function importProject(
   file: string,
   name: string,
   options: ImportCallOptions | undefined,
-  missing: unknown,
+  absentPackage: () => Promise<unknown>,
 ): Promise<unknown> {
   // Node gives the error that a plugin can expect for a missing file.
-  const absent = () => {
-    if (!/^\.\.?\//.test(name)) throw missing;
-    return import(new URL(name, pathToFileURL(file)).href, options);
-  };
+  const absent = () =>
+    /^\.\.?\//.test(name)
+      ? import(new URL(name, pathToFileURL(file)).href, options)
+      : absentPackage();
   let target;
   try {
     target = await resolvePlugin(name, file);

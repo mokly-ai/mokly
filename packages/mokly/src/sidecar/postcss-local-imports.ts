@@ -13,22 +13,26 @@ const traverse = traverseModule.default;
 const parameters = ["module", "exports", "require", "__dirname", "__filename"];
 const mokly = fileURLToPath(import.meta.url);
 
-/** Load a file or a package of the project. `missing` is the error of Node for the same request. */
-type ProjectImport = (
-  name: string,
-  options: ImportCallOptions | undefined,
-  missing: unknown,
-) => Promise<unknown>;
+interface ProjectImports {
+  /** Whether the project, and not Mokly, has the first claim on a package. */
+  owns: (name: string) => boolean;
+  /** Load a file or a package of the project. `absent` answers for what the project does not have. */
+  load: (
+    name: string,
+    options: ImportCallOptions | undefined,
+    absent: () => Promise<unknown>,
+  ) => Promise<unknown>;
+}
 
 /**
  * The function of a CommonJS module that runs without a bundle. Node starts each `import()` of such
- * a module at Mokly, so `project` loads what Node cannot find from there. `resolve` takes the place
- * of `import.meta.resolve`.
+ * a module at Mokly, so `project` loads its own packages and what Node cannot find from there.
+ * `resolve` takes the place of `import.meta.resolve`.
  */
 export function localModule(
   source: string,
   file: string,
-  project: ProjectImport,
+  project: ProjectImports,
   resolve: (name: unknown, parent?: unknown) => string,
 ) {
   // A source cannot hold a name that has its own digest.
@@ -62,19 +66,21 @@ export function localModule(
 async function localImport(
   value: unknown,
   options: ImportCallOptions | undefined,
-  project: ProjectImport,
+  project: ProjectImports,
 ): Promise<unknown> {
   const name = `${value as string}`;
+  const native = () => import(name, options) as Promise<unknown>;
+  if (project.owns(name)) return project.load(name, options, native);
   let missing: unknown;
   // A relative path of the project can have the name of a file of Mokly.
   if (!/^\.\.?\//.test(name) || !existsSync(new URL(name, import.meta.url)))
     try {
-      return (await import(name, options)) as unknown;
+      return await native();
     } catch (error) {
       if (!String(error).includes(`imported from ${mokly}`)) throw error;
       missing = error;
     }
-  return project(name, options, missing);
+  return project.load(name, options, () => Promise.reject(missing as Error));
 }
 
 /** Give each `import()` to the function `binding`. Source that the parser refuses stays as it is. */
