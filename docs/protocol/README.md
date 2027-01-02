@@ -67,6 +67,7 @@ How the Rust core and the sidecar turn sources into documents: the sidecar proto
 - [Render Sidecar](./mokly-sidecar.md)
 - [Sidecar Definition Transport](./mokly-sidecar-definitions.md)
 - [Sidecar Module Sources](./mokly-sidecar-modules.md)
+- [Modules Of NODE_OPTIONS In A Base](./mokly-sidecar-preloads.md)
 - [Rendering And Document Assembly](./mokly-rendering.md)
 - [Vite Adapter](./mokly-vite-adapter.md)
 
