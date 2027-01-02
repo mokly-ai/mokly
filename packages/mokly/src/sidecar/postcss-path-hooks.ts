@@ -27,9 +27,17 @@ const scope =
   (Reflect.get(globalThis, scopeKey) as
     AsyncLocalStorage<RequestScope> | undefined) ??
   new AsyncLocalStorage<RequestScope>();
+const conditionsKey = Symbol.for("mokly.postcss.importConditions");
 const importPaths = new AsyncLocalStorage<Set<string> | undefined>();
 let installed = false;
 let activeRequire: RequireRequest | undefined;
+
+/** The conditions of Node in the last `import.meta.resolve` of a PostCSS module. */
+export function importConditions(): ReadonlySet<string> {
+  const conditions = Reflect.get(globalThis, conditionsKey) as
+    string[] | undefined;
+  return new Set(conditions ?? ["node", "import"]);
+}
 
 /** Follow loads started by PostCSS through awaited plugin work. */
 export function postcssRequest<T>(load: () => T): T {
@@ -145,8 +153,10 @@ export function observeModulePaths(): void {
       resolve(specifier, context, nextResolve) {
         const authored = authoredImport(specifier, context);
         // `importAddress` records the file of its side.
-        if (authored.lookup)
+        if (authored.lookup) {
+          Reflect.set(globalThis, conditionsKey, context.conditions);
           return nextResolve(authored.specifier, authored.context);
+        }
         const result = nextResolve(specifier, context);
         if (activeRequire?.name === specifier) activeRequire.url = result.url;
         const imported = scope.getStore()?.importRequest;

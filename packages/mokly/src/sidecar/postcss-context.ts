@@ -85,7 +85,7 @@ export function moduleContext(
             root ||
             meta.meta.name !== "import" ||
             (parent.type !== "MemberExpression" &&
-              parent.type !== "OptionalMemberExpression") ||
+              (vite || parent.type !== "OptionalMemberExpression")) ||
             parent.object !== meta
           )
             return;

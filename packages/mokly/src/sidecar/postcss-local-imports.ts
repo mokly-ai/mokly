@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -31,8 +32,9 @@ export function localModule(
   resolve: (name: unknown) => string,
 ) {
   const source = moduleBytes(file).toString();
-  let address = "moklyResolve";
-  while (source.includes(address)) address = `_${address}`;
+  // A source cannot hold a name that has its own digest.
+  const digest = createHash("sha256").update(source).digest("hex");
+  const address = `moklyResolve_${digest}`;
   const compiled = transformSync(source, {
     loader: postcssScriptLoaders[path.extname(file)] ?? "js",
     format: "cjs",

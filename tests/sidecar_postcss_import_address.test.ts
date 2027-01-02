@@ -14,7 +14,7 @@ const resolve = (name) => {
 };
 const values = async () => [
   ...["./value.mjs?v=1", "./absent.mjs", "installed", "only-import", "installed/absent",
-    "absent-package", "#own", "#installed", "workspace", "workspace/build", "fs",
+    "absent-package", "#own", "#installed", "workspace", "workspace/build", "workspace/moved", "workspace/removed", "installed/folder", "fs",
     new URL("value.mjs", import.meta.url)].map(resolve),
   address("./beside.mjs"),
   ...await Promise.all(["./value.mjs", "only-import", "workspace"].map(
@@ -28,6 +28,10 @@ export default { postcssPlugin: "address", async Once(root) {
 /** The files that a commit holds, apart from the installed packages. */
 async function writeSources(root: string, side: string): Promise<void> {
   const exported = side === "base" ? "./old.js" : "./new.js";
+  const own =
+    side === "base"
+      ? { "./moved": "./absent.js" }
+      : { "./moved": "./new.js", "./removed": "./new.js" };
   for (const [file, source] of Object.entries({
     "package.json": JSON.stringify({
       name: "project",
@@ -45,7 +49,7 @@ async function writeSources(root: string, side: string): Promise<void> {
     "packages/workspace/package.json": JSON.stringify({
       name: "workspace",
       type: "module",
-      exports: { ".": exported, "./build": "./dist/build.js" },
+      exports: { ".": exported, "./build": "./dist/build.js", ...own },
     }),
     "packages/workspace/old.js": 'export const value = "old";',
     "packages/workspace/new.js": 'export const value = "new";',
@@ -67,10 +71,12 @@ test("a PostCSS module resolves addresses as Node does and on its own side", asy
       exports: {
         ".": { import: "./import.mjs", require: "./require.cjs" },
         "./absent": "./absent.mjs",
+        "./folder": "./folder/",
       },
     }),
     "installed/import.mjs": "",
     "installed/require.cjs": "",
+    "installed/folder/file.css": "",
     "only-import/package.json": JSON.stringify({
       name: "only-import",
       type: "module",
@@ -122,6 +128,11 @@ test("a PostCSS module resolves addresses as Node does and on its own side", asy
           own("installed/import.mjs"),
           url(`${workspace}/${exported}.js`),
           url(`${workspace}/src/build.ts`),
+          url(`${workspace}/${side === "base" ? "absent" : "new"}.js`),
+          side === "base"
+            ? "ERR_PACKAGE_PATH_NOT_EXPORTED"
+            : url(`${workspace}/new.js`),
+          `${own("installed/folder")}/`,
           "node:fs",
           url("value.mjs"),
           url("sub/beside.mjs"),
