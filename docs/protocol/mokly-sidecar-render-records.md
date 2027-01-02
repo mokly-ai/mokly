@@ -70,9 +70,10 @@ Under the Vite adapter, each of these results and a failed story can also have
 `repositoryLoads`. It maps each repository file that Node loaded for the modules
 of the render to the SHA-256 digest of its bytes, under the rules for
 [loads during a render](./mokly-vite-adapter-installed-packages.md#loads-during-a-render).
-With the default compiler, a result has it when a module of `NODE_OPTIONS`
-is a file of the repository. It then maps each repository file that Node loaded
-[after the start](./mokly-sidecar-preloads.md#render-keys) of the process.
+When a module of `NODE_OPTIONS` is a file of the repository, it also maps each
+repository file that Node loaded
+[after the start](./mokly-sidecar-preloads.md#render-keys) of the process, and under
+the Vite adapter before the start of Vite.
 A failed story of a base maps each file in whose place the base got its own code,
 or an error, to an empty digest. A render that fails without a result then has the
 error code `bundle-failed`.

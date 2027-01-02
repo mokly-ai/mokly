@@ -213,6 +213,18 @@ test("Changes compares a page when only a file changed that a module of NODE_OPT
       2,
     ],
     [
+      "a file that the module loads for a page module before a render",
+      (side: string) => ({
+        "pre.mjs":
+          'import { createRequire } from "node:module"; const require = createRequire(import.meta.url); globalThis.value = () => require("./value.cjs");',
+        "value.cjs": `module.exports = "${side}";`,
+        "src/home.mockup.ts": `const value = globalThis.value();\n${page("value")}`,
+      }),
+      "value",
+      "changed",
+      2,
+    ],
+    [
       "an edit between the processes of the head",
       () => ({
         "pre.mjs":
@@ -221,6 +233,17 @@ test("Changes compares a page when only a file changed that a module of NODE_OPT
       }),
       "globalThis.value",
       "changed",
+      2,
+    ],
+    [
+      "another Node process and no change",
+      (side: string) => ({
+        "pre.mjs":
+          'import { execFileSync } from "node:child_process"; if (!process.env.INNER) execFileSync(process.execPath, ["-e", ""], { env: { ...process.env, INNER: "1" } }); globalThis.value = "both";',
+        "other.mjs": `// ${side}`,
+      }),
+      "globalThis.value",
+      "unmodified",
       2,
     ],
     [

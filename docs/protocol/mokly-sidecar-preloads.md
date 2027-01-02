@@ -134,11 +134,11 @@ each file. This is so in these cases:
 
 Changes then renders each page on both sides and compares them.
 
-A module can load a file later, such as in a function that a page calls. With the
-default compiler, the sidecar gives each file that Node loads after its start in the
+A module can load a file later, such as in a timer or in a function that a page
+calls. The sidecar gives each file that Node loads after its start in the
 [`repositoryLoads`](./mokly-sidecar-render-records.md#results) of each later render.
 A base then takes the render of the head only when it has the same file, and no
-later run takes it. The Vite adapter has
+later run takes it. From the start of Vite on, the adapter has
 [its own rule](./mokly-vite-adapter-installed-packages.md#loads-during-a-render) for
 these loads.
 

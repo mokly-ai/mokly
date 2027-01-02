@@ -40,9 +40,10 @@ const renders = new WeakMap<Generation, Map<string, RenderLoads>>();
 export function withRepositoryLoads<T extends object>(
   generation: Generation,
   handle: string,
-  result: T,
+  render: T,
 ): T & { repositoryLoads?: Record<string, string> } {
-  if (!generation.compiled.vite) return withLateLoads(result);
+  const result = withLateLoads(generation.params.sourceRoot, render);
+  if (!generation.compiled.vite) return result;
   const since = loadsSince();
   if (!since) return result;
   let known = renders.get(generation);
@@ -60,7 +61,10 @@ export function withRepositoryLoads<T extends object>(
     known.set(key, (loads = { since, files }));
   }
   return Object.keys(loads.files).length
-    ? { ...result, repositoryLoads: loads.files }
+    ? {
+        ...result,
+        repositoryLoads: { ...result.repositoryLoads, ...loads.files },
+      }
     : result;
 }
 

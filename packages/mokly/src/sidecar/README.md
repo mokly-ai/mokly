@@ -58,8 +58,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that child processes write nothing. The threads know the trial from the environment data of
   `node:worker_threads`, where the module also counts the threads that started without it.
 - [`src/sidecar/late-preload-loads.ts`](./late-preload-loads.ts) adds the repository
-  files that Node loads later to each render of the default compiler, when the core
-  sets `MOKLY_LATE_PRELOADS`.
+  files that Node loads later to each render, when the core sets `MOKLY_LATE_PRELOADS`.
+  It observes from the start of the sidecar to the first request with Vite, which has its
+  own records.
 - [`src/sidecar/base-preload.ts`](./base-preload.ts) is the `--require` module that the
   core puts in front of the other modules of `NODE_OPTIONS`, when the first trial fails. The
   package holds it as one CommonJS file, `base-preload.cjs`. It answers a lookup of these
