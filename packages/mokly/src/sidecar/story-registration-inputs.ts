@@ -28,6 +28,7 @@ export function storyRegistrationInputs(
   indexes: ReadonlyMap<string, DeclaringPathIndex>,
   bindings: Bindings,
   storiesFiles: ReadonlySet<string>,
+  installedKeys: ReadonlyMap<string, ReadonlyMap<object, readonly ValueKey[]>>,
 ) {
   const physical = (key: ValueKey) => key.module.split(/[?#]/u, 1)[0]!;
   const declaredExports = (keys: ValueKey[]) =>
@@ -46,7 +47,11 @@ export function storyRegistrationInputs(
     type: object,
     handle: string,
     contentSlots: boolean,
-  ): { keys: ComponentChain<ValueKey>; record: StoryRegistration } => {
+  ): {
+    keys: ComponentChain<ValueKey>;
+    installed: ComponentChain<object>;
+    record: StoryRegistration;
+  } => {
     const local = authored(folder, type);
     const index = indexes.get(folder);
     const keys = {
@@ -54,22 +59,42 @@ export function storyRegistrationInputs(
       members: declaringKeys(index, type).sort(comparePaths),
     };
     const exported = declaredExports(keys.members);
+    const own = installedKeys.get(folder);
+    const members = [...componentValues(type)].filter((value) =>
+      own?.has(value),
+    );
+    const installed = {
+      head: members.filter((value) => value === type),
+      members,
+    };
     const identity =
-      local.length || exported.length ? digest([local, exported]) : "opaque";
+      local.length || exported.length
+        ? digest([
+            local,
+            exported,
+            ...(members.length
+              ? [members.map((value) => own?.get(value))]
+              : []),
+          ])
+        : "opaque";
     const modules = new Map<string, string[]>();
     const declaring = new Set(local.map((binding) => binding.module));
     if (declaring.size) modules.set(folder, [...declaring].sort());
     for (const [graph, index] of indexes) {
+      const external = graph === folder ? undefined : installedKeys.get(graph);
       const values =
         graph === folder
           ? new Set([type])
           : new Set(
-              keys.members.flatMap((key) => [
-                ...componentValues(index.value(key)),
-              ]),
+              [
+                ...keys.members.map((key) => index.value(key)),
+                ...members.filter((value) => external?.has(value)),
+              ].flatMap((value) => [...componentValues(value)]),
             );
       const paths = new Set(modules.get(graph));
       for (const component of values) {
+        for (const key of external?.get(component) ?? [])
+          paths.add(physical(key));
         for (const binding of authored(graph, component))
           paths.add(binding.module);
         for (const key of declaredExports(declaringKeys(index, component)))
@@ -79,6 +104,7 @@ export function storyRegistrationInputs(
     }
     return {
       keys,
+      installed,
       record: {
         handle,
         identity,

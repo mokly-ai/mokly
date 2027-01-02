@@ -1116,8 +1116,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each setup once, `fileSetup` the setup of the part of a file,
   `stylesheetSetup` the setup of the owner of a `transformViteCss` request,
   and `reactSetup` the setup of the first part with an entry module or a
-  stories file, which selects React. `namedSetup` and `appSetupFolder` read a
-  name.
+  stories file, which selects React. `namedSetup` reads a name, and
+  `graphName` writes it for a split clause.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:
@@ -1667,6 +1667,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   its live export object and its declaring export names to the map that it
   gave `RegistryBridge.useModules`, under its module name with its query
   variant. So a lookup also sees a module that a story loader imports later.
+  With several folder graphs it also gives each module that Node loads to the
+  `InstalledExports` of the graph.
+  [`vite-replay-transport.ts`](./vite-replay-transport.ts) answers the
+  requests of the runner from the recorded fetches.
   `replayViteRenderers` of [`vite-renderer.ts`](./vite-renderer.ts) gives a
   folder graph the renderer of each part that it loads, by part. It loads the
   renderer of a part only when an entry of that part in the graph exports a
@@ -1992,7 +1996,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   value and of its `memo` and `forwardRef` inner types. `storyIndexes` gives
   one `DeclaringPathIndex` for each graph, which every story registration
   shares. `componentMatcher` tests the keys of a story registration against a
-  rendered type in the live exports of a graph, with `matchesComponentChain`.
+  rendered type in the live exports of a graph, and its installed components
+  against the installed modules of the graph, with `matchesComponentChain`.
   `register` stores a
   registration by object in its graph, and with its declaring paths under its
   defining module. Inside `registerEntries`, the registrations share one path
@@ -2021,6 +2026,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which both story lookups use: one wrapper chain holds the first member of
   the other. Below each export, and in a wrapper chain, the helpers read only
   own data properties and stop at a proxy, so no getter runs.
+  [`src/sidecar/story-installed-exports.ts`](./story-installed-exports.ts)
+  holds `InstalledExports`, the installed modules that one folder graph loads
+  through Node. Node gives every graph the same copy of a module, so a story
+  component of an installed module matches by object in each graph whose
+  installed modules export it. `keys` gives the export paths of the story
+  components from one walk, and `has` reads a path in the live exports. Only a
+  generation with two or more folder graphs uses it.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
   graph of its entry. It also holds `renderSession`, which makes the state of
@@ -2435,12 +2447,15 @@ and its location in development JSX.
   of each story registration. The identity of the component is a digest of
   the defining module, the binding name, and the position of a `let` or `var`
   value of each marked member of its wrapper chain, and of its export paths
-  outside stories files. A component without either gets the identity
-  `opaque`. The core then derives the identity from the handle and the
-  closure of the stories file, in
+  outside stories files. The digest also holds the export paths of the
+  installed modules that lead to such a component. A component without a
+  binding and without such an export path gets the identity `opaque`. The core
+  then derives the identity from the handle and the closure of the stories
+  file, in
   [`crates/mokly-graph/src/render_preparation.rs`](../../../../crates/mokly-graph/src/render_preparation.rs).
   The module lists give, for each graph that can reach the component, the
-  modules that define or export it. The keys hold the declaring paths of the
+  modules that define or export it, and for another graph the installed
+  modules that lead to it. The keys hold the declaring paths of the
   registered component and of each member of its wrapper chain, which the
   lookup across folder graphs reads. One `DeclaringPathIndex` of
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) for each graph serves

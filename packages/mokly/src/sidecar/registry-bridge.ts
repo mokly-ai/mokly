@@ -19,7 +19,8 @@ import type {
   DeclaringExports,
   ValueKey,
 } from "./registry-paths.js";
-import { appSetupFolder } from "./vite-setups.js";
+import type { InstalledExports } from "./story-installed-exports.js";
+import { graphName } from "./vite-setups.js";
 
 export interface StyleAdapters {
   styled?: unknown;
@@ -62,17 +63,6 @@ function definitionModules(
     : modules.add(defining);
 }
 
-/**
- * The name of a graph in a split clause: `the Vite setup of` and the base
- * folder of an app setup, or `folder` and the Storybook folder.
- */
-function graphName(graph: string, folder: string): string {
-  const base = appSetupFolder(graph);
-  return base === undefined
-    ? `${folder}${JSON.stringify(graph)}`
-    : `the Vite setup of ${JSON.stringify(base)}`;
-}
-
 function sameImport(a: ViteImportResolution, b: ViteImportResolution): boolean {
   return (
     a.specifier === b.specifier &&
@@ -87,6 +77,8 @@ export class RegistryBridge {
     string,
     ReadonlyMap<string, DeclaringExports>
   >();
+  /** The installed modules of each graph, when several graphs share them. */
+  readonly installed = new Map<string, InstalledExports>();
   private readonly local = new Map<string, WeakMap<object, Registration>>();
   private readonly shared = new Map<string | undefined, RegisteredPaths[]>();
   private readonly registrations = new Set<Registration>();
@@ -102,8 +94,10 @@ export class RegistryBridge {
   useModules(
     graph: string,
     modules: ReadonlyMap<string, DeclaringExports>,
+    installed?: InstalledExports,
   ): void {
     this.modules.set(graph, modules);
+    if (installed) this.installed.set(graph, installed);
   }
 
   /** Share the path walk across definitions during the synchronous entry scan. */
@@ -148,14 +142,26 @@ export class RegistryBridge {
     return paths;
   }
 
-  /** Test registered keys against the component's live bindings in this graph. */
+  /**
+   * Test registered keys against the component's live bindings in this graph,
+   * and the installed components of a registration against its installed exports.
+   */
   componentMatcher(graph: string, type: object, chain: ReadonlySet<object>) {
     const modules = this.modules.get(graph);
     if (!modules) return;
-    return (keys: ComponentChain<ValueKey>) =>
+    const installed = this.installed.get(graph);
+    return (
+      keys: ComponentChain<ValueKey>,
+      components: ComponentChain<object> | undefined,
+    ) =>
       matchesComponentChain(type, chain, keys, (key) =>
         valueAtPath(modules, key),
-      );
+      ) ||
+      (installed !== undefined &&
+        components !== undefined &&
+        matchesComponentChain(type, chain, components, (value) =>
+          chain.has(value) && installed.has(value) ? value : absent,
+        ));
   }
 
   private registrationKeys(graph: string, value: object): ValueKey[] {

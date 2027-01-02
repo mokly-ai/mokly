@@ -28,6 +28,8 @@ interface ComponentRegistration extends StoryRegistration {
   path: string | undefined;
   chain: ComponentChain<object>;
   keys: ComponentChain<ValueKey> | undefined;
+  /** The part of the chain that an installed module of its graph exports. */
+  installed: ComponentChain<object> | undefined;
 }
 
 function identity(value: unknown): value is object {
@@ -84,6 +86,7 @@ export class StoryComponents {
       path: undefined,
       chain,
       keys: undefined,
+      installed: undefined,
       identity: "",
       modules: {},
     };
@@ -95,22 +98,31 @@ export class StoryComponents {
 
   registrationInputs(storiesFiles: readonly string[]): StoryRegistration[] {
     if (!this.records.size) return [];
+    const components = new Set(
+      [...this.records.values()].flatMap(({ chain }) => chain.members),
+    );
     const input = storyRegistrationInputs(
       this.bridge.storyIndexes(),
       this.authored,
       new Set(storiesFiles),
+      new Map(
+        [...this.bridge.installed].map(([graph, installed]) => [
+          graph,
+          installed.keys(components),
+        ]),
+      ),
     );
     const records: StoryRegistration[] = [];
     for (const [folder, { byType }] of this.graphs) {
       for (const [type, registrations] of byType)
         for (const registration of registrations) {
-          const { keys, record } = input(
+          const { keys, installed, record } = input(
             folder,
             type,
             registration.handle,
             registration.contentSlots,
           );
-          Object.assign(registration, record, { keys });
+          Object.assign(registration, record, { keys, installed });
           records.push(record);
         }
     }
@@ -153,7 +165,8 @@ export class StoryComponents {
       if (name === folder) continue;
       for (const records of byType.values())
         for (const record of records)
-          if (record.keys && matches(record.keys)) yield record;
+          if (record.keys && matches(record.keys, record.installed))
+            yield record;
     }
   }
 
