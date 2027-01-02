@@ -13,14 +13,16 @@ interface AuthoredImport {
 
 /**
  * Pass the author's parent URL to Node with the original import conditions. `lookup` marks an
- * `import.meta.resolve`.
+ * `import.meta.resolve`. The result of an earlier call stays as it is.
  */
 export function viteConfigSpecifier(
   specifier: string,
   parent: string,
   lookup = false,
 ): string {
-  return namespace + JSON.stringify([specifier, parent, lookup]);
+  return specifier.startsWith(namespace)
+    ? specifier
+    : namespace + JSON.stringify([specifier, parent, lookup]);
 }
 
 /** The import that `viteConfigSpecifier` passed to Node, or the import itself. */

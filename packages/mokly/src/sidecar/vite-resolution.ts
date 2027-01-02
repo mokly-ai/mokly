@@ -18,7 +18,7 @@ import {
 } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
-import { loaderQuery, nodeFile } from "./vite-node-files.js";
+import { existingFile, loaderQuery } from "./vite-node-files.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import { recordViteImport, viteImportState } from "./vite-package-copies.js";
 import { VitePackageFiles } from "./vite-package-files.js";
@@ -253,26 +253,26 @@ export class ViteLookup {
     importer: string,
     resolve: (specifier: string, parent: string) => string,
   ): string {
-    return recordLookups(this.setupLookups, () =>
-      this.confinedTarget(source, importer, resolve),
+    return this.nodeTarget(source, () =>
+      this.syncTarget(source, importer, resolve),
     );
   }
 
-  private confinedTarget(
-    source: string,
-    importer: string,
-    resolve: (specifier: string, parent: string) => string,
-  ): string {
-    const url = this.syncTarget(source, importer, resolve);
-    const file = nodeFile(url);
+  /** The module of this side for the one that `select` finds for a config. */
+  nodeTarget(source: string, select: () => string): string {
+    return recordLookups(this.setupLookups, () =>
+      this.confined(select(), source),
+    );
+  }
+
+  private confined(url: string, source: string): string {
+    const file = existingFile(url);
     if (file === undefined) return url;
-    const target = new URL(url);
-    const confined = pathToFileURL(
+    const target = pathToFileURL(
       this.resolveFileSync(file, source) + loaderQuery(url),
     );
-    confined.search = target.search;
-    confined.hash = target.hash;
-    return confined.href;
+    ({ search: target.search, hash: target.hash } = new URL(url));
+    return target.href;
   }
 
   syncTarget(
@@ -285,10 +285,8 @@ export class ViteLookup {
     for (const { importer: candidate, keeps } of plan.candidates) {
       try {
         const url = resolve(source, pathToFileURL(candidate).href);
-        const file = nodeFile(url);
-        if (file === undefined) return url;
-        if (!keeps(() => realpathSync(file))) continue;
-        return url;
+        const file = existingFile(url);
+        if (file === undefined || keeps(() => realpathSync(file))) return url;
       } catch (error) {
         if (!viteMissingImport(error)) throw error;
         failure = error;
