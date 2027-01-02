@@ -2,13 +2,16 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { ResolveHookContext } from "node:module";
 import { pathToFileURL } from "node:url";
 
+import { servedBase } from "./base-resolve-hooks.js";
+import { firstLoad, lateAnswer } from "./late-answers.js";
 import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
 import { placeFirst } from "./vite-first-hooks.js";
-import { lateAnswer, recordAnswer, selectedFile } from "./vite-hook-answers.js";
+import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
+  callerFile,
   hasFile,
   keepChoices,
   keepFirst,
@@ -93,7 +96,7 @@ export function observeSelections(): void {
             ? nextResolve(specifier, context)
             : nextResolve(authored.specifier, { ...authored.context });
         if (!outer && !own.ways.has(selectedFile(result.url) ?? ""))
-          result = lateAnswer(authored.context, result);
+          result = lateAnswer(servedBase(), authored.context, result);
         ({ url } = result);
         return result;
       } finally {
@@ -103,6 +106,7 @@ export function observeSelections(): void {
         if (!authored.lookup) endSelection(own, authored, url);
       }
     },
+    load: firstLoad,
   });
 }
 
@@ -203,13 +207,6 @@ export function startRequire(
     const target = selected.get(key);
     if (target) use(callerFile(filename), target, !loaded, !request.target);
   };
-}
-
-/** The path of a caller without the query of `tsx`. Generated code can have none. */
-function callerFile(filename: string | null): string | undefined {
-  return filename?.includes("?")
-    ? nodeFile(pathToFileURL(filename).href)
-    : (filename ?? undefined);
 }
 
 /** Whether a `require` runs now whose module Node did not find yet. */

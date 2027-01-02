@@ -22,8 +22,9 @@ The repository mapping applies to each `import`, `import()`, `require`, and
 loads. This covers a computed name too. A package import of a file in the base
 sources uses the selected installation. The `exports` and `main` of a workspace
 package on the base select its file, also when a `#` name of a manifest stands for
-the package. A file that a module hook of the project gives for a name follows
-the same rule.
+the package. In the Vite adapter, a file that a module hook of a config or a plugin
+gives for a name follows the same order. A load hook of the project still gets the
+address that the hook gave.
 
 ## Order
 

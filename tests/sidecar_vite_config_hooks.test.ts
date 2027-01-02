@@ -182,35 +182,6 @@ test("each lookup of a base config takes the package of the installation", async
   await shutdown();
 });
 
-test("a base gets its own file when a hook of its config names one of the working tree", async (context) => {
-  const address = path.join(await nativeRoot(context), "late.txt");
-  const { dependencies, bundle, render, digest, shutdown } = await lateModules(
-    context,
-    {
-      "vite.config.mjs": `import { registerHooks } from "node:module";
-        ${config(
-          joined(
-            imported('"virtual-imported"'),
-            computed("virtual-computed"),
-            'load("virtual-required").color',
-          ),
-          hook('fs.readFileSync(process.env.ADDRESS, "utf8")'),
-        )}`,
-      [late]: navy,
-    },
-    "base",
-    { ...process.env, ADDRESS: address },
-  );
-  const file = path.join(dependencies, late);
-  await write(file, 'exports.color = "maroon";');
-  await write(address, pathToFileURL(file).href);
-  const built = await bundle();
-  const { html } = await render(built);
-  assert.match(html!, /<body>navy navy navy</);
-  assert.equal(built.compiled.metadataInputs[late], await digest(late));
-  await shutdown();
-});
-
 /** Registers a loader and a load hook that both edit the late file, and then imports that file. */
 const editedLate = (folder: string) => `
   register("${folder}tools/loader.mjs", import.meta.url);

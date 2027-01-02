@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { layoutDigest } from "./layout-facts.js";
 import { linkedPaths } from "./link-routes.js";
@@ -11,6 +12,7 @@ import {
   requestedPath,
 } from "./vite-late-choices.js";
 import type { Choices, Lookup } from "./vite-late-choices.js";
+import { nodeFile } from "./vite-node-files.js";
 import {
   firstManifest,
   firstReadTime,
@@ -209,4 +211,11 @@ export function changeTime(file: string): number {
   } catch {
     return 0;
   }
+}
+
+/** The path of a caller without the query of `tsx`. Generated code can have none. */
+export function callerFile(filename: string | null): string | undefined {
+  return filename?.includes("?")
+    ? nodeFile(pathToFileURL(filename).href)
+    : (filename ?? undefined);
 }

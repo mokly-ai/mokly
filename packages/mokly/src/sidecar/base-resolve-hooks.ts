@@ -16,6 +16,7 @@ import {
   selectedFile,
 } from "./hook-requests.js";
 import type { ActiveHook, Request } from "./hook-requests.js";
+import { sideLoad } from "./late-answers.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import {
@@ -60,7 +61,7 @@ export function registerSideHooks(
   side: HookSide,
   { load, ...hook }: ActiveHook & { load?: LoadHookSync },
 ): void {
-  registerHooks({ resolve: chainedHook(hook.resolve), ...(load && { load }) });
+  registerHooks({ resolve: chainedHook(hook.resolve), ...sideLoad(load) });
   hooks.unshift({ ...hook, side });
 }
 
@@ -295,6 +296,5 @@ function realFile(name: string): string {
   }
 }
 
-function baseSource(paths: ModulePaths, file: string): boolean {
-  return inside(paths.sourceRoot, file) && paths.repositoryOwned(file);
-}
+const baseSource = (paths: ModulePaths, file: string): boolean =>
+  inside(paths.sourceRoot, file) && paths.repositoryOwned(file);
