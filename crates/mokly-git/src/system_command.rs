@@ -51,6 +51,7 @@ pub(crate) fn git_command(
         command.env_remove(variable);
     }
     command.env("GIT_NO_LAZY_FETCH", "1");
+    command.env("GIT_OPTIONAL_LOCKS", "0");
     for (name, value) in environment {
         command.env(name, value);
     }

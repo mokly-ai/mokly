@@ -91,8 +91,7 @@ function checkFonts(
 async function stopSidecar(worker: ReturnType<typeof startSidecar>) {
   const exited = once(worker.child, "exit");
   assert.equal(await worker.call("shutdown"), null);
-  worker.child.kill("SIGKILL");
-  await exited;
+  assert.deepEqual(await exited, [0, null]);
 }
 
 test("Next.js fonts follow the rendered classes and inline family through recipe replay without sidecar writes", async (context) => {
