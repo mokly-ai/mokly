@@ -14,7 +14,8 @@ import { expectPaletteKeys, expectThreadsTab } from "./palette-threads-checks";
  * The panels the viewer's slots open over the stage: the command palette's
  * Threads tab, Share and the projects panel, and where each of their rows leads. History has
  * its own spec, `viewer-history.spec.ts`.
- * Last, the touch targets of the Agent tab's attachment chips on a phone.
+ * Then, the touch targets of the Agent tab's attachment chips on a phone, and
+ * the palette without its keys on a wide touch screen.
  */
 
 /**
@@ -202,4 +203,24 @@ test("the attachment chips keep the 44px touch target on a phone", async ({
   await page.goto(phone("attached"));
   const chip = await measured(page.getByRole("link", { name: shot.name }));
   expect(chip.height).toBeGreaterThanOrEqual(44);
+});
+
+test.describe("on a wide screen with touch alone", () => {
+  test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+
+  test("the palette shows no key strip where no input can hover", async ({
+    page,
+  }) => {
+    await page.goto(
+      pathToFileURL(
+        screenFile("app/viewer/menus/command-palette/threads", "desktop"),
+      ).href,
+    );
+    expect(
+      await page.evaluate(() => matchMedia("(any-hover: none)").matches),
+    ).toBe(true);
+    const strip = page.locator(".fo-canvas-panel .fo-panel-keys");
+    await expect(strip).toHaveCount(1);
+    await expect(strip).toBeHidden();
+  });
 });

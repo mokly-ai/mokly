@@ -143,7 +143,7 @@ then loads it and its own imports at evaluation. A package that a preview
 outside the source root and the selected dependency roots fail closed under the
 [confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files). The
 diagnostic of a transform or resolution failure names the logical module, the
-plugin, and the plugin's message. A failure in a virtual module, also during
+plugin, and the plugin's message, also when the plugin reports a plain object with one. A failure in a virtual module, also during
 evaluation, reads `virtual module imported by {file}`, with the nearest file
 that reaches the module through its importers, so that the author can open it.
 The [setup failure rules](./mokly-vite-adapter-setups.md#setup-failures) give the

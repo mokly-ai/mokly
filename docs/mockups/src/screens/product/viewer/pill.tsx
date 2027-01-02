@@ -11,7 +11,7 @@ import type { SlotBar } from "./published-bar";
 export type ReferenceKind = "branch" | "pullRequest";
 
 /** The size of the pill's glyphs, in px: its leading glyph and chevron. */
-const glyphSize = 14;
+export const glyphSize = 14;
 
 /**
  * What the pill says after its reference: the short SHA of the commit that the
@@ -161,10 +161,16 @@ export function PillState({ meta }: { meta: PillMeta }) {
   );
 }
 
-/** The chevron at the end of the pill, the project control's glyph too. */
-export function PillChevron() {
+/**
+ * The chevron at the end of the pill, the project control's glyph too. In a
+ * waiting pill that serves both compositions, it carries the class of the
+ * composition that it belongs to.
+ */
+export function PillChevron({ part }: { part?: SlotBar["part"] }) {
   return (
-    <span className="fo-canvas-pill-chevron">
+    <span
+      className={["fo-canvas-pill-chevron", part].filter(Boolean).join(" ")}
+    >
       <Icon name="switcher" size={glyphSize} />
     </span>
   );

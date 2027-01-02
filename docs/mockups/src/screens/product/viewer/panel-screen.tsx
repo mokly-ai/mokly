@@ -68,7 +68,9 @@ export function KeyStrip({ rowActive }: PanelKeys) {
  *
  * A panel whose keys move through its rows ends with those keys after its
  * body, as the app's panel does, in a desktop drawing only: a phone's sheet
- * names no keys, because a touch reader has none.
+ * names no keys, because a touch reader has none. The app's sheet also hides
+ * them on a wide screen where no input can hover, so a desktop drawing that a
+ * touch tablet opens shows none.
  */
 export function ViewerPanelScreen({
   id,

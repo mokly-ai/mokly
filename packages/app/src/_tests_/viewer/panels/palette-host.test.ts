@@ -221,7 +221,7 @@ test("the palette offers the projects, Settings and Sign out to a signed-in read
   };
   const done: string[] = [];
   const does = (name: string) => () => void done.push(name);
-  const host = (reader?: Session) =>
+  const palette = (reader?: Session) =>
     renderHook(() =>
       usePaletteHost(
         address,
@@ -240,7 +240,12 @@ test("the palette offers the projects, Settings and Sign out to a signed-in read
           closePanel: does("close"),
         },
       ),
-    ).result.current.actions;
+    ).result.current;
+  const host = (reader?: Session) => palette(reader).actions;
+  assert.equal(
+    palette().tabHref("history"),
+    "/acme/catalogue?viewport=both&label=A%20B&panel=history",
+  );
   const signedIn = host(session(false));
   assert.equal(signedIn.signIn, undefined);
   assert.ok(signedIn.projects && signedIn.settings && signedIn.feedback);

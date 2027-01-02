@@ -8,6 +8,7 @@ import { screenFile } from "./catalogue-paths";
 /**
  * How the publication pill shows a hover and the keyboard's focus: its frame
  * draws both in its own shape, and the focus glow shows whole on every side.
+ * Last, the waiting pill keeps the layout of the loaded pill of each bar.
  */
 
 /** The bars that hold the pill: the package's, and the cloud's own. */
@@ -111,3 +112,54 @@ for (const [bar, path] of bars)
         });
       },
     );
+
+/** Where the visible parts of the page's one shown pill stand in its frame. */
+function pillLayout(page: Page) {
+  return page.evaluate(() => {
+    const shown = (root: ParentNode, part: string) =>
+      [...root.querySelectorAll(part)]
+        .map((element) => element.getBoundingClientRect())
+        .filter((box) => box.width > 0);
+    const pill = [...document.querySelectorAll(".fo-canvas-pill")].find(
+      (element) => element.getBoundingClientRect().width > 0,
+    );
+    if (!pill) throw new Error("the page shows no pill");
+    const frame = pill.getBoundingClientRect();
+    const glyphs = shown(pill, ".fo-canvas-pill-glyph");
+    const reference = shown(pill, ".fo-top-reference")[0];
+    const chevrons = shown(pill, ".fo-canvas-pill-chevron");
+    const rules = shown(pill, ".fo-canvas-pill-rule");
+    const next = rules[0] ?? chevrons[0];
+    if (!reference || !next) throw new Error("the pill misses a part");
+    return {
+      height: frame.height,
+      glyphs: glyphs.map((box) => [box.left - frame.left, box.width]),
+      reference: reference.left - frame.left,
+      afterReference: next.left - reference.right,
+      rules: rules.length,
+      chevrons: chevrons.map((box) => [frame.right - box.right, box.width]),
+    };
+  });
+}
+
+for (const [bar, drawing, size] of [
+  ["a phone's compact bar", "mobile", viewports.mobile],
+  ["a narrow window's compact bar", "desktop", { width: 900, height: 844 }],
+  ["the full bar", "desktop", viewports.desktop],
+] as const)
+  test(
+    "the waiting pill keeps the loaded pill's layout: " + bar,
+    async ({ page }) => {
+      await page.setViewportSize(size);
+      const layoutOf = async (screen: string) => {
+        await page.goto(
+          pathToFileURL(screenFile(screen, drawing, "light")).href,
+        );
+        return pillLayout(page);
+      };
+      const loaded = await layoutOf("app/viewer/pull-request");
+      expect(loaded.glyphs).toHaveLength(1);
+      expect(loaded.chevrons).toHaveLength(1);
+      expect(await layoutOf("app/viewer/loading/project")).toEqual(loaded);
+    },
+  );

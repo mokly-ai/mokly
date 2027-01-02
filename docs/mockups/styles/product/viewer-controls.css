@@ -107,11 +107,12 @@
   pointer-events: none;
 }
 /* While a read decides the reference, the pill holds no control: the
-   reference's placeholder, which takes the muted surface itself, so the pill
-   takes the bar's surface, and the state beside it. */
+   placeholders of a named pill's parts. The reference's placeholder takes the
+   muted surface itself, so the pill takes the bar's surface. The gap and the
+   padding are those inside the Button of a named pill. */
 [data-color-scheme] .fo-canvas-pill-waiting {
-  gap: var(--mk-space-1);
-  padding: 0 var(--mk-space-2) 0 0.625rem;
+  gap: var(--mk-space-2);
+  padding: 0 13px;
   background: var(--mk-color-surface);
 }
 /* The parts that the pill's Button draws, in the pill's 13px interface type.
@@ -169,12 +170,8 @@
 [data-color-scheme] .fo-canvas-pill .mono-value {
   color: var(--mk-color-text-muted);
 }
-[data-color-scheme] .fo-canvas-pill-glyph,
-[data-color-scheme] .fo-canvas-pill-chevron {
-  display: flex;
-  flex: none;
-  align-items: center;
-}
+:where([data-color-scheme]) .fo-canvas-pill-glyph,
+:where([data-color-scheme]) .fo-canvas-pill-chevron,
 :where([data-color-scheme]) .fo-canvas-pill-extra {
   display: flex;
   flex: none;

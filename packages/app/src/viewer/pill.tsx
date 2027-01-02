@@ -13,7 +13,7 @@ import { compactName } from "./resolution";
 export type ReferenceKind = "branch" | "pullRequest";
 
 /** The size of the pill's glyphs, in px: its leading glyph and its chevron. */
-const glyphSize = 14;
+export const glyphSize = 14;
 
 /**
  * What the pill shows of the stage beside the reference: the short SHA of the
