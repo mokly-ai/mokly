@@ -2,8 +2,7 @@
  * Find the modules that `NODE_OPTIONS` names for a process of a base. Node looks them up from the
  * folder in which the process starts, and the base sources have no installed packages.
  */
-import { createHash } from "node:crypto";
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,8 +17,8 @@ export function preloadAnswers(request: PreloadRequest): PreloadAnswer[] {
   const base = realpathSync.native(request.base);
   const installation = realpathSync.native(request.installation);
   return request.preloads.map((preload) => {
-    const { address = null, file } = answer(base, installation, preload);
-    return { address, digest: file === undefined ? null : digest(file) };
+    const { address = null, file = null } = answer(base, installation, preload);
+    return { address, file };
   });
 }
 
@@ -53,14 +52,16 @@ function answer(
 const absolute = (name: string) =>
   path.isAbsolute(name) || /^[a-z][a-z\d+.-]+:/i.test(name);
 
-/** Whether a file is one that the repository can hold, and not one of an installed package. */
+/**
+ * Whether a file is one that the repository can hold, and not one of an installed package or the
+ * map of the packages that Yarn writes.
+ */
 function authored(root: string, file: string): boolean {
-  const own = relativePath(root, file);
-  return own !== undefined && !own.split(path.sep).includes("node_modules");
+  const own = relativePath(root, file)?.split(path.sep);
+  return (
+    !!own && !own.includes("node_modules") && !own.at(-1)!.startsWith(".pnp.")
+  );
 }
-
-const digest = (file: string) =>
-  createHash("sha256").update(readFileSync(file)).digest("hex");
 
 /** What Node finds for a name from a folder: its own answer, and the real file. */
 function found(

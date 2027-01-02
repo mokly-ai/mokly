@@ -59,17 +59,23 @@ modules, and a base installation can lack them or their install scripts.
 ## Render Keys
 
 A page can show a value that one of these modules sets, and no import names the
-module. So the digest of each such file of the repository is a part of every
-[render input key](./mokly-watch.md#invalidation-through-the-render-graph) of its
-side. A page then shows the value of its own side, also when only the module
-changed. The digest holds the files that the value names, and not the files that
-these import. Mokly reads each file once for a side, because a process loads it
-once. So Serve shows an edit of such a file after a restart.
+module. So one digest of the files of the repository among these modules is a part
+of every [render input key](./mokly-watch.md#invalidation-through-the-render-graph)
+of its side. It holds these files in the order of the value, each with its option,
+its path in the source root, the query of its address, and its bytes. A page then
+shows the value of its own side, also when only such a file, its name, or the order
+changed. The digest does not hold the files that these files import.
+
+Node loads each file once in a process. So Serve shows an edit of such a file after
+a restart. Mokly reads the files before it starts the first process of a side.
+After an edit, the keys of this run match no other run, because a render can hold
+the value from before or after the edit.
 
 A module of a package, or outside the repository, moves no key, because both
 sides load the same file. Serve can thus show a stored render of an earlier
-version of such a tool. Mokly knows such a module by its name and starts no process for
-it.
+version of such a tool. Mokly knows the name of an installed package, and a path
+outside the repository or below `node_modules`, and then starts no process to find
+the file. The package map of Yarn is a part of the installation too.
 
 Decision: the keys hold the files that the value names. Rejected: to record each
 file that Node loads before Mokly, because this needs one more module in every
@@ -84,6 +90,12 @@ before each [frame](./mokly-sidecar.md#transport). JSON holds this character onl
 in its escaped form. Mokly shows all text outside the frames in the same way as the
 standard error of the sidecar. A broken frame still stops the command, also when
 another text got into a frame that the sidecar was still writing.
+
+The `marks` field of `hello` asks for the marks. A sidecar of another version can
+ignore the field, and then it answers `hello` without a mark. Mokly accepts this one
+answer, so that the command ends with the
+[version error](./mokly-sidecar.md#lifecycle). This occurs when an upgrade replaces
+the package while Serve runs.
 
 Decision: each frame has a mark. Rejected: one line that starts the frames,
 because a logger also writes after the start, and a thread of the sidecar loads

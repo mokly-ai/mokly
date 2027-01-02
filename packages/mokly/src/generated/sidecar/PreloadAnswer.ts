@@ -7,6 +7,6 @@ export type PreloadAnswer = {
  */
 address: string | null,
 /**
- * The digest of the file that the side loads, when the repository holds this file.
+ * The path of the file that the side loads, when the repository holds this file.
  */
-digest: string | null, };
+file: string | null, };

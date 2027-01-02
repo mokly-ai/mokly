@@ -56,13 +56,28 @@ fn only_marked_text_is_a_frame() {
     }
 }
 
+/// The core then names the two versions.
+#[test]
+fn the_first_answer_of_a_sidecar_of_an_earlier_version_is_a_frame() {
+    let hello = r#"{"id":0,"result":{"version":"0.1.0"}}"#;
+    for size in [1, 7, 4096] {
+        let output = format!("start\n{hello}\n{hello}\n");
+        let (frames, lines) = read(output.as_bytes(), size);
+        assert_eq!(frames, format!("{hello}\n"), "{size}");
+        assert_eq!(lines, ["start", hello], "{size}");
+        let (frames, lines) = read(format!("\u{1e}{{}}\n{hello}\n").as_bytes(), size);
+        assert_eq!(frames, "{}\n", "{size}");
+        assert_eq!(lines, [hello], "{size}");
+    }
+}
+
 #[test]
 fn a_long_line_of_text_stays_bounded() {
-    let text = [&vec![b'x'; PIECE + 1][..], b"\n\x1eframe"].concat();
+    let long = "x".repeat(PIECE - 1);
+    let text = format!("{long}é\n\u{1e}frame");
     for size in [1000, PIECE, text.len()] {
-        let (frames, lines) = read(&text, size);
+        let (frames, lines) = read(text.as_bytes(), size);
         assert_eq!(frames, "frame");
-        let lengths: Vec<_> = lines.iter().map(String::len).collect();
-        assert_eq!(lengths, [PIECE, 1]);
+        assert!(lines == [long.as_str(), "é"], "{size}");
     }
 }

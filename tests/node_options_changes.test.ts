@@ -154,7 +154,7 @@ test("an address of a folder does not count as a module of the base", async (con
   const { href } = pathToFileURL(
     path.join(real, "work/node_modules/hooks/i.mjs"),
   );
-  const answer = { address: href, digest: null };
+  const answer = { address: href, file: null };
   assert.equal(stdout, `${JSON.stringify([answer])}mokly: end\n`);
 });
 

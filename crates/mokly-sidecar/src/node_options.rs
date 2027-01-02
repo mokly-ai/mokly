@@ -30,10 +30,8 @@ pub(crate) struct Preload {
 pub(crate) struct NodeOptions {
     text: String,
     places: Vec<Place>,
-    /// The modules to look up, in their order. An absolute name is not in the list.
+    /// The modules, in their order.
     pub(crate) preloads: Vec<Preload>,
-    /// The modules with an absolute name, which each side loads from the same address.
-    pub(crate) absolute: Vec<Preload>,
     /// The options that change a lookup, as arguments of Node.
     pub(crate) lookup: Vec<String>,
 }
@@ -64,7 +62,7 @@ impl NodeOptions {
     pub(crate) fn parse(text: String) -> Option<Self> {
         let mut tokens = tokens(&text)?.into_iter().peekable();
         let (mut places, mut preloads) = (vec![], vec![]);
-        let (mut absolute, mut lookup) = (vec![], vec![]);
+        let mut lookup = vec![];
         while let Some(token) = tokens.next() {
             let (option, joined) = match token.text.split_once('=') {
                 Some((option, value)) if option.starts_with("--") => (option, Some(value)),
@@ -105,24 +103,22 @@ impl NodeOptions {
             };
             match kind {
                 None => lookup.push(format!("--conditions={value}")),
-                Some(kind) if !is_absolute(&value) => {
+                Some(kind) => {
                     preloads.push(Preload { kind, name: value });
                     places.push(place);
                 }
-                Some(kind) => absolute.push(Preload { kind, name: value }),
             }
         }
         Some(Self {
             text,
             places,
             preloads,
-            absolute,
             lookup,
         })
     }
 
     /// Put each address in the place of its name. A name without an address stays.
-    pub(crate) fn with_addresses(&self, addresses: &[Option<String>]) -> String {
+    pub(crate) fn with_addresses(&self, addresses: &[Option<&str>]) -> String {
         let mut text = self.text.clone();
         for (place, address) in self.places.iter().zip(addresses).rev() {
             if let Some(address) = address {

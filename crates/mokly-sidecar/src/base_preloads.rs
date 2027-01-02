@@ -41,56 +41,45 @@ pub(crate) struct PreloadRequest {
 pub(crate) struct PreloadAnswer {
     /// The address that the base process needs in place of the name.
     pub(crate) address: Option<String>,
-    /// The digest of the file that the side loads, when the repository holds this file.
-    pub(crate) digest: Option<String>,
+    /// The path of the file that the side loads, when the repository holds this file.
+    pub(crate) file: Option<PathBuf>,
 }
 
 impl NodeFactory {
     /// The value of `NODE_OPTIONS` for a base process, or `None` when the inherited value stays.
     /// Node then reports each name that it cannot find itself.
-    pub(super) fn base_options(
-        &self,
-        inherited: &str,
-        node: &Path,
-        entry: &Path,
-        base: &Path,
-    ) -> Option<String> {
-        let installation = self.installation.as_deref()?;
-        let installation = dunce::canonicalize(installation).ok()?;
-        if installation == base {
-            return None;
-        }
-        let options = NodeOptions::parse(inherited.to_owned())?;
-        if options.preloads.is_empty() {
-            return None;
-        }
-        let answers = self.preload_answers(&options, &options.preloads, node, entry, base)?;
-        let addresses: Vec<_> = answers.into_iter().map(|answer| answer.address).collect();
-        if addresses.iter().all(Option::is_none) {
+    pub(super) fn base_options(&self, node: &Path, entry: &Path, root: &Path) -> Option<String> {
+        // Also for the working tree, this reads the files of the modules before a process starts.
+        let known = self.known_preloads(node, entry, root)?;
+        let addresses: Vec<_> = known
+            .answers
+            .iter()
+            .map(|answer| answer.address.as_deref())
+            .collect();
+        if known.installation == root || addresses.iter().all(Option::is_none) {
             return None;
         }
         // A hook of an earlier module can know a name, so an inherited value that works stays.
         let mut trial = Command::new(node);
         trial.arg(program(entry, "preload-trial.js"));
         // Without an answer in time, the value of the project stays too.
-        let started = self.output(trial, base)?.ends_with(END);
-        (!started).then(|| options.with_addresses(&addresses))
+        let started = self.output(trial, root)?.ends_with(END);
+        (!started).then(|| known.options.with_addresses(&addresses))
     }
 
-    /// Ask Node for `preloads` as a process that starts in `base` finds them.
+    /// Ask Node for the modules of `options` as a process that starts in `root` finds them.
     pub(super) fn preload_answers(
         &self,
         options: &NodeOptions,
-        preloads: &[Preload],
+        installation: &Path,
         node: &Path,
         entry: &Path,
-        base: &Path,
+        root: &Path,
     ) -> Option<Vec<PreloadAnswer>> {
-        let installation = dunce::canonicalize(self.installation.as_deref()?).ok()?;
         let request = serde_json::to_string(&PreloadRequest {
-            base: base.to_str()?.to_owned(),
+            base: root.to_str()?.to_owned(),
             installation: installation.to_str()?.to_owned(),
-            preloads: preloads.to_vec(),
+            preloads: options.preloads.clone(),
         })
         .ok()?;
         let mut lookup = Command::new(node);
@@ -100,7 +89,7 @@ impl NodeFactory {
             .arg(program(entry, "preload-lookup.js"))
             .arg(request)
             .env_remove("NODE_OPTIONS");
-        let answers = self.output(lookup, &installation)?;
+        let answers = self.output(lookup, installation)?;
         serde_json::from_str(answers.strip_suffix(END)?).ok()
     }
 

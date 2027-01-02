@@ -1,7 +1,7 @@
 //! Lazy bounded sidecar pool, queueing, retry, recycling, and cancellation.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 
@@ -81,8 +81,6 @@ pub struct Pool {
     pub(super) ready: Arc<Condvar>,
     pub(super) bundle_store: Option<Arc<dyn BundleStore>>,
     pub(super) source_digests: Arc<dyn SourceDigests>,
-    /// The digest for each source root from its first use, because a process loads the files once.
-    pub(super) preloads: Mutex<BTreeMap<PathBuf, Option<String>>>,
 }
 
 impl Pool {
@@ -108,7 +106,6 @@ impl Pool {
             releases: Some(sender),
             bundle_store: None,
             source_digests: Arc::new(SystemSourceDigests),
-            preloads: Mutex::default(),
         };
         pool.start_releases(receiver);
         pool

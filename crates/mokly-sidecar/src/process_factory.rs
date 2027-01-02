@@ -17,6 +17,7 @@ use crate::client::Client;
 use crate::error::{Error, InternalError, Result};
 use crate::pool_options::Launch;
 use crate::postcss_phase::PhaseState;
+use crate::preload_digest::KnownPreloads;
 use crate::process_clock::Wait;
 use crate::process_completion::{ProcessCompletion, complete};
 use crate::process_control::ProcessControl;
@@ -43,6 +44,7 @@ pub struct NodeFactory {
     volumes: Arc<dyn CaptureVolumes>,
     pub(super) threads: Arc<dyn PipeThreads>,
     pub(super) installation: Option<PathBuf>,
+    pub(super) preloads: Mutex<KnownPreloads>,
 }
 
 impl NodeFactory {
@@ -64,6 +66,7 @@ impl NodeFactory {
             volumes: Arc::new(SystemCaptureVolumes),
             threads: Arc::new(SystemPipeThreads),
             installation: None,
+            preloads: Mutex::default(),
         }
     }
 
@@ -142,9 +145,7 @@ impl NodeFactory {
             cfg!(windows),
             self.limit_heap_growth,
         );
-        if let Ok(inherited) = env::var("NODE_OPTIONS")
-            && let Some(options) = self.base_options(&inherited, &node, &launch.entry, &repository)
-        {
+        if let Some(options) = self.base_options(&node, &launch.entry, &repository) {
             command.env("NODE_OPTIONS", options);
         }
         if let Err(source) = self.groups.configure(&mut command) {
