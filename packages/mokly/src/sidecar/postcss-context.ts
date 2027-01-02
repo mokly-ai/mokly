@@ -80,20 +80,23 @@ export function moduleContext(
             text: `${binding}.import(`,
           });
         },
-        MemberExpression({ node }) {
-          if (!vite || node.object.type !== "MetaProperty") return;
-          const { meta, property } = node.object;
-          if (meta.name !== "import" || property.name !== "meta") return;
+        MetaProperty({ node: meta, parent }) {
           if (
-            node.computed
-              ? node.property.type !== "StringLiteral" ||
-                node.property.value !== "resolve"
-              : node.property.type !== "Identifier" ||
-                node.property.name !== "resolve"
+            root ||
+            meta.meta.name !== "import" ||
+            (parent.type !== "MemberExpression" &&
+              parent.type !== "OptionalMemberExpression") ||
+            parent.object !== meta
           )
             return;
-          replacements.set(node.start!, {
-            end: node.end!,
+          const { computed, property } = parent;
+          const name =
+            property.type === "StringLiteral"
+              ? property.value
+              : !computed && property.type === "Identifier" && property.name;
+          if (name !== "resolve") return;
+          replacements.set(parent.start!, {
+            end: parent.end!,
             text: `${binding}.resolve`,
           });
         },

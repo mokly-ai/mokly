@@ -38,6 +38,8 @@ interface RequireLookup {
   packageResolvers?: NodeJS.Require[];
   options?: Parameters<NodeJS.RequireResolve>[1];
   reportTarget?: boolean;
+  resolver?: (file: string) => NodeJS.Require;
+  conditions?: ReadonlySet<string>;
 }
 
 /**
@@ -155,17 +157,17 @@ function requireSource(
   directory: string,
   resolvers: NodeJS.Require[],
   error: unknown,
-  { options, reportTarget }: RequireLookup,
+  lookup: RequireLookup,
 ): RequireResult {
   const pkg = workspacePackage(
     paths,
     name,
     directory,
-    requireRoots(name, resolvers, options),
+    requireRoots(name, resolvers, lookup.options),
   );
   if (!pkg || (!pkg.retry && errorCode(error) !== "MODULE_NOT_FOUND"))
     throw error;
-  return retryRequire(paths, pkg, name, error, reportTarget);
+  return retryRequire(paths, pkg, name, error, lookup);
 }
 
 /** Keep Node's native build in a workspace package. Only a bare name tries package roots. */
@@ -205,8 +207,7 @@ export function resolveRequire(
       selected,
     );
     if (!pkg) return { file: paths.resolveSync(selected, name) };
-    if (pkg.retry)
-      return retryRequire(paths, pkg, name, undefined, reportTarget);
+    if (pkg.retry) return retryRequire(paths, pkg, name, undefined, lookup);
     const declaredTarget = workspaceTarget(
       paths,
       pkg,
@@ -225,15 +226,15 @@ function retryRequire(
   paths: ModulePaths,
   pkg: WorkspacePackage,
   name: string,
-  original?: unknown,
-  reportTarget = false,
+  original: unknown,
+  { reportTarget, resolver = createRequire, conditions }: RequireLookup,
 ): RequireResult {
   const request = pkg.retry ? workspaceRequest(pkg) : undefined;
   let error = original;
   if (request !== undefined) {
     try {
-      const resolver = createRequire(path.join(pkg.root, "package.json"));
-      const selected = resolver.resolve(request);
+      const own = resolver(path.join(pkg.root, "package.json"));
+      const selected = own.resolve(request);
       paths.workspaceLookups.nativeTarget(selected);
       const file = paths.resolveSync(selected, name);
       return reportTarget
@@ -247,7 +248,8 @@ function retryRequire(
       error = failure;
     }
   }
-  const source = workspaceImport(paths, pkg, name, { mainFields: ["main"] });
+  const selection = { mainFields: ["main"], ...(conditions && { conditions }) };
+  const source = workspaceImport(paths, pkg, name, selection);
   if (source !== undefined) return { file: source.file };
   throw error;
 }

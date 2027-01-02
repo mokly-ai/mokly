@@ -6,6 +6,7 @@ import { getCallSites } from "node:util";
 
 import { hasAsynchronousLoader, recordModulePath } from "./postcss-evidence.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
+import { authoredImport } from "./vite-config-specifier.js";
 
 interface RequestScope {
   jsonUrl?: string;
@@ -142,6 +143,10 @@ export function observeModulePaths(): void {
     observer?.deregister();
     observer = register({
       resolve(specifier, context, nextResolve) {
+        const authored = authoredImport(specifier, context);
+        // `importAddress` records the file of its side.
+        if (authored.lookup)
+          return nextResolve(authored.specifier, authored.context);
         const result = nextResolve(specifier, context);
         if (activeRequire?.name === specifier) activeRequire.url = result.url;
         const imported = scope.getStore()?.importRequest;

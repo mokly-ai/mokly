@@ -1,8 +1,13 @@
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
+import { transformSync } from "esbuild";
+
+import { moduleBytes } from "./postcss-evidence.js";
+import { postcssScriptLoaders } from "./postcss-source.js";
 
 const traverse = traverseModule.default;
 const parameters = ["module", "exports", "require", "__dirname", "__filename"];
@@ -17,17 +22,40 @@ type ProjectImport = (
 
 /**
  * The function of a CommonJS module that runs without a bundle. Node starts each `import()` of such
- * a module at Mokly, so `project` loads what Node cannot find from there.
+ * a module at Mokly, so `project` loads what Node cannot find from there. `resolve` takes the place
+ * of `import.meta.resolve`.
  */
-export function localModule(source: string, project: ProjectImport) {
-  const { code, binding } = importCalls(source);
-  if (!binding) return new Function(...parameters, code);
+export function localModule(
+  file: string,
+  project: ProjectImport,
+  resolve: (name: unknown) => string,
+) {
+  const source = moduleBytes(file).toString();
+  let address = "moklyResolve";
+  while (source.includes(address)) address = `_${address}`;
+  const compiled = transformSync(source, {
+    loader: postcssScriptLoaders[path.extname(file)] ?? "js",
+    format: "cjs",
+    sourcefile: file,
+    define: {
+      "import.meta.url": JSON.stringify(pathToFileURL(file).href),
+      "import.meta.dirname": JSON.stringify(path.dirname(file)),
+      "import.meta.filename": JSON.stringify(file),
+      "import.meta.resolve": address,
+    },
+  }).code;
+  const { code, binding } = importCalls(compiled);
+  const names = new Map<string, unknown>();
+  if (code.includes(address)) names.set(address, resolve);
+  if (binding)
+    names.set(binding, (value: unknown, options?: ImportCallOptions) =>
+      localImport(value, options, project),
+    );
+  if (!names.size) return new Function(...parameters, code);
   return new Function(
-    binding,
+    ...names.keys(),
     `return function anonymous(${parameters.join()}) {${code}\n}`,
-  )((value: unknown, options?: ImportCallOptions) =>
-    localImport(value, options, project),
-  ) as (...values: unknown[]) => void;
+  )(...names.values()) as (...values: unknown[]) => void;
 }
 
 async function localImport(
