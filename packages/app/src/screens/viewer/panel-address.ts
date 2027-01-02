@@ -19,17 +19,19 @@ import type { ViewerAddressState } from "./address-state";
 
 const panelKeys = new Set(["panel"]);
 
-/** The page's own address with this panel open, or none: no other byte changes. */
+/** The page's own query with no panel: no other byte changes. */
+export function queryBeneath(search: string): string {
+  const query = removeQueryKeys(search, panelKeys);
+  return query.length > 0 ? `?${query}` : "";
+}
+
+/** The page's own address with this panel open: no other byte changes. */
 export function panelHref(
   pathname: string,
   search: string,
-  panel?: PanelId,
+  panel: PanelId,
 ): string {
-  const query =
-    panel === undefined
-      ? removeQueryKeys(search, panelKeys)
-      : setQueryValue(search, "panel", panel);
-  return query.length > 0 ? `${pathname}?${query}` : pathname;
+  return `${pathname}?${setQueryValue(search, "panel", panel)}`;
 }
 
 /**
@@ -89,7 +91,7 @@ export function usePanelAddress(input: {
   // does nothing.
   const closePanel = useCallback(() => {
     if (undoAddress()) return;
-    writeAddress(panelHref(pathname, search), true);
+    writeAddress(pathname + queryBeneath(search), true);
   }, [pathname, search]);
   const selectScreen = (screen?: string) =>
     go({ selection: sharedScreen(selection, screen), panel }, false);

@@ -3,7 +3,6 @@ import { useRouter } from "expo-router";
 import type { Session } from "../../api/types";
 import { replaceAddress } from "../../navigation/address";
 import { signInHref } from "../../navigation/destinations";
-import { removeQueryKeys } from "../../navigation/query";
 import { openSettingsOver } from "../../settings/dialog-opening";
 import { useThemeChoice } from "../../theme/scheme";
 import type { AccountActions } from "../../viewer/account-menu";
@@ -18,7 +17,7 @@ import type { NewThreadPlace } from "../../viewer/threads/threads-panel";
 
 import { sharedScreen } from "./address-state";
 import type { ViewerAddressState } from "./address-state";
-import { panelHref } from "./panel-address";
+import { panelHref, queryBeneath } from "./panel-address";
 import type { ViewerCatalogue } from "./viewer-catalogue";
 
 /** What the palette reads of the viewer screen, beyond the open panel. */
@@ -93,8 +92,7 @@ export function usePaletteHost(
   const selection = address.state.selection;
   const { go, closePanel } = input;
   // The page beneath the palette: this address as it is, with no panel.
-  const query = removeQueryKeys(search, new Set(["panel"]));
-  const beneath = query ? `?${query}` : "";
+  const beneath = queryBeneath(search);
   const newThread = slots.newThread;
   const router = useRouter();
   return {

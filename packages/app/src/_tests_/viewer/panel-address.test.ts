@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { act, renderHook } from "@testing-library/react";
 import type { DetachedWindowAPI } from "happy-dom";
 
+import { useAddress } from "../../navigation/address";
 import { readQuery } from "../../navigation/query";
 import { viewerPage } from "../../navigation/viewer-path";
 import { usePanelAddress } from "../../screens/viewer/panel-address";
@@ -27,19 +28,23 @@ function written(
     readQuery(viewerPage(pathname, search).query),
     defaults,
   );
-  const { result, unmount } = renderHook(() =>
-    usePanelAddress({
+  const { result, unmount } = renderHook(() => {
+    useAddress();
+    return usePanelAddress({
       pathname,
       search,
       defaults,
       state,
       panel: state.panel,
       closeMenus: () => undefined,
-    }),
-  );
+    });
+  });
   act(() => write(result.current));
+  const left = window.location.pathname + window.location.search;
+  // A step of the reader, after which a close has no entry to step back over.
+  window.dispatchEvent(new PopStateEvent("popstate"));
   unmount();
-  return window.location.pathname + window.location.search;
+  return left;
 }
 
 /** The address left after the reader leaves a snapshot at `search`. */
@@ -57,8 +62,6 @@ test("leaving a publication for a newer one drops only the snapshot from the add
 /** Explicit defaults, an encoded space, an empty value and a bare key. */
 const own = "viewport=both&view=all&label=A%20B&empty=&bare&tag=a%2Cb";
 
-// This test stays before the next one: a close steps back over an entry that
-// an earlier opening pushed, and here no opening came first.
 test("a panel that arrived with its address closes with the rest of it byte for byte", () => {
   for (const [search, closed] of [
     [`?panel=share&${own}`, `?${own}`],
