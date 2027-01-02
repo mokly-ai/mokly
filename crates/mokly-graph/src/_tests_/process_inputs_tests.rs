@@ -10,7 +10,7 @@ use crate::base_files::base_files_tests::files;
 use crate::cache::MemoryCache;
 use crate::cache_handle::{ProcessInputsMock, RenderCacheHandle};
 use crate::comparison_proof::{ComparisonRead, ProofMode};
-use crate::document_store::{DocumentStoreMock, OfferOutcome, Persistence, ReadOutcome, StoreKey};
+use crate::document_store::{DocumentStoreMock, OfferOutcome, Persistence, ReadOutcome};
 use crate::session::Session;
 use crate::types::RenderGeneration;
 use crate::view_validation::ViewValidation;

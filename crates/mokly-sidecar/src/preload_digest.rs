@@ -208,12 +208,17 @@ impl Preloads {
         let file = |at: usize| self.answers.modules.get(at)?.file.as_deref();
         let names: Vec<Value> = (self.options.preloads.iter().enumerate())
             .filter_map(|(at, preload)| {
-                let Some(file) = file(at) else {
-                    return Some(json!([preload.kind, place_in_packages(&preload.name)?]));
+                let (place, end) = match file(at) {
+                    // A module can read the end of its address, and Node loads it again for another
+                    // one.
+                    Some(file) => (path(file), preload.name.find(['?', '#'])),
+                    None => (place_in_packages(&preload.name)?.into(), None),
                 };
-                // A module can read the end of its address, and Node loads it again for another one.
-                let end = preload.name.find(['?', '#']).map(|at| &preload.name[at..]);
-                Some(json!([preload.kind, path(file), end]))
+                Some(json!([
+                    preload.kind,
+                    place,
+                    end.map(|at| &preload.name[at..])
+                ]))
             })
             .collect();
         let named = self

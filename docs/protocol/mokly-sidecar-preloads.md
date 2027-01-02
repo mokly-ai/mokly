@@ -149,8 +149,8 @@ hold the value from before or after the edit. A side whose keys are older than t
 edit then keeps no render for another side or a later run, and takes none.
 
 Mokly does not see these inputs: a file that code reads through `node:fs`, or that a
-thread loads, after the start, a test of whether a file exists, a program other than
-Node that a module starts, and a file of the repository that a tool loads when the value names
+thread loads, after the start, a list of the files of a folder, a test of whether a
+file exists, a program other than Node that a module starts, and a file of the repository that a tool loads when the value names
 only tools. A change in a package without a new version, or in a file outside the
 repository, moves no key too.
 
