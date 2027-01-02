@@ -6,7 +6,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
 import { placeFirst } from "./vite-first-hooks.js";
-import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
+import { lateAnswer, recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
   hasFile,
@@ -88,10 +88,12 @@ export function observeSelections(): void {
       try {
         // No hook of the project gets the name that Mokly gives Node for an import of a config. Vite
         // gives Node such a name for an `import.meta.resolve` too.
-        const result =
+        let result =
           authored.specifier === specifier || authored.lookup
             ? nextResolve(specifier, context)
             : nextResolve(authored.specifier, { ...authored.context });
+        if (!outer && !own.ways.has(selectedFile(result.url) ?? ""))
+          result = lateAnswer(authored.context, result);
         ({ url } = result);
         return result;
       } finally {

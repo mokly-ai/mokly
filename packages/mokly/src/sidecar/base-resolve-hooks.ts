@@ -72,7 +72,7 @@ export function registerSideHooks(
 export function answerResolve(): void {
   if (answered) return;
   answered = true;
-  const native = earlyLookups(() => activeBases().length > 0);
+  const native = earlyLookups(() => servedBase() !== undefined);
   if (!native) return;
   const conditions = resolveConditions();
   if (!conditions)
@@ -160,6 +160,9 @@ function resolveConditions(): string[] | undefined {
   }
 }
 
+/** The paths of the base that a hook serves now. */
+export const servedBase = () => activeBases()[0]?.paths;
+
 function activeBases(from: readonly SideHook[] = hooks): ActiveBase[] {
   return from.flatMap(({ side, ...hook }) => {
     const paths = side()?.base;
@@ -167,9 +170,8 @@ function activeBases(from: readonly SideHook[] = hooks): ActiveBase[] {
   });
 }
 
-function decided(active: readonly ActiveHook[]): boolean {
-  return active.some(({ decides }) => decides);
-}
+const decided = (active: readonly ActiveHook[]): boolean =>
+  active.some(({ decides }) => decides);
 
 /**
  * The file that an importer gets in the working tree. Node answers each call that it can
