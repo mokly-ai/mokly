@@ -72,7 +72,7 @@ export function BillingPane({
   );
   const opensSoon = useOpensSoon("billing");
   // Only a pane that opens under that answer skips its read. The answer can be
-  // minutes old, so the desktop window's focus asks the API itself.
+  // minutes old, so the desktop window's focus and Try again ask the API.
   const [skipsRead, setSkipsRead] = useState(opensSoon);
   const billing = useResource(
     () => readBilling(workspace.id),
@@ -216,7 +216,7 @@ export function BillingPane({
       <PaneError
         title="Billing couldn’t load"
         error={billing.state.error}
-        onRetry={billing.reload}
+        onRetry={readAgain}
       />
     );
   }
