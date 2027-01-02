@@ -3,13 +3,30 @@ import { types } from "node:util";
 type Names = Record<string, unknown>;
 
 const namespaces = new WeakMap<object, Names>();
+const fixedNamespaces = new WeakMap<object, Names>();
+
+/** The names of a CommonJS module for a module that runs without a bundle, which can change them. */
+export function commonJsNames(module: Names): Names {
+  let names = namespaces.get(module);
+  if (!names) {
+    names = Object.defineProperties(
+      {},
+      {
+        ...Object.getOwnPropertyDescriptors(Object(module.default)),
+        default: { value: module.default, enumerable: true },
+      },
+    ) as Names;
+    namespaces.set(module, names);
+  }
+  return names;
+}
 
 /**
- * The names of a CommonJS module for an `import()` that Mokly runs in place of Node. The bundle has
+ * The names of a CommonJS module for an `import()` of a bundled module. The bundle of the file has
  * only the default export. Node reads the names in the source and gives them in a fixed object.
  */
 export function importedNames(module: Names): Names {
-  let names = namespaces.get(module);
+  let names = fixedNamespaces.get(module);
   if (!names) {
     names = Object.freeze(
       Object.create(null, {
@@ -18,7 +35,7 @@ export function importedNames(module: Names): Names {
         [Symbol.toStringTag]: { value: "Module" },
       }),
     ) as Names;
-    namespaces.set(module, names);
+    fixedNamespaces.set(module, names);
   }
   return names;
 }

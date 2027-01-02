@@ -9,7 +9,7 @@ import { importPath } from "./importer-resolution.js";
 import { resolveRecorded } from "./missing-imports.js";
 import { ModulePaths } from "./module-paths.js";
 import type { ModuleSources } from "./module-paths.js";
-import { importedNames } from "./postcss-common-js.js";
+import { commonJsNames, importedNames } from "./postcss-common-js.js";
 import { moduleBytes } from "./postcss-evidence.js";
 import { localModule } from "./postcss-local-imports.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
@@ -21,7 +21,6 @@ import { bareSpecifier } from "./specifier.js";
 let sources: ModulePaths;
 const dynamicFiles = new Set<string>();
 const commonJs = new Map<string, { exports: unknown }>();
-const namespaces = new WeakMap<object, Record<string, unknown>>();
 const requiredFiles = new Map<
   string,
   { named: Set<string>; byPackage: boolean }
@@ -178,24 +177,6 @@ async function importProject(
   }
   loaded.modules.forEach((file) => dynamicFiles.add(file));
   return loaded.commonJs ? commonJsNames(loaded.module) : loaded.module;
-}
-
-/** The names that Node gives to a CommonJS module. The bundle has only the default export. */
-function commonJsNames(
-  module: Record<string, unknown>,
-): Record<string, unknown> {
-  let names = namespaces.get(module);
-  if (!names) {
-    names = Object.defineProperties(
-      {},
-      {
-        ...Object.getOwnPropertyDescriptors(Object(module.default)),
-        default: { value: module.default, enumerable: true },
-      },
-    ) as Record<string, unknown>;
-    namespaces.set(module, names);
-  }
-  return names;
 }
 
 /** Keep synchronous requires and asynchronous imports rooted at the mapped module. */

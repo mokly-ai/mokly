@@ -2055,6 +2055,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `importedNames`, which gives the names of a CommonJS file to an `import()`
   with a computed path in a bundled module. It reads them from the evaluated
   exports, so it can give more names than Node, which reads the source.
+  `commonJsNames` does this for a module that a `require` with a computed name
+  loads.
 - [`src/sidecar/postcss-relative-source.ts`](./postcss-relative-source.ts)
   holds `relativeSource`, which finds the source of a
   [path request](../../../../docs/protocol/mokly-imported-styles-postcss.md#path-requests-of-synchronous-requires)
