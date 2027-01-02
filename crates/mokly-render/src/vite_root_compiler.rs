@@ -42,13 +42,10 @@ impl RootCompiler for ViteRootCompiler {
         Ok(self.transform(root, true)?.0)
     }
 
-    fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
+    fn watch_files(&self, files: &BTreeSet<String>, limit: &FailedLookups) -> Result<WatchInputs> {
         let files = files.iter().map(Name::from);
-        self.base.watched(files, None, &self.transform.replaced())
-    }
-
-    fn limit_places(&self, places: &FailedLookups) -> Result<()> {
-        self.base.limit_places(places)
+        self.base
+            .watched(files, Some(limit), &self.transform.replaced())
     }
 
     fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {

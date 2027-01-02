@@ -202,10 +202,9 @@ fn stamp_of(tree: &MemoryTree) -> InputStamp {
         projections: BTreeMap::new(),
         physical: BTreeMap::from([(LINK.into(), None)]),
         files: FILES.into_iter().map(|path| (path.into(), None)).collect(),
-        assets: BTreeMap::from([
-            ("/repo/logo.svg".into(), None),
-            ("/repo/icon.svg".into(), None),
-        ]),
+        assets: BTreeMap::from(
+            ["/repo/logo.svg", "/repo/icon.svg"].map(|path| (path.into(), None)),
+        ),
         identities: BTreeMap::from([("/repo/input.txt".into(), None)]),
         directories: BTreeMap::from([(("/repo/styles".into(), "**/*.css".into()), None)]),
     }

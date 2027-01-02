@@ -7,6 +7,7 @@ use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 use mokly_css::error::Result;
 use mokly_css::types::{Bundle, StylesheetRoot};
 use mokly_css::watch_inputs::WatchInputs;
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_source_interface::read_evidence::ReadBaseline;
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
@@ -150,14 +151,14 @@ impl RootCompiler for ForkingCompiler {
         .compile(root)
     }
 
-    fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
+    fn watch_files(&self, files: &BTreeSet<String>, limit: &FailedLookups) -> Result<WatchInputs> {
         let watch = self.watch.clone();
         Unimock::new(
             WatchFiles
-                .some_call(matching!(_))
-                .answers_arc(Arc::new(move |_, files| watch(files))),
+                .some_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, files, _| watch(files))),
         )
-        .watch_files(files)
+        .watch_files(files, limit)
     }
 
     fn deferred(&self) -> Option<DeferredCompiler> {
