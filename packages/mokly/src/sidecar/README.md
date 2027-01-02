@@ -349,8 +349,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 
   `mixedLoadHooksSupported` in
   [`src/sidecar/postcss-loader-options.ts`](./postcss-loader-options.ts) tells
-  the Node releases that load CommonJS right when a hook takes part: 22.22.3,
-  24.11.1, 25.1, and later releases of each line. In the other releases, the
+  the Node releases that load a CommonJS module for which an asynchronous loader
+  gives no source: 22.22.3, 24.11.1, 25.1, and later releases of each line. In the other releases, the
   load hook reads the source of a CommonJS module that an asynchronous loader
   leaves empty, such as the one of Storybook. When a hook gives the source of an
   imported CommonJS module, Node can also look up its packages before any resolve
@@ -1469,7 +1469,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node where Node finds a file.
   The early lookup of a module whose source a hook gives calls the function with only
   the request and its caller, on each release. When Node finds nothing for it on a
-  base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
+  base, or for a file of the base a package in a folder above the base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
   `require.resolve`. A package that calls the function in this way, such as `resolve-from`
   or an instrumentation, gets the same.
   So the package is there whenever the project registered its hook,
