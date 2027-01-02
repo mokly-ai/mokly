@@ -2052,8 +2052,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `importPostcssModule`, which bundles the PostCSS module or a plugin module of
   the repository with esbuild.
 - [`src/sidecar/postcss-common-js.ts`](./postcss-common-js.ts) holds
-  `commonJsNames`, which gives the names of a CommonJS file to an `import()`
-  that runs in the PostCSS process. It reads them from the evaluated exports.
+  `importedNames`, which gives the names of a CommonJS file to an `import()`
+  with a computed path in a bundled module. It reads them from the evaluated
+  exports, so it can give more names than Node, which reads the source.
 - [`src/sidecar/postcss-relative-source.ts`](./postcss-relative-source.ts)
   holds `relativeSource`, which finds the source of a
   [path request](../../../../docs/protocol/mokly-imported-styles-postcss.md#path-requests-of-synchronous-requires)

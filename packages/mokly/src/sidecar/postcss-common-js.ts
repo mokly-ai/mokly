@@ -1,56 +1,66 @@
-const namespaces = new WeakMap<object, Record<string, unknown>>();
+import { types } from "node:util";
+
+type Names = Record<string, unknown>;
+
+const namespaces = new WeakMap<object, Names>();
 
 /**
- * The names that Node gives to a CommonJS module. The bundle has only the default export. Node
- * reads the names in the source, so it never finds an index or a built-in property of a function.
+ * The names of a CommonJS module for an `import()` that Mokly runs in place of Node. The bundle has
+ * only the default export. Node reads the names in the source and gives them in a fixed object.
  */
-export function commonJsNames(
-  module: Record<string, unknown>,
-): Record<string, unknown> {
+export function importedNames(module: Names): Names {
   let names = namespaces.get(module);
   if (!names) {
     names = Object.freeze(
       Object.create(null, {
-        ...ownNames(Object(module.default) as Record<string, unknown>),
+        ...exportedNames(Object(module.default) as Names),
         default: { value: module.default, enumerable: true },
         [Symbol.toStringTag]: { value: "Module" },
       }),
-    ) as Record<string, unknown>;
+    ) as Names;
     namespaces.set(module, names);
   }
   return names;
 }
 
-/** Whether the promise of an `import()` would call the module as another promise. */
-export function thenable(names: Record<string, unknown>): boolean {
-  const then = Object.getOwnPropertyDescriptor(names, "then");
-  return !!then?.get || typeof then?.value === "function";
-}
-
-function ownNames(exports: Record<string, unknown>): PropertyDescriptorMap {
-  let own;
+function exportedNames(exports: Names): PropertyDescriptorMap {
+  const list =
+    Array.isArray(exports) ||
+    ArrayBuffer.isView(exports) ||
+    types.isStringObject(exports);
+  let own: [string, PropertyDescriptor | undefined][];
   try {
-    own = Object.entries(Object.getOwnPropertyDescriptors(exports));
+    own = Reflect.ownKeys(exports)
+      .filter((name) => typeof name === "string")
+      .filter((name) => !list || !/^(\d+|length)$/.test(name))
+      .map((name) => [name, Object.getOwnPropertyDescriptor(exports, name)]);
   } catch {
     // A proxy can refuse to name its properties.
     return {};
   }
   return Object.fromEntries(
-    own
-      .filter(([name, { enumerable }]) =>
-        enumerable ? !/^\d+$/.test(name) : !(name in Function),
-      )
-      .map(([name, { enumerable = false, get, value }]) => [
-        name,
-        get
-          ? { enumerable, get: () => read(exports, name) }
-          : { enumerable, value: value as unknown },
-      ]),
+    own.flatMap(([name, property]) => {
+      const { enumerable = false, get, value } = property ?? {};
+      const late = get !== undefined || types.isProxy(exports);
+      // JavaScript gives a function some properties, such as its own `name`.
+      if (typeof exports === "function" && !enumerable && name in Function)
+        return [];
+      // The promise of the `import()` would call a function with this name.
+      if (name === "then" && (late || typeof value === "function")) return [];
+      return [
+        [
+          name,
+          late
+            ? { enumerable, get: () => read(exports, name) }
+            : { enumerable, value: value as unknown },
+        ],
+      ];
+    }),
   );
 }
 
 /** Node gives no value for a getter that throws. */
-function read(exports: Record<string, unknown>, name: string): unknown {
+function read(exports: Names, name: string): unknown {
   try {
     return exports[name];
   } catch {

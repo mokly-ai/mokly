@@ -19,6 +19,10 @@ test("a computed PostCSS import gives the names of a CommonJS file", async (cont
       "module.exports = function plugin() {}; module.exports.postcss = true;",
     "list.cjs": 'module.exports = ["item"];',
     "then.cjs": 'exports.label = "then"; exports.then = () => {};',
+    "own.cjs":
+      'Object.defineProperty(exports, "name", { value: "name" }); exports["01"] = "index";',
+    "proxy.cjs":
+      'module.exports = new Proxy({ label: "raw" }, { get: () => "proxy" });',
     "refused.cjs":
       'module.exports = new Proxy({}, { ownKeys() { throw new Error(); }, get: () => "refused" });',
     "postcss.mjs": `const load = (name) => import(["./", name, ".cjs"].join(""));
@@ -36,7 +40,11 @@ test("a computed PostCSS import gives the names of a CommonJS file", async (cont
         plugin.name,
         list.default[0],
         list[0],
-        (await load("then")).default.label,
+        (await load("then")).label,
+        typeof (await load("then")).default.then,
+        (await load("own")).name,
+        (await load("own"))["01"],
+        (await load("proxy")).label,
         (await load("refused")).default.label,
         names === (await load("names")),
         Object.prototype.toString.call(names).slice(8, -1),
@@ -65,6 +73,6 @@ test("a computed PostCSS import gives the names of a CommonJS file", async (cont
 
   assert.equal(
     /names:\s*(\w+)/.exec(result.text)?.[1],
-    "label_own_hidden_getter__true_plugin__item__then_refused_true_Module",
+    "label_own_hidden_getter__true_plugin__item__then_function_name_index_proxy_refused_true_Module",
   );
 });
