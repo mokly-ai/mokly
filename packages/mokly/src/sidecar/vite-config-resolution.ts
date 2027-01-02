@@ -150,6 +150,8 @@ function registerSetupHooks(): void {
       if (outer) scope.record = load?.record ?? nested ?? outer;
       if (found) scope.nested = nested ?? own?.record ?? outer;
       let selected: string | undefined;
+      // The lookup of a package changes the importer.
+      const asked = { ...context };
       try {
         const select = () => selectModule(specifier, context, nextResolve);
         const result =
@@ -173,7 +175,8 @@ function registerSetupHooks(): void {
         if (setup && !finds) load?.add(result.url, setup);
         return result;
       } finally {
-        if (!resolving) recordSelection(specifier, context, selected);
+        if (!resolving)
+          recordSelection(specifier, asked, selected, scope?.lookup.paths);
         if (outer) Object.assign(scope, { record: outer, nested });
       }
     },

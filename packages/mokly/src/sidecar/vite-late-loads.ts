@@ -3,10 +3,17 @@ import { registerHooks } from "node:module";
 import type { ModuleHooks, ResolveHookContext } from "node:module";
 import { pathToFileURL } from "node:url";
 
+import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
-import { hasFile, keepFirst, keepLast } from "./vite-late-files.js";
-import type { Lookup, Target } from "./vite-late-files.js";
+import type { Lookup } from "./vite-late-choices.js";
+import {
+  hasFile,
+  keepChoices,
+  keepFirst,
+  keepLast,
+} from "./vite-late-files.js";
+import type { Target } from "./vite-late-files.js";
 import { nodeFile, required } from "./vite-node-files.js";
 import { installed, keepCaller, sharedModule } from "./vite-node-loads.js";
 
@@ -16,8 +23,20 @@ interface Selection {
   outer: Selection | undefined;
   /** The lookups in it that found nothing. */
   failed: Lookup[];
-  /** Whether a package name gave each file that Mokly found in it, also among other lookups. */
-  packaged: Map<string, boolean>;
+  /** How Mokly found each file in it. */
+  ways: Map<string, Way>;
+}
+
+/**
+ * The lookups that gave one file. A hook can look up a file in two ways, and it does not tell
+ * which one it returns.
+ */
+interface Way {
+  /** Whether one of them has a package name. */
+  packaged: boolean;
+  lookups: Lookup[];
+  /** The paths of the side, where the lookups belong to one. */
+  paths: ModulePaths | undefined;
 }
 
 /** One `require` that runs now. */
@@ -27,8 +46,12 @@ interface Request {
   found?: boolean;
 }
 
-/** The time of the last use of each target in one hook of a module. */
-export type Uses = Map<Target, number>;
+/** What the plugins use in one hook of a module. */
+export interface Uses {
+  paths: () => ModulePaths;
+  /** The time of the last use of each target. */
+  times: Map<Target, number>;
+}
 
 const active = new AsyncLocalStorage<Uses>();
 /** What each `require` selected. Node runs no hook again for a folder and a name that it knows. */
@@ -50,16 +73,15 @@ let running: Request | undefined;
 let shared: Uses | undefined;
 
 /**
- * Observe each lookup of Node before the hooks of the project, which run from the newest one to
- * the oldest one. So the observer gets the module that Node loads, whatever a hook looked up
- * first.
+ * Observe each lookup of Node before the hooks of the project, which run from the newest one to the
+ * oldest one. So the observer gets the module that Node loads, not one that a hook looked up.
  */
 export function observeSelections(): void {
   observer?.deregister();
   observer = registerHooks({
     resolve(specifier, context, nextResolve) {
       const outer = selection;
-      const own: Selection = { outer, failed: [], packaged: new Map() };
+      const own: Selection = { outer, failed: [], ways: new Map() };
       // A hook can change the context for the next one.
       const authored = authoredImport(specifier, { ...context });
       selection = own;
@@ -71,7 +93,7 @@ export function observeSelections(): void {
       } finally {
         selection = outer;
         // A hook can return the file that it looked up.
-        if (outer) for (const way of own.packaged) keepWay(outer, ...way);
+        if (outer) for (const way of own.ways) keepWay(outer, ...way);
         if (!authored.lookup) endSelection(own, authored.context, url);
       }
     },
@@ -83,41 +105,48 @@ export function observeSelections(): void {
  * `require.resolve` counts for nothing, because only some releases run a hook for it.
  */
 function endSelection(
-  { outer, failed, packaged }: Selection,
+  own: Selection,
   { parentURL, conditions }: ResolveHookContext,
   url: string | undefined,
 ): void {
-  const file = selectedFile(url);
-  // Mokly sees no lookup for an answer that a hook of the project gives itself.
-  const answered = url !== undefined && !packaged.has(file ?? "");
-  if (answered && !required(conditions) && resolvesAddress()) return;
-  const target: Target =
-    url === undefined
-      ? { failed }
-      : {
-          url,
-          ...(file !== undefined && {
-            file,
-            packaged: packaged.get(file) ?? false,
-          }),
-          failed: [],
-        };
+  const { outer, failed, ways } = own;
   if (!required(conditions)) {
-    keepSource(file);
-    use(parentURL, one(target), true);
+    // Mokly sees no lookup for an answer that a hook of the project gives itself.
+    const answered = url !== undefined && !ways.has(selectedFile(url) ?? "");
+    if (answered && resolvesAddress()) return;
+    use(parentURL, one(selectedTarget(own, url)), true);
   } else if (outer) {
     if (url === undefined) outer.failed.push(...failed);
   } else if (running && running.target?.url === undefined) {
     // `tsx` tries more names after a failure. A lookup after a result is one of the module.
+    const target = selectedTarget(own, url);
     target.failed.unshift(...(url ? [] : (running.target?.failed ?? [])));
     running.target = target;
-    keepSource(file);
   }
 }
 
-/** Keep the first state of a file before its module runs, because the module can write it. */
-function keepSource(file: string | undefined): void {
-  if (file !== undefined && !installed(file)) keepFirst(file);
+/** The target of a lookup, with the first states of its files before its module runs. */
+function selectedTarget(
+  { failed, ways }: Selection,
+  url: string | undefined,
+): Target {
+  if (url === undefined) return { failed };
+  const file = selectedFile(url);
+  if (file === undefined) return { url, failed: [] };
+  // The module can write its own file.
+  if (!installed(file)) keepFirst(file);
+  const { packaged = false, lookups = [], paths } = ways.get(file) ?? {};
+  const choices = paths ? keepChoices(paths, lookups, file) : [];
+  return { url, file, packaged, choices, failed: [] };
+}
+
+function keepWay({ ways }: Selection, file: string, way: Way): void {
+  const known = ways.get(file);
+  ways.set(file, {
+    packaged: way.packaged || !!known?.packaged,
+    lookups: [...(known?.lookups ?? []), ...way.lookups],
+    paths: known?.paths ?? way.paths,
+  });
 }
 
 /** The file of a module. A hook of the project can also give an address that names no path. */
@@ -129,31 +158,31 @@ function selectedFile(url: string | undefined): string | undefined {
   }
 }
 
-/** Keep the result of the lookup that Mokly made for the one that runs now. */
+/**
+ * Keep the result of the lookup that Mokly made for the one that runs now. Native code calls a
+ * plugin without the paths of its config.
+ */
 export function recordSelection(
   specifier: string,
   context: ResolveHookContext,
   url: string | undefined,
+  paths = (active.getStore() ?? shared)?.paths(),
 ): void {
   const authored = authoredImport(specifier, context);
   if (running && required(context.conditions)) running.found ||= !!url;
+  if (!selection) return;
   const file = nodeFile(url);
-  if (url === undefined)
-    selection?.failed.push({
-      specifier: authored.specifier,
-      context: { ...authored.context },
+  const lookup = {
+    specifier: authored.specifier,
+    context: { ...authored.context },
+  };
+  if (url === undefined) selection.failed.push(lookup);
+  else if (file !== undefined)
+    keepWay(selection, file, {
+      packaged: bareSpecifier(authored.specifier),
+      lookups: [lookup],
+      paths,
     });
-  else if (selection && file !== undefined)
-    keepWay(selection, file, bareSpecifier(authored.specifier));
-}
-
-/** A hook can look up a file in two ways, and it does not tell which one it returns. */
-function keepWay(
-  { packaged }: Selection,
-  file: string,
-  byPackage: boolean,
-): void {
-  packaged.set(file, packaged.get(file) || byPackage);
 }
 
 /** Start a `require` of `caller`, and return the function that ends it. */
@@ -173,7 +202,7 @@ export function startRequire(
     const key = `${folder}\0${specifier}`;
     if (request.target) selected.set(key, one(request.target));
     const target = selected.get(key);
-    if (target) use(callerFile(filename), target, !loaded);
+    if (target) use(callerFile(filename), target, !loaded, !request.target);
   };
 }
 
@@ -190,7 +219,7 @@ export function requireStarts(): boolean {
 }
 
 function one(target: Target): Target {
-  const { url, packaged, failed } = target;
+  const { url, packaged, choices, failed } = target;
   const key = JSON.stringify(
     url === undefined
       ? failed.map(({ specifier, context }) => [
@@ -198,7 +227,7 @@ function one(target: Target): Target {
           context.parentURL,
           [...context.conditions],
         ])
-      : [url, packaged],
+      : [url, packaged, choices],
   );
   const known = targets.get(key);
   if (known) return known;
@@ -211,6 +240,7 @@ function use(
   caller: string | undefined,
   target: Target,
   starting: boolean,
+  cached = false,
 ): void {
   if (target.url?.startsWith("node:")) return;
   if (starting && caller !== undefined) {
@@ -219,12 +249,11 @@ function use(
     if (!requested.has(target)) edges += 1;
     requested.add(target);
   }
-  if (target.file !== undefined && !installed(target.file))
-    keepLast(target.file);
+  keepLast(target, cached);
   const uses = active.getStore() ?? shared;
   if (!uses) return;
   if (target.file !== undefined) keepFirst(target.file);
-  uses.set(target, Date.now());
+  uses.times.set(target, Date.now());
 }
 
 /** Run a hook of a module, and add the targets that its plugins use. */
