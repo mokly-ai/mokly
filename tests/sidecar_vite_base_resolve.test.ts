@@ -74,6 +74,30 @@ export default { define: { FILES: JSON.stringify(${files}) } };`,
   );
 });
 
+test("a package that finds files as `resolve-from` does finds the ones of a Vite base", async (context) => {
+  const fixture = await baseFixture(context);
+  await fixture.write(
+    "vite.config.mjs",
+    `import Module from "node:module";
+const filename = import.meta.dirname + "/noop.js";
+const paths = Module._nodeModulePaths(import.meta.dirname);
+const from = (name) => {
+  try { return Module._resolveFilename(name, { id: filename, filename, paths }); }
+  catch (error) { return error.code; }
+};
+export default { define: { FILES: JSON.stringify(["color", "size", "absent"].map(from)) } };`,
+  );
+  await fixture.write("src/review.mockup.ts", reviewPage('FILES.join("|")'));
+  const { html } = await fixture.render(await fixture.compile());
+  await fixture.sidecar.call("shutdown");
+  const color = path.join(fixture.root, "packages/color/index.js");
+  const size = path.join(fixture.modules, "size/index.js");
+  assert.ok(
+    html.includes(`<body>${color}|${size}|MODULE_NOT_FOUND</body>`),
+    html,
+  );
+});
+
 test("`require.resolve` on a Vite base keeps the conditions, the caller, and the resolver of the project", async (context) => {
   const preload = path.join(await nativeRoot(context), "preload.cjs");
   // Next.js replaces this function too, and it can give the name of a builtin module.
