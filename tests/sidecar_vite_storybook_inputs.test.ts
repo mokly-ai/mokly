@@ -98,3 +98,50 @@ test("an unused app config does not become a Storybook setup input", async (cont
   );
   assert.equal(result.compiled.metadataInputs["vite.config.mjs"], undefined);
 });
+
+/** A main file that finds `made.json`, and then runs `top` itself and `final` in its hook. */
+const finds = (top: string, final = "") => `import fs from 'node:fs';
+  import { createRequire } from 'node:module';
+  const require = createRequire(import.meta.url);
+  const made = require.resolve('./made.json');
+  const write = () => fs.writeFileSync(made, JSON.stringify(process.hrtime()));
+  ${top}
+  export default { framework: '@storybook/react-vite', viteFinal(config) { ${final} return config; } };`;
+
+test("a Storybook setup can write, or remove again, a file that it finds", async (context) => {
+  for (const source of [
+    finds("write();"),
+    finds("", "write();"),
+    finds("fs.rmSync(made);"),
+  ]) {
+    const fixture = await storySidecar(context, {
+      [`${folder}/main.ts`]: source,
+      [`${folder}/made.json`]: "0",
+      [story]: storySource('"story"'),
+    });
+    const result = await fixture.compile();
+    assert.equal(
+      await renderStory(fixture.worker.sidecar, result),
+      "<output>story</output>",
+    );
+    await fixture.worker.sidecar.call("shutdown");
+  }
+});
+
+test("a Storybook setup cannot write a file that it read or loaded", async (context) => {
+  for (const read of [
+    "fs.readFileSync(made);",
+    "require(made);",
+    "await import('./made.json', { with: { type: 'json' } });",
+  ]) {
+    const fixture = await storySidecar(context, {
+      [`${folder}/main.ts`]: finds(`${read} write();`),
+      [`${folder}/made.json`]: "0",
+    });
+    await assert.rejects(
+      fixture.compile(),
+      /Vite setup changed during compilation at .*made\.json/,
+      read,
+    );
+  }
+});

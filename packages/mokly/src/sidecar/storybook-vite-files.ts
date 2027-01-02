@@ -31,7 +31,11 @@ export async function withStorybookFiles<T>(
   }
 }
 
-export function withNativePackagePaths<T>(run: () => T): T {
+/**
+ * Run a lookup or a record of Mokly itself with the files of the disk. A read in `run` is no read
+ * of Storybook, so the setup can still write the file.
+ */
+export function withNativeFiles<T>(run: () => T): T {
   return active.exit(run);
 }
 
