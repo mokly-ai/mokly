@@ -1,21 +1,44 @@
-//! The links that lead to the folders of template imports and to the files in them, and those on the way
-//! to a missing file. Another target gives other files.
+//! The links that lead to the folders of template imports and to the files in them, those on the way to a
+//! missing file, and those on the way to a folder that a plugin reported. Another target gives other
+//! files.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use super::Plan;
 
-/// The way from the written folder of a template import, from a link that it matches, or from a file
-/// that a lookup did not find.
+/// How many rebuilds in a row the changes of a way start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Limit {
+    /// A template import needs the way, so each change counts.
+    None,
+    /// The changes of the way count by themselves.
+    Own,
+    /// The changes of all such ways count together. A plugin can report a new folder in each run.
+    Shared,
+}
+
+impl Limit {
+    /// The path that counts the changes of the way of `written`, or none without a limit.
+    pub fn counter(self, written: &Path) -> Option<&Path> {
+        match self {
+            Self::None => None,
+            Self::Own => Some(written),
+            Self::Shared => Some(Path::new("")),
+        }
+    }
+}
+
+/// The way from the written folder of a template import, from a link that it matches, from a file that a
+/// lookup did not find, or from a folder that a plugin reported.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TemplateWay {
     /// The real path of the folder or of the file in the last bundle, or the written one without a file.
     pub directory: PathBuf,
     /// Each link on the way with its written target, and the first missing entry without one.
     pub places: BTreeMap<PathBuf, Option<PathBuf>>,
-    /// Whether its changes start only some rebuilds in a row. No template import needs the way.
-    pub limited: bool,
+    /// What counts its changes.
+    pub limit: Limit,
 }
 
 /// The ways by their written paths.
@@ -28,6 +51,7 @@ impl Plan {
         let ways = ways.iter();
         self.template_ways
             .extend(ways.map(|(written, way)| (written.clone(), way.clone())));
+        self.collect_places();
     }
 
     /// The way of each folder where a template import starts, and of each link that one matches.
@@ -54,10 +78,10 @@ impl Plan {
         places.filter(|path| path.starts_with(&self.repository) && !self.generated(path))
     }
 
-    /// The places of all ways that get a watch.
-    pub(super) fn template_places(&self) -> impl Iterator<Item = &PathBuf> {
+    /// A plan can have thousands of ways, so no look at one path reads each of them.
+    fn collect_places(&mut self) {
         let ways = self.template_ways.values();
-        ways.flat_map(|way| self.places(way))
+        self.way_places = ways.flat_map(|way| self.places(way)).cloned().collect();
     }
 
     /// Keep the places of `previous` beside those of this plan.
@@ -70,5 +94,6 @@ impl Plan {
                 place.or_insert_with(|| target.clone());
             }
         }
+        self.collect_places();
     }
 }

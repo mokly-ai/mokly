@@ -44,7 +44,7 @@ struct Resolution<'a> {
 pub(super) struct PlanInputs<'a> {
     config: Cow<'a, ResolvedConfig>,
     sources: Cow<'a, [String]>,
-    directories: Cow<'a, [DirectoryDependency]>,
+    pub(super) directories: Cow<'a, [DirectoryDependency]>,
     resources: BTreeSet<String>,
     resolution: Option<Resolution<'a>>,
     stylesheet_resolution: WatchInputs,
@@ -52,8 +52,8 @@ pub(super) struct PlanInputs<'a> {
     blocked: BTreeSet<PathBuf>,
     /// The real folder of each rule folder behind a link.
     rule_links: RuleLinks,
-    /// The links to each folder where a template import starts.
-    template_ways: TemplateWays,
+    /// The links to each place that `serve_watch_dangling::ways` and `serve_watch_folders::ways` find.
+    pub(super) template_ways: TemplateWays,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }

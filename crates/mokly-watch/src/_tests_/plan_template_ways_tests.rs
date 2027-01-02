@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use crate::plan::{Plan, TemplateWay, TemplateWays};
+use crate::plan::{Limit, Plan, TemplateWay, TemplateWays};
 use crate::plan_tests::config;
 
 fn ways(written: &str, places: &[&str]) -> TemplateWays {
@@ -13,7 +13,7 @@ fn ways(written: &str, places: &[&str]) -> TemplateWays {
     let way = TemplateWay {
         directory: "/repo/v1".into(),
         places: places.collect(),
-        limited: false,
+        limit: Limit::None,
     };
     BTreeMap::from([(written.into(), way)])
 }

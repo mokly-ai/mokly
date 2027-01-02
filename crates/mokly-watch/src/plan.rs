@@ -20,7 +20,7 @@ mod setup;
 mod template_ways;
 mod templates;
 
-pub use template_ways::{TemplateWay, TemplateWays};
+pub use template_ways::{Limit, TemplateWay, TemplateWays};
 pub use templates::Entry;
 
 /// Resolved watch inputs and precomputed ancestor lookup for one catalogue state.
@@ -42,6 +42,8 @@ pub struct Plan {
     /// The folders that the template imports read, for each lookup.
     template_folders: BTreeMap<PathBuf, Vec<TemplateFolder>>,
     template_ways: TemplateWays,
+    /// The places of these ways that get a watch.
+    way_places: BTreeSet<PathBuf>,
     /// Files that end the way to a folder.
     blocked: BTreeSet<PathBuf>,
     root_index: HashSet<PathBuf>,
@@ -218,7 +220,7 @@ impl Plan {
         let mut targets = self.roots.clone();
         targets.extend(self.resolution_directories.keys().cloned());
         targets.extend(self.template_folders.keys().cloned());
-        targets.extend(self.template_places().cloned());
+        targets.extend(self.way_places.iter().cloned());
         let mut scanned = HashMap::new();
         for path in self.exact.keys() {
             if !path

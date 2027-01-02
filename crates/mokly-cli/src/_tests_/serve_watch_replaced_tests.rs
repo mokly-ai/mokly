@@ -59,6 +59,7 @@ fn replacements(changed: [&[&str]; 2], linked: bool, watched: &'static [&str]) -
                     _ => path.into(),
                 }))
             })),
+        ObserversMock::link.each_call(matching!(_)).returns(None),
         ObserversMock::placed
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path| Some(own(path)))),

@@ -1,6 +1,6 @@
 # Watch Denial Rules
 
-Status: After Serve attaches its watcher, it checks for changes that the watcher missed. That check can read the modification time of a linked file outside the watched folders and start a rebuild. The linked file time item (`plans/follow-ups/linked-file-time-read-leaves-watch-bounds.md`) decides which file the check reads. Serve stays on the farther copy of a package when a linked folder of a nearer copy gets another target and a stylesheet of the Vite adapter imports the package, until the moved package folder item (`plans/follow-ups/vite-stylesheet-misses-a-moved-package-folder-link.md`) adds the watch.
+Status: After Serve attaches its watcher, it checks for changes that the watcher missed. That check can read the modification time of a linked file outside the watched folders and start a rebuild. The linked file time item (`plans/follow-ups/linked-file-time-read-leaves-watch-bounds.md`) decides which file the check reads. Serve stays on the farther copy of a package when a linked folder of a nearer copy gets another target and a stylesheet of the Vite adapter imports the package, until the moved package folder item (`plans/follow-ups/vite-stylesheet-misses-a-moved-package-folder-link.md`) adds the watch. Under the Vite adapter, Serve misses a new target of each link to a reported folder, until the scan scope item (`plans/follow-ups/vite-tailwind-scan-scopes.md`) records such folders.
 
 This page continues the [watched catalogue contract](./mokly-watch.md). It
 defines the directories that watch traversal prunes, the exact inputs that it
@@ -75,6 +75,21 @@ in turns some time after each rebuild. So one way starts at most ten rebuilds in
 row, each at most 30 seconds after the one before. The time of the rebuilds does not
 count. A later change waits for the next rebuild, or counts again after a pause of
 30 seconds. A way that a template import also needs has no such limit.
+
+## Links To A Reported Folder
+
+A [plugin can report a folder](./mokly-imported-styles-postcss.md#dependency-inventory)
+behind more than one link. Serve watches the written path of the folder and its real
+path. It also watches each other link in the repository on the way between them. A
+rebuild starts when such a link gets another target, disappears, or becomes a folder.
+It also starts when that happened during the build that reported the folder, good or
+failed. The same link that comes again starts none.
+
+At the limit of the platform, Serve gives up these watches first, like those of the
+last section. The limits of that section hold too, with one difference. A plugin can
+report a new folder in each run, so all these ways share one count of ten rebuilds in
+a row. Decision: a shared count. Rejected: one count for each way, because a plugin
+with a new folder in each run then starts rebuilds without end.
 
 ## Resource Discovery
 
