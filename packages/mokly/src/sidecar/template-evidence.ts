@@ -66,9 +66,9 @@ export function limitedPlaces(
 ): Pick<CompiledGeneration, "limitedPlaces"> {
   const files = limitedFiles(requests.map(({ lookups }) => lookups));
   const names = requests.flatMap((paths) =>
-    [...paths.lookups.limited, ...paths.lookups.vacancies]
+    [...paths.lookups.limited]
       .filter((file) => files.has(file))
-      .map((file) => paths.metadataName(file)),
+      .map((file) => paths.name(file)),
   );
   return names.length ? { limitedPlaces: [...new Set(names)].sort() } : {};
 }

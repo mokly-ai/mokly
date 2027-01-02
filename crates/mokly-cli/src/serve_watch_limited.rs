@@ -13,7 +13,7 @@ use mokly_watch::plan::{Limit, Plan, TemplateWays};
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_plan::PlanInputs;
 use crate::serve_watch_state::State;
-use crate::serve_watch_ways::{present, route};
+use crate::serve_watch_ways::present;
 
 /// Follow the limited places of the good build of `prepared`.
 pub(super) fn follow(inputs: &mut PlanInputs<'_>, prepared: &PreparedServe, files: &dyn Observers) {
@@ -34,21 +34,23 @@ pub(super) fn follow(inputs: &mut PlanInputs<'_>, prepared: &PreparedServe, file
     }
 }
 
-/// The adopted plan without the exact watch of each place that the last failed build found without a
-/// file. That watch has no limit, and the good build can have read a file there.
+/// The adopted plan, where each place that the last failed build found without a file has only its
+/// way. An exact watch has no limit, and the good build can have read a file there.
 pub(super) fn adopted(state: &State) -> Plan {
     let mut plan = state.plan.clone();
     let ways = state.repairs.iter().flat_map(|repairs| &repairs.ways);
-    for (place, _) in ways.filter(|(_, way)| way.limit == Limit::Place) {
-        plan.exact.remove(place);
-    }
+    let limited = ways.filter(|(_, way)| way.limit == Limit::Place);
+    let limited = limited.map(|(place, way)| (place.clone(), way.clone()));
+    let limited: TemplateWays = limited.collect();
+    plan.exact.retain(|path, _| !limited.contains_key(path));
+    plan.follow_templates(&limited);
     plan
 }
 
-/// Whether `path` is a limited place. Its way counts each file there, also after a failure.
-pub(super) fn holds(plan: &Plan, path: &Path) -> bool {
-    let way = plan.template_ways().get(path);
-    way.is_some_and(|way| way.limit == Limit::Place)
+/// Whether a file that the bundle looked for came with the folder at the limited place `path`.
+pub(super) fn filled(plan: &Plan, path: &Path, files: &dyn Observers) -> bool {
+    let mut below = plan.exact.keys().filter(|file| file.starts_with(path));
+    plan.limits(path) && below.any(|file| files.entry(file).file)
 }
 
 /// The inputs of a failed build without its limited places.
@@ -62,8 +64,8 @@ pub(super) fn inputs(lookups: &CompileLookups, repository: &Path) -> WatchInputs
 pub(super) fn ways(reads: &ReadStates, files: &dyn Observers) -> TemplateWays {
     let ways = reads.limited().into_iter().map(|place| {
         let mut way = present(&place, Limit::Place, files);
-        if let Some(end) = route(&place, files).end {
-            way.places.entry(end).or_insert(None);
+        if files.entry(&way.directory).file {
+            way.places.insert(way.directory.clone(), None);
         }
         (place, way)
     });

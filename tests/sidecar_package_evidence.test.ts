@@ -9,8 +9,8 @@ import { withPackages } from "../packages/mokly/src/sidecar/template-evidence.js
 function request(record: (lookups: LookupRecord) => void): ModulePaths {
   const lookups = new LookupRecord();
   record(lookups);
-  const metadataName = (file: string) => file.slice(1);
-  return { lookups, metadataName } as unknown as ModulePaths;
+  const name = (file: string) => file.slice(1);
+  return { lookups, name } as unknown as ModulePaths;
 }
 
 test("a folder of a passed package copy has a name of its own beside the start folders", () => {
@@ -30,8 +30,6 @@ test("a limited place that another lookup needs has no limit", () => {
     for (const name of ["read", "missing", "vacant", "a", "b.js"])
       lookups.limit(`/ui/${name}`);
     lookups.vacancy("/ui/b.js/index.js");
-    lookups.vacancy("/ui/b.js/lib/index.js");
-    lookups.vacancy("/ui/b.jsx");
   });
   const second = request((lookups) => {
     lookups.file("/ui/read");
@@ -41,11 +39,6 @@ test("a limited place that another lookup needs has no limit", () => {
     lookups.limit("/ui/a");
   });
   assert.deepEqual(withPackages({}, first, second), {
-    limitedPlaces: [
-      "ui/a",
-      "ui/b.js",
-      "ui/b.js/index.js",
-      "ui/b.js/lib/index.js",
-    ],
+    limitedPlaces: ["ui/a", "ui/b.js"],
   });
 });

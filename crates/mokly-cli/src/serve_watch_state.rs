@@ -180,7 +180,7 @@ impl Retry {
     pub(super) fn accepts(&self, event: &Event) -> bool {
         matches!(event.kind, Kind::File | Kind::Membership)
             && !self.active.denied(&event.path, false)
-            && !serve_watch_limited::holds(&self.active, &event.path)
+            && !self.active.limits(&event.path)
             && event.path.parent().is_none_or(|directory| {
                 !self.adopted.only_linked(directory)
                     && !self.adopted.only_template(directory)

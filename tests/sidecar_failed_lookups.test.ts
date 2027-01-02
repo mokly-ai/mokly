@@ -223,7 +223,7 @@ test("the files of a failure leave room for its message", async (context) => {
   assert.equal(lookups[`0${"x".repeat(200)}`], "gone");
 });
 
-test("a failure names its limited places and the absent files below them", async (context) => {
+test("a failure names its limited places and keeps the absent files below them exact", async (context) => {
   const root = await nativeRoot(context);
   const paths = await ModulePaths.create(bundleParams({ sourceRoot: root }));
   const at = (name: string) => path.join(root, name);
@@ -231,7 +231,7 @@ test("a failure names its limited places and the absent files below them", async
   for (const name of ["ui/a.js/index.js", "ui/b.js", "ui/c.js"])
     paths.lookups.vacancy(at(name));
   assert.deepEqual(failedLookups(paths, new Map()), {
-    "ui/a.js/index.js": "limited",
+    "ui/a.js/index.js": null,
     "ui/b.js": null,
     "ui/c.js": null,
     "ui/a.js": "limited",

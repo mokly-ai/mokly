@@ -145,7 +145,12 @@ export function copyPlace(
     : folderAt(place.file) && !inside(place.file, kept)
       ? "hidden"
       : "present";
-  return { file: place.file, state };
+  // A file can also take the place of a link that leads to the folder.
+  const above = state === "hidden" && lookupPlace(paths, path.dirname(file));
+  return {
+    file: above ? path.join(above.file, path.basename(file)) : place.file,
+    state,
+  };
 }
 
 function packageCopy(

@@ -26,6 +26,9 @@ use crate::serve_watch_ways::serve_watch_ways_tests::{Project, project};
 const COPY: &str = "kit/ui";
 const PLACE: &str = "kit/ui/theme.js";
 
+/// A file that the build looked for in a folder at the place.
+const BELOW: &str = "kit/ui/theme.js/index.js";
+
 /// Serve ends a build that found no file at the place.
 type End = fn(&Project, Arc<ReadStates>);
 
@@ -45,16 +48,20 @@ fn installed(folder: bool) -> Project {
 
 fn named() -> WatchInputs {
     WatchInputs {
-        files: BTreeSet::from([PLACE.into(), format!("{COPY}/package.json")]),
+        files: BTreeSet::from([PLACE.into(), BELOW.into(), format!("{COPY}/package.json")]),
         ..WatchInputs::default()
     }
 }
 
 /// A build that finds no file at the place, and then `write` runs before its `end`.
 fn build(project: &Project, end: End, write: impl FnOnce()) {
+    build_at(project, PLACE, end, write);
+}
+
+fn build_at(project: &Project, place: &str, end: End, write: impl FnOnce()) {
     serve_watch_state::begin(&project.state, &project.files);
     let reads = ReadStates::new(Arc::new(WorkingTree));
-    reads.limit(&project.at(PLACE));
+    reads.limit(&project.at(place));
     write();
     end(project, Arc::new(reads));
 }
@@ -117,7 +124,7 @@ fn fill(project: &Project) {
 }
 
 fn clear(project: &Project) {
-    let _ = fs::remove_dir(project.at(PLACE));
+    let _ = fs::remove_dir_all(project.at(PLACE));
     let _ = fs::remove_file(project.at(PLACE));
 }
 
@@ -193,5 +200,36 @@ fn a_program_that_fills_a_limited_place_after_each_build_stops_after_ten() {
             changed(&project).is_some()
         });
         assert_eq!(rebuilds.count(), 10);
+    }
+}
+
+#[test]
+fn a_program_that_fills_another_limited_place_after_each_build_stops_after_ten() {
+    for end in ENDS {
+        let project = installed(false);
+        let now = project.files.now();
+        let rebuilds = (0..15).filter(|run| {
+            let place = format!("{COPY}/theme-{run}.js");
+            build_at(&project, &place, end, || ());
+            rest(&project, now + Duration::from_secs(*run));
+            fs::write(project.at(&place), "").unwrap();
+            project.action(&place, Kind::Membership).is_some()
+        });
+        assert_eq!(rebuilds.count(), 10);
+    }
+}
+
+#[test]
+fn each_file_that_comes_with_the_folder_at_a_limited_place_starts_a_rebuild() {
+    let project = installed(false);
+    let now = project.files.now();
+    for run in 0..15 {
+        clear(&project);
+        build(&project, adopt, || ());
+        rest(&project, now + Duration::from_secs(run));
+        fs::create_dir(project.at(PLACE)).unwrap();
+        assert_eq!(changed(&project), None, "an empty folder");
+        fs::write(project.at(BELOW), "").unwrap();
+        assert_eq!(changed(&project), Some(Action::Rebuild), "run {run}");
     }
 }

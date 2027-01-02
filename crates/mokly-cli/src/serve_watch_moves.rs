@@ -9,6 +9,7 @@ use mokly_watch::event::{Action, Event};
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch_files::{self, Observers};
+use crate::serve_watch_limited;
 use crate::serve_watch_state::State;
 
 /// The rebuilds in a row that the changes of one way to a missing file start.
@@ -145,7 +146,8 @@ pub(super) fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) 
 pub(super) fn classify(plan: &Plan, event: &Event, files: &dyn Observers) -> Option<Action> {
     let action = plan.classify(event);
     let mut replaced = plan.replaced(event);
-    if action < Some(Action::Rebuild) && replaced.any(|file| files.leads_on(file)) {
+    let filled = || serve_watch_limited::filled(plan, &event.path, files);
+    if action < Some(Action::Rebuild) && (replaced.any(|file| files.leads_on(file)) || filled()) {
         return Some(Action::Rebuild);
     }
     action

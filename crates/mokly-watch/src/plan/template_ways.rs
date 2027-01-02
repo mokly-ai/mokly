@@ -14,7 +14,8 @@ pub enum Limit {
     None,
     /// The changes of the way count by themselves.
     Own,
-    /// As `Own`. The way ends at a place that needs a file, and a folder there counts as none.
+    /// The way ends at a place that needs a file, and a folder there counts as none. The changes of
+    /// all such ways count together, because a build can fill another place in each run.
     Place,
     /// The changes of all such ways count together. A plugin can report a new folder in each run.
     Shared,
@@ -25,7 +26,8 @@ impl Limit {
     pub fn counter(self, written: &Path) -> Option<&Path> {
         match self {
             Self::None => None,
-            Self::Own | Self::Place => Some(written),
+            Self::Own => Some(written),
+            Self::Place => Some(Path::new("/")),
             Self::Shared => Some(Path::new("")),
         }
     }
@@ -72,6 +74,12 @@ impl Plan {
             move |place: &PathBuf| place.starts_with(path) || place.parent() == path.parent();
         let ways = self.template_ways.iter();
         ways.filter(move |(_, way)| self.places(way).any(&through))
+    }
+
+    /// Whether `path` is a place that needs a file and whose way has a limit.
+    pub fn limits(&self, path: &Path) -> bool {
+        let way = self.template_ways.get(path);
+        way.is_some_and(|way| way.limit == Limit::Place)
     }
 
     /// The places of `way` that get a watch.

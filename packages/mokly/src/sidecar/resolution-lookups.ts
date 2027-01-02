@@ -1,5 +1,4 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import path from "node:path";
 
 import type { LayoutFact, LayoutFacts } from "./layout-facts.js";
 import type { OpenLookup } from "./lookup-winners.js";
@@ -147,10 +146,7 @@ export function recordLookups<T>(record: LookupRecord, run: () => T): T {
   return active.run([...(active.getStore() ?? []), record], run);
 }
 
-/**
- * The limited places of `records` that no other lookup needs, and the absent
- * files below each. A file in place of a folder is a change for these files too.
- */
+/** The limited places of `records` that no other lookup needs. */
 export function limitedFiles(
   records: ReadonlyArray<
     Pick<LookupRecord, "absences" | "files" | "limited" | "vacancies">
@@ -160,13 +156,5 @@ export function limitedFiles(
   for (const { files, absences, vacancies } of records)
     for (const needed of [files, absences, vacancies])
       for (const file of needed) places.delete(file);
-  if (!places.size) return places;
-  const below = records.flatMap(({ vacancies }) =>
-    [...vacancies].filter((file) => {
-      for (let at = path.dirname(file); ; at = path.dirname(at))
-        if (places.has(at)) return true;
-        else if (at === path.dirname(at)) return false;
-    }),
-  );
-  return new Set([...places, ...below]);
+  return places;
 }

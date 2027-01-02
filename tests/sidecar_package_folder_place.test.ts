@@ -39,10 +39,7 @@ function assertPlaces({ compiled }: BundleResult, base = "") {
   for (const file of limited)
     assert.ok(compiled.limitedPlaces?.includes(file), file);
   for (const file of compiled.limitedPlaces ?? [])
-    assert.ok(
-      limited.some((place) => `${file}/`.startsWith(`${place}/`)),
-      file,
-    );
+    assert.ok(limited.includes(file), file);
   const input = (file: string) => compiled.metadataInputs[base + file];
   assert.equal(input(`${near}/part.js`), null, "a folder in a passed copy");
   assert.equal(input(`${far}/dir.js`), null, "a folder in the supplying copy");
@@ -60,6 +57,22 @@ test("a bundle records a folder in place of a package file as an absent file", a
   await sidecar.call("hello");
   const params = { ...nativeParams(root), entryFiles: ["near/entry.mjs"] };
   assertPlaces(await sidecar.call<BundleResult>("bundle", params));
+  await sidecar.call("shutdown");
+});
+
+test("a bundle names the written place of a link that leads to a folder", async (context) => {
+  const root = await nativeRoot(context);
+  await install(root);
+  await write(path.join(root, "near/entry.mjs"), 'import "shared/part";');
+  await fs.rmdir(path.join(root, near, "part.js"));
+  await fs.mkdir(path.join(root, near, "other"));
+  await fs.symlink("other", path.join(root, near, "part.js"), "junction");
+  const sidecar = startSidecar(context);
+  await sidecar.call("hello");
+  const params = { ...nativeParams(root), entryFiles: ["near/entry.mjs"] };
+  const { compiled } = await sidecar.call<BundleResult>("bundle", params);
+  assert.deepEqual(compiled.limitedPlaces, [`${near}/part.js`]);
+  assert.equal(compiled.metadataInputs[`${near}/part.js`], null);
   await sidecar.call("shutdown");
 });
 
