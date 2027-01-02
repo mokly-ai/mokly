@@ -1433,13 +1433,13 @@
     "oldId": "settings-sections",
     "path": "app/settings/sections",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/sections/index.mockup.tsx"
   },
   {
     "oldId": "settings-sections-empty",
     "path": "app/settings/sections/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx",
+    "module": "docs/mockups/src/entries/app/settings/sections/index.mockup.tsx",
     "parent": "app/settings/sections",
     "slug": "empty"
   },
@@ -1447,7 +1447,7 @@
     "oldId": "settings-sections-loading",
     "path": "app/settings/sections/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx",
+    "module": "docs/mockups/src/entries/app/settings/sections/index.mockup.tsx",
     "parent": "app/settings/sections",
     "slug": "loading"
   },
@@ -1455,7 +1455,7 @@
     "oldId": "settings-sections-error",
     "path": "app/settings/sections/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx",
+    "module": "docs/mockups/src/entries/app/settings/sections/index.mockup.tsx",
     "parent": "app/settings/sections",
     "slug": "error"
   },

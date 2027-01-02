@@ -103,8 +103,9 @@ Pending usage is neither empty nor unavailable. The Highlight components
 switch uses `Waiting for the component preview.` until ready usage is adopted
 into the mounted frame, as the head of the Layers tree does. Usage adopted
 during mounting reaches the frame before it is ready, so Highlight cannot use
-older usage. A detail that fails to load keeps inspection unavailable and
-offers recovery through the entry's retry control, never the empty-view copy.
+older usage. A detail that fails to load keeps inspection unavailable with the
+reason `This preview could not be loaded.`, and offers recovery through the
+entry's retry control, never the waiting or the empty-view copy.
 
 Repeated instances stay individually selectable. Selecting an instance reveals
 its props and allows opening the canonical component page without losing the

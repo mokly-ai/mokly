@@ -52,15 +52,12 @@ function record(file: string): void {
   );
 }
 
-/** Add the files below `sourceRoot` to the result of a render. */
-export function withLateLoads<T extends object>(
-  sourceRoot: string,
-  result: T,
-): T & { repositoryLoads?: Record<string, string> } {
-  if (!loads.size) return result;
+/** The files below `sourceRoot`, by their path there. */
+export function lateLoads(sourceRoot: string): Record<string, string> {
+  if (!loads.size) return {};
   const root = realpathSync.native(sourceRoot);
   const own = [...loads].filter(([file]) => sourceFile(root, file));
-  if (!own.length) return result;
-  const files = own.map(([file, digest]) => [logical(root, file), digest]);
-  return { ...result, repositoryLoads: Object.fromEntries(files) };
+  return Object.fromEntries(
+    own.map(([file, digest]) => [logical(root, file), digest]),
+  );
 }

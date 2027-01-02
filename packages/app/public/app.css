@@ -78,8 +78,9 @@ body {
 /* The live viewer panel. The package's modal frame owns the surface, the
    portal, the focus trap, Escape and the backdrop, so the panel inside it is
    only the composition the catalogue registers: a sticky bar over a body that
-   scrolls. The frame's body is the grid row that bounds this column, so the
-   catalogue's own viewport cap would fight it. */
+   scrolls. The frame's body bounds this column in a centered card, and the
+   panel takes the height of a compact sheet as its own cap, from
+   `overlay-frame.ts`. */
 .fo-viewer-panel-live {
   display: flex;
   flex-direction: column;

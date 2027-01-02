@@ -244,11 +244,7 @@ export class Session {
         const paths = generation.compiled.vite && mappedPaths(generation);
         if (paths)
           return baseRender(paths, generation, handle, async () =>
-            withRepositoryLoads(
-              generation,
-              handle,
-              await renderRequest(generation, request),
-            ),
+            renderRequest(generation, request),
           );
         return withRepositoryLoads(
           generation,

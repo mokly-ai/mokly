@@ -21,6 +21,12 @@ export const workspaceOwners = {
     region: "pane",
     files: ["settings/panes/sections-pane.tsx", "settings/panes.ts"],
   },
+  // The index of a guest, who belongs to no workspace: fewer rows of the same
+  // list.
+  "app/settings/sections/guest": {
+    region: "pane",
+    files: ["settings/panes/sections-pane.tsx", "settings/panes.ts"],
+  },
   "app/settings/account": {
     region: "pane",
     files: ["settings/panes/account-pane.tsx", ...shared],
@@ -116,6 +122,19 @@ export const workspaceOwners = {
       "settings/panes/workspace-pane.tsx",
       "settings/panes/workspace-projects.tsx",
     ],
+  },
+  // The pane read by a reviewer, who creates no project.
+  "app/settings/workspace/reviewer": {
+    region: "pane",
+    files: [
+      "settings/panes/workspace-pane.tsx",
+      "settings/panes/workspace-projects.tsx",
+    ],
+  },
+  // The same reader with no project: the projects section says whom to ask.
+  "app/settings/workspace/reviewer/empty": {
+    region: "pane",
+    files: ["settings/panes/workspace-projects.tsx"],
   },
   // The pane asked for by its address while the settings scope loads. The
   // scope's wait names the read; the pane's own wait draws Create project

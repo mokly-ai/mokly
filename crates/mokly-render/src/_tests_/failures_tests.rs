@@ -49,6 +49,7 @@ fn a_repairable_bundle_failure_keeps_its_text() {
             message: "app/entry.ts:1:8: Could not resolve \"./gone\"".into(),
             lookups: Some(FailedLookups::from([("app/gone.ts".into(), None)])),
             changed_layouts: Default::default(),
+            repository_loads: Default::default(),
         },
     };
     let error = RenderError::Repairable {

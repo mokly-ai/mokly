@@ -22,6 +22,7 @@ fn the_cause_chain_keeps_javascript_frames_and_redacts_every_line() {
         message: "consumer private-token failed\n    at render (private-token.js:3:2)".into(),
         lookups: None,
         changed_layouts: BTreeMap::new(),
+        repository_loads: BTreeMap::new(),
     };
     let error = Error::Build {
         failure: Box::new(BuildError::Interrupted {

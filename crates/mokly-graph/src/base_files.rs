@@ -83,14 +83,19 @@ pub(crate) fn stored_entry(key: &NodeKey) -> NodeKey {
     NodeKey(format!("base:{}", key.0))
 }
 
-/// Whether the base had other code, or none, for a file that the head render loaded. A failed render
-/// of the base gives a file that it got no equal code for without a digest.
-pub(crate) fn replaces(own: &Artifact, head: &Artifact) -> bool {
+/// Whether the base had other code, or none, for a file that the head render loaded. `own` holds the
+/// loads of a failed render of the base, which gives a file that it got no equal code for without a
+/// digest.
+pub(crate) fn replaces<'a>(
+    own: impl IntoIterator<Item = (&'a String, &'a String)>,
+    head: &Artifact,
+) -> bool {
     let loaded: BTreeMap<_, _> = repository_loads(head).collect();
-    repository_loads(own).any(|(file, digest)| loaded.get(file).is_some_and(|head| *head != digest))
+    own.into_iter()
+        .any(|(file, digest)| loaded.get(file).is_some_and(|head| *head != digest))
 }
 
-fn repository_loads(render: &Artifact) -> impl Iterator<Item = (&String, &String)> {
+pub(crate) fn repository_loads(render: &Artifact) -> impl Iterator<Item = (&String, &String)> {
     let document = render.document.iter().map(|view| &view.repository_loads);
     let fragment = render.fragment.iter().map(|view| &view.repository_loads);
     document.chain(fragment).flatten()

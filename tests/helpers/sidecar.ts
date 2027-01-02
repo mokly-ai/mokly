@@ -70,6 +70,7 @@ export function startSidecar(
           lookups: value.error.lookups,
           folders: value.error.folders,
           changedLayouts: value.error.changedLayouts,
+          repositoryLoads: value.error.repositoryLoads,
         }),
       );
     else waiter.resolve(value.result);

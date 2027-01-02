@@ -25,7 +25,7 @@ import { availablePanes, paneTitle, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
 import { routeFailure } from "./route-failure";
 import { SettingsRouteWait } from "./route-wait";
-import { paneRoute } from "./routes";
+import { addressedProject, layerRoute, namesNoScope } from "./routes";
 import { scopeSlugs, scopeWorkspaceId, useSettingsScope } from "./scope";
 import { ScopeWait, scopePanes } from "./scope-wait";
 import { SettingsLayer } from "./surface";
@@ -64,11 +64,17 @@ export function SettingsRoute({
       }
     | undefined
   >(undefined);
-  // The settings index names no project, so it resolves the reader's own one;
-  // every other route already carries the scope it manages.
+  // The settings index takes the project that its query keeps, and resolves the
+  // reader's own one without it. The reader's own panes draw nothing of a
+  // project, so only their hand-over to the dialog reads the kept one. Every
+  // other route already carries the scope it manages.
+  const kept = addressedProject(search);
+  const unscoped =
+    workspaceId === undefined &&
+    (requested === "sections" || (!compact && namesNoScope(requested)));
   const scope = useSettingsScope({
     workspaceId,
-    projectId,
+    projectId: projectId ?? (unscoped ? kept : undefined),
     workspaceSlug,
     projectSlug,
     resolveProject: requested === "sections",
@@ -167,7 +173,10 @@ export function SettingsRoute({
     requested === "sections" ? "sections" : resolvePane(requested, available);
   const nestedView = scoped && paneView?.pane === pane ? paneView : undefined;
   const slugs = scopeSlugs(scoped);
-  const href = (target: SurfaceId) => paneRoute(target, slugs);
+  // The index lists the same project after a step to a pane and back.
+  const listed =
+    (projectSlug === undefined ? undefined : scoped?.project?.id) ?? kept;
+  const href = (target: SurfaceId) => layerRoute(target, slugs, listed);
   // Each pane is its own screen here, so reaching one is a step the reader can
   // take back to the index they came from. A pane the scope gives no address
   // is not one to reach.
@@ -194,7 +203,7 @@ export function SettingsRoute({
             href: page.page,
             onPress: () => exits.ask({ kind: "do", go: visit.goBack }),
           }
-        : { label: "Settings", href: "/settings" };
+        : { label: "Settings", href: href("sections") ?? "/settings" };
   return (
     <SettingsLayer
       pane={pane}

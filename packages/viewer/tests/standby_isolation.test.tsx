@@ -112,7 +112,7 @@ test("in an embedded viewer a host's pick, markers and highlight never reach a s
   // The viewer finds no instance of the standby's screen to highlight.
   await host.step(() =>
     assert.rejects(host.handle().highlightInstances([instance]), {
-      message: "This instance is unavailable in the current view.",
+      code: "missing-instance",
     }),
   );
   await host.step(() => void host.handle().startPick());

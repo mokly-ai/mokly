@@ -382,8 +382,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 
   `mixedLoadHooksSupported` in
   [`src/sidecar/postcss-loader-options.ts`](./postcss-loader-options.ts) tells
-  the Node releases that load CommonJS right when a hook takes part: 22.22.3,
-  24.11.1, 25.1, and later releases of each line. In the other releases, the
+  the Node releases that load a CommonJS module for which an asynchronous loader
+  gives no source: 22.22.3, 24.11.1, 25.1, later releases of each of these lines, and
+  each newer line. In the other releases, the
   load hook reads the source of a CommonJS module that an asynchronous loader
   leaves empty, such as the one of Storybook. When a hook gives the source of an
   imported CommonJS module, Node can also look up its packages before any resolve
@@ -393,8 +394,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node's own `require` for such a module, which has no such fault. The hook
   applies it to each module whose source it reads, and on Node 22 to every
   load. The Vite hooks of `vite-node-peers.ts` and `vite-config-resolution.ts`
-  apply it in the other affected releases, and on a base in every release. The
-  hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
+  apply it in the other affected releases only, so the two sides run the same
+  loaders of a project. The hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
   Node's own `require` skips the asynchronous loaders of a project, so no other
   load gets it. It also needs a file, so a module that only a hook knows stays
   as it is. The guard changes no environment value, so presets and stories read
@@ -1506,7 +1507,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node where Node finds a file.
   The early lookup of a module whose source a hook gives calls the function with only
   the request and its caller, on each release. When Node finds nothing for it on a
-  base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
+  base, or for a file of the base a package in a folder above the base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
   `require.resolve`. A package that calls the function in this way, such as `resolve-from`
   or an instrumentation, gets the same.
   So the package is there whenever the project registered its hook,
@@ -1534,6 +1535,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   modules of a render to its result. It follows the module graph from the module
   of the handle, its renderer, and its preview, and returns at once in a process
   that loaded no repository file.
+  `baseRender` adds them to a failed story and to a thrown error of a base too, with each
+  file in whose place the base got other code. `failReplay` does this for the evaluation of
+  a base, which each new process repeats before it renders.
   [`vite-react-peers.ts`](./vite-react-peers.ts) builds that table after setup
   using the setup's aliases. A selected copy whose manifest links to itself gives
   `null` for the manifest and the known subpaths. Mokly's first resolver claims React imports and

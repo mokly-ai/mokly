@@ -1,5 +1,8 @@
 import type { MarkerState } from "../host/types.js";
 
+import { sameMarkerTarget } from "./frame_marker_elements.js";
+import type { MarkerTarget } from "./host_targets.js";
+
 export interface MarkerRect {
   left: number;
   top: number;
@@ -9,6 +12,8 @@ export interface MarkerRect {
 
 export interface MarkerPlacement extends MarkerState {
   rect?: MarkerRect;
+  /** The target that the viewer measured for this placement. */
+  target: MarkerTarget;
 }
 
 const EMPTY: readonly MarkerPlacement[] = [];
@@ -22,7 +27,8 @@ function samePlacement(
     left.every((item, index) => {
       const next = right[index];
       return (
-        next?.id === item.id &&
+        next !== undefined &&
+        sameMarkerTarget(next.target, item.target) &&
         next.status === item.status &&
         next.rect?.left === item.rect?.left &&
         next.rect?.top === item.rect?.top &&

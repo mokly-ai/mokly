@@ -3,7 +3,6 @@ import { useEffect } from "react";
 
 import type { Resource } from "../data/use-resource";
 import { replaceAddress, writeAddress } from "../navigation/address";
-import { settingsPath } from "../navigation/paths";
 import { routedEntryId } from "../navigation/traversal";
 
 import {
@@ -22,7 +21,12 @@ import type { CheckoutHost } from "./context";
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
 import { landingOf } from "./panes/billing-stripe";
-import { paneQuery, paneRoute, queryWithoutSettings } from "./routes";
+import {
+  layerRoute,
+  namesNoScope,
+  paneQuery,
+  queryWithoutSettings,
+} from "./routes";
 import type { SettingsSection } from "./routes";
 import { scopeSlugs } from "./scope";
 import type { SettingsScope } from "./scope";
@@ -133,7 +137,8 @@ export function endLandingReturn(
  * drawn on. Below the breakpoint the pane is a full-screen route, so the
  * query form hands over to it rather than rendering nothing. That route
  * replaces the page on the same history entry, so the record is made first,
- * and it tells the route that it came from the page.
+ * and it tells the route that it came from the page. The index and the
+ * reader's own panes name the dialog's project in their query.
  */
 export function useDialogOpening({
   open,
@@ -171,10 +176,13 @@ export function useDialogOpening({
     if (!compact) return;
     // The pane is one that the scope gives, so it has an address; the index
     // stands in for one without, as the full-screen layer's own redirect does.
-    const route =
-      paneRoute(pane, scopeSlugs(scope.value)) ??
-      settingsPath({ pane: "sections" });
+    // A route that names no scope keeps the project, because a guest of that
+    // project alone has no workspace for the index to find it through.
     const rest = queryWithoutSettings(search);
-    replaceAddress(router, rest.length > 0 ? `${route}?${rest}` : route);
+    const opened = namesNoScope(pane) ? project?.id : undefined;
+    const route =
+      layerRoute(pane, scopeSlugs(scope.value), opened, rest) ??
+      layerRoute("sections", {}, project?.id, rest);
+    if (route !== undefined) replaceAddress(router, route);
   }, [open, compact, scope, requested, userId, router, pathname, search]);
 }

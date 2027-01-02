@@ -171,6 +171,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
                             lookups: None,
                             folders: Vec::new(),
                             changed_layouts: Default::default(),
+                            repository_loads: Default::default(),
                         },
                     }),
                     (Call::Bundle(_), _) => response(json!({

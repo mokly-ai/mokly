@@ -66,17 +66,18 @@ must satisfy the [root-range rules](./mokly-component-usage-records.md#root-outp
 
 `renderPage` runs a synchronous `definePage` callback. It returns
 `{ html, resources }`, with a complete document and no styles.
-Under the Vite adapter, each of these results and a failed story can also have
-`repositoryLoads`. It maps each repository file that Node loaded for the modules
-of the render to the SHA-256 digest of its bytes, under the rules for
+Under the Vite adapter, each of these results, a failed story, and the error of a
+base that throws can also have `repositoryLoads`. It maps each repository file that
+Node loaded for the modules of the render to the SHA-256 digest of its bytes, under
+the rules for
 [loads during a render](./mokly-vite-adapter-installed-packages.md#loads-during-a-render).
 When a module of `NODE_OPTIONS` is a file of the repository, it also maps each
 repository file that Node loaded
 [after the start](./mokly-sidecar-preloads.md#render-keys) of the process, and under
 the Vite adapter before the start of Vite.
-A failed story of a base maps each file in whose place the base got its own code,
-or an error, to an empty digest. A render that fails without a result then has the
-error code `bundle-failed`.
+On a base, it also holds the [files that decide](./mokly-base-repository-files.md#evidence)
+about a load. A failed story and an error of a base map each file in whose place the
+base got its own code, or an error, to an empty digest.
 The sidecar permits authored ignore wrappers in `renderPage` HTML for the
 core page rules. The core converts them into ignore regions. Other reserved
 `<mokly-…>` elements remain rejected, and component or screen output must use

@@ -218,16 +218,21 @@ test("primary action themes keep the resting fill on hover in both families and 
     }
 });
 
-test("a quiet Button on the muted surface hovers on the ink at 5% and presses on it at 7%", () => {
-  // The Canvas ink over `surfaceMuted`, mixed by hand in sRGB.
+test("a quiet Button in a frame on the muted surface draws no fill, and text stays readable on the frame's washes", () => {
+  // The fills that the frame draws on a hover and a press: the Canvas ink at
+  // 5% and at 7% over `surfaceMuted`, mixed by hand in sRGB.
   const washes = {
-    light: { soft: "#eeeeef", bg2: "#eaeaea" },
-    dark: { soft: "#212123", bg2: "#262627" },
+    light: ["#eeeeef", "#eaeaea"],
+    dark: ["#212123", "#262627"],
   } as const;
   for (const scheme of ["light", "dark"] as const) {
     const base = sharedUiThemes[scheme];
     const quiet = quietOnMutedUiTheme(base);
-    assert.deepEqual(quiet.colors, { ...base.colors, ...washes[scheme] });
+    assert.deepEqual(quiet.colors, {
+      ...base.colors,
+      soft: "transparent",
+      bg2: "transparent",
+    });
     assert.deepEqual(
       [quiet.fonts, quiet.radii, quiet.scheme],
       [base.fonts, base.radii, base.scheme],
@@ -236,7 +241,7 @@ test("a quiet Button on the muted surface hovers on the ink at 5% and presses on
     assert.equal(quiet.focusIndicator, "none");
     // The pill's reference, phrase and short SHA stay readable on each wash.
     const roles = paletteColors(scheme);
-    for (const wash of Object.values(washes[scheme]))
+    for (const wash of washes[scheme])
       for (const text of [roles.text, roles.textSecondary, roles.textMuted])
         assert.ok(contrast(text, wash) >= 4.5, text + " on " + wash);
   }

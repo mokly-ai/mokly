@@ -22,6 +22,7 @@ import {
   requireCurrentReads,
   retainViteNodeInputs,
 } from "./vite-node-peers.js";
+import { failReplay } from "./vite-render-loads.js";
 import { replayViteRenderers } from "./vite-renderer.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import {
@@ -45,7 +46,7 @@ export async function evaluateVite(generation: Generation): Promise<void> {
   if (!evaluation) {
     const sourceRoot = candidateLocation(generation.params.sourceRoot);
     retainViteNodeInputs(generation, sourceRoot);
-    evaluation = replay(generation, sourceRoot);
+    evaluation = replay(generation, sourceRoot).catch(failReplay(generation));
     pending.set(generation, evaluation);
   }
   await evaluation;

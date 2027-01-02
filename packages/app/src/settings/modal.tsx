@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   hiddenFrameHeader,
   overlayFrameBody,
+  overlayPanelCap,
   overlaySurface,
 } from "../components/overlay-frame";
 import { useCompact } from "../layout/viewport";
@@ -55,7 +56,7 @@ export function SettingsModal({
       headerStyle={hiddenFrameHeader}
       testID={testID}
     >
-      <div className="fo-viewer-panel-live">
+      <div className="fo-viewer-panel-live" style={overlayPanelCap(compact)}>
         <div className="fo-viewer-panel-bar">
           <div className="fo-viewer-panel-heading">
             <span className="fo-viewer-panel-title">{title}</span>
