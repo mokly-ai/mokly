@@ -230,13 +230,9 @@ function selectModule(
       resolveConfigModule(specifier, context, nextResolve, query);
     if (!paths) return next(specifier, context);
     // Node keeps these modules, so a page gets the instance that the setup loaded.
+    const native: NodeResolve["native"] = (run) => active.exit(run);
     return resolveBaseFile(
-      {
-        paths,
-        ...authoredImport(specifier, context),
-        next,
-        native: (run) => active.exit(run),
-      },
+      { paths, ...authoredImport(specifier, context), next, native },
       specifier.startsWith("#") ? undefined : () => next(specifier, context),
     );
   });
