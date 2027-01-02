@@ -1,7 +1,7 @@
 import { SharedUiThemeProvider, useSharedUiTheme } from "@firna/ui/theme";
 import { quietOnMutedUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { useMemo } from "react";
-import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
+import type { PointerEvent, ReactNode } from "react";
 
 import { Action } from "../components/action";
 import { Icon } from "../components/icons";
@@ -36,30 +36,42 @@ function pillName(reference: string, status: PillStatus): string {
  * The publication pill's frame, as the catalogue draws it: one rounded box
  * on the muted surface with a hairline. Once a read names the reference, the
  * pill holds the one quiet Button that fills it, so the pill is the control the reader presses, and
- * the frame gives the Button's name as its tooltip. The Button stands on the
- * muted surface, so the frame scopes the theme whose hover and press washes
- * darken that surface; the frame takes the same washes in its own shape, its
- * hairline darkens with the hover, and it draws the Button's focus. While
+ * the frame gives the Button's name as its tooltip. The frame scopes the theme
+ * in which the Button draws no fill and no focus, and draws the Button's
+ * hover, press and focus in its own shape. The Button reports each press,
+ * because a held touch or Enter makes no element `:active`, and the frame
+ * marks the hover of a mouse or a pen itself, because a tablet's trackpad can
+ * hover where the page has no `(hover: hover)`. While
  * nothing names the reference, the pill holds no control: the reference's
  * placeholder, which takes the muted surface itself, so the pill takes the
  * bar's surface.
  */
 export function PublicationPill({
   waiting = false,
+  pressed = false,
   title,
   children,
 }: {
   waiting?: boolean;
+  /** Whether the reader presses the Button that fills the pill. */
+  pressed?: boolean;
   title?: string;
   children: ReactNode;
 }) {
   const theme = useSharedUiTheme();
   const quiet = useMemo(() => quietOnMutedUiTheme(theme), [theme]);
+  const [hovered, setHovered] = useState(false);
   return (
     <span
       className={
         waiting ? "fo-canvas-pill fo-canvas-pill-waiting" : "fo-canvas-pill"
       }
+      data-hovered={hovered || undefined}
+      data-pressed={pressed || undefined}
+      onPointerEnter={(event: PointerEvent) =>
+        setHovered(event.pointerType !== "touch")
+      }
+      onPointerLeave={() => setHovered(false)}
       title={title}
     >
       {waiting ? (
@@ -185,11 +197,12 @@ export function PublicationTrigger({
   onOpen: () => void;
 }) {
   const compact = useCompactBar();
+  const [pressed, setPressed] = useState(false);
   const name = thread
     ? thread.title + ", " + pillName(thread.reference, status)
     : pillName(label, status);
   return (
-    <PublicationPill title={name}>
+    <PublicationPill pressed={pressed} title={name}>
       <Action
         label={name}
         tone="quiet"
@@ -198,6 +211,8 @@ export function PublicationTrigger({
         expanded={open}
         hasPopup="dialog"
         onPress={onOpen}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
         testID="viewer-publication"
         content={
           <span className="fo-canvas-pill-content">
