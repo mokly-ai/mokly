@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::base_preloads::{PreloadAnswers, SideValue};
 use crate::node_options::{NodeOptions, is_absolute};
 use crate::pool_options::Launch;
-use crate::preload_files::{manifest, package, packaged, relative, tool};
+use crate::preload_files::{manifest, package, packaged, place_in_packages, relative, tool};
 use crate::preload_key::{PreloadKey, PreloadState};
 use crate::preload_trial::TrialSide;
 use crate::process_factory::NodeFactory;
@@ -146,6 +146,11 @@ impl NodeFactory {
             }
         }
         files.repository.extend(answers.ignored.iter().cloned());
+        let tools = answers
+            .modules
+            .iter()
+            .filter_map(|module| module.tool.as_deref());
+        files.manifests.extend(tools.filter_map(manifest));
         let mut preloads = Preloads::new(installation, side.root, options, answers, files);
         preloads.value = text;
         preloads.unknown = AtomicBool::new(unknown || !complete);
@@ -191,11 +196,15 @@ impl Preloads {
             let roots = [self.root.as_path(), &self.installation];
             relative(&roots, file).unwrap_or(file).to_owned()
         };
-        let names: Vec<Value> = (self.options.preloads.iter().zip(&self.answers.modules))
-            .filter_map(|(preload, answer)| {
+        let file = |at: usize| self.answers.modules.get(at)?.file.as_deref();
+        let names: Vec<Value> = (self.options.preloads.iter().enumerate())
+            .filter_map(|(at, preload)| {
+                let Some(file) = file(at) else {
+                    return Some(json!([preload.kind, place_in_packages(&preload.name)?]));
+                };
                 // A module can read the end of its address, and Node loads it again for another one.
                 let end = preload.name.find(['?', '#']).map(|at| &preload.name[at..]);
-                Some(json!([preload.kind, path(answer.file.as_deref()?), end]))
+                Some(json!([preload.kind, path(file), end]))
             })
             .collect();
         let named = self

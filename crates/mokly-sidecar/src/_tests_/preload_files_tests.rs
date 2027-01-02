@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use super::{manifest, package, tool};
+use super::{manifest, package, place_in_packages, tool};
 
 #[test]
 fn only_a_name_that_can_give_a_repository_file_needs_a_lookup() {
@@ -51,6 +51,21 @@ fn only_a_name_that_can_give_a_repository_file_needs_a_lookup() {
         (address("repository/node_modules/tool/index.js?a"), false),
     ] {
         assert_eq!(tool(&repository, &name).is_some(), expected, "{name}");
+    }
+}
+
+#[test]
+fn a_module_of_a_package_has_one_place_on_each_computer() {
+    for (name, expected) in [
+        ("tool/register", Some("tool/register")),
+        ("./node_modules/tool/a.js", Some("tool/a.js")),
+        ("/home/node_modules/tool/a.js?b", Some("tool/a.js?b")),
+        ("file:///C:/own/node_modules/tool/a.js", Some("tool/a.js")),
+        (r"C:\own\node_modules\tool\a.js", Some(r"tool\a.js")),
+        ("./.pnp.cjs", None),
+        ("/outside/tool.js", None),
+    ] {
+        assert_eq!(place_in_packages(name), expected, "{name}");
     }
 }
 

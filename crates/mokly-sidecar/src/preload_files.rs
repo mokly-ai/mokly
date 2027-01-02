@@ -36,6 +36,17 @@ pub(super) fn package(manifest: impl AsRef<Path>) -> Option<String> {
     Some(format!("{}@{}", part("name")?, part("version")?))
 }
 
+/// The part of a name that is the same on each computer, when it gives a module of a package.
+pub(super) fn place_in_packages(name: &str) -> Option<&str> {
+    let below = name
+        .rfind("node_modules")
+        .map(|at| &name[at + "node_modules".len()..]);
+    match below {
+        Some(place) => Some(place.trim_start_matches(['/', '\\'])),
+        None => (!is_absolute(name) && !name.starts_with('.')).then_some(name),
+    }
+}
+
 /// The place of a name that certainly gives no file of the repository. Most projects name only tools,
 /// and this answers without a Node process.
 pub(super) fn tool(installation: &Path, name: &str) -> Option<PathBuf> {

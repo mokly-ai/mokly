@@ -18,6 +18,7 @@ fn preloads(root: &Path, options: &str) -> Preloads {
             PreloadAnswer {
                 address: None,
                 absent: false,
+                tool: None,
                 file: name.map(|name| root.join(name.split(['?', '#']).next().unwrap())),
             }
         })
@@ -51,10 +52,11 @@ fn the_key_holds_the_order_the_lookup_the_path_and_the_bytes_of_each_file() {
     ] {
         assert_ne!(first, key(changed), "{changed}");
     }
-    assert_eq!(key("--import=tool"), None);
+    assert_ne!(key("--import=tool/a"), key("--import=tool/b"));
+    assert_eq!(key("--import=/outside/tool.js"), None);
 
-    let same = preloads(other.path(), "--import=./a.mjs --import=tool -r ./b.mjs");
-    assert_eq!(same.digest(), key("--import=./a.mjs -r ./b.mjs"));
+    let options = "--import=./a.mjs --import=tool -r ./b.mjs";
+    assert_eq!(preloads(other.path(), options).digest(), key(options));
 }
 
 #[test]

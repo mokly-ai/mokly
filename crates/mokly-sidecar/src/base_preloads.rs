@@ -48,6 +48,8 @@ pub(crate) struct PreloadAnswer {
     pub(crate) absent: bool,
     /// The path of the file that the side loads, when the repository holds this file.
     pub(crate) file: Option<PathBuf>,
+    /// The path of the file, when the repository does not hold it.
+    pub(crate) tool: Option<PathBuf>,
 }
 
 impl PreloadAnswer {

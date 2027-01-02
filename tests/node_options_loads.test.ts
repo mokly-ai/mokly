@@ -99,6 +99,12 @@ test("a trial tells each file that the modules of NODE_OPTIONS load", async (con
       { ...value, "thread.mjs": 'import "./value.mjs";' },
     ],
     [
+      "a file of a thread with an environment of its own",
+      'import { Worker, isMainThread } from "node:worker_threads"; import { once } from "node:events"; if (isMainThread) await once(new Worker("./thread.mjs", { env: { NODE_OPTIONS: process.env.NODE_OPTIONS } }), "exit");',
+      "thread.mjs value.mjs",
+      { ...value, "thread.mjs": 'import "./value.mjs";' },
+    ],
+    [
       "the imports of a registered loader",
       'import { register } from "node:module"; register("./loader.mjs", import.meta.url);',
       "loader.mjs value.mjs",
@@ -124,6 +130,16 @@ test("a trial does not know the files of another Node process", async (context) 
   const files = {
     "pre.mjs":
       'import { execFileSync } from "node:child_process"; if (!process.env.INNER) execFileSync(process.execPath, ["-e", ""], { env: { ...process.env, INNER: "1" } });',
+  };
+  assert.ok((await told(context, files)).includes(null));
+});
+
+test("a trial does not know the files of a thread without NODE_OPTIONS", async (context) => {
+  const files = {
+    "pre.mjs":
+      'import { Worker } from "node:worker_threads"; import { once } from "node:events"; await once(new Worker("./thread.mjs", { env: {} }), "exit");',
+    "thread.mjs": 'import "./value.mjs";',
+    ...value,
   };
   assert.ok((await told(context, files)).includes(null));
 });

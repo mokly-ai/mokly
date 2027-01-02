@@ -51,9 +51,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   modules of `NODE_OPTIONS` load or read, for the render keys, through
   [`src/sidecar/preload-records.ts`](./preload-records.ts). For the thread of the
   asynchronous loaders,
-  [`src/sidecar/preload-record-loader.ts`](./preload-record-loader.ts) does the same. Only
-  the trial has the variable `MOKLY_PRELOAD_RECORDS`, which holds its process id, so its child
-  processes write nothing.
+  [`src/sidecar/preload-record-loader.ts`](./preload-record-loader.ts) does the same. The
+  core marks the trial with the variable `MOKLY_PRELOAD_RECORDS`, which the module removes, so
+  that child processes write nothing. The threads know the trial from the environment data of
+  `node:worker_threads`, where the module also counts the threads that started without it.
 - [`src/sidecar/late-preload-loads.ts`](./late-preload-loads.ts) adds the repository
   files that Node loads later to each render of the default compiler, when the core
   sets `MOKLY_LATE_PRELOADS`.

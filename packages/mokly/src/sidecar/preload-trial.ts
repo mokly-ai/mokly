@@ -5,15 +5,24 @@
 import { writeSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { records } from "./preload-records.js";
+import { recordUnknown, silentThreads } from "./preload-records.js";
 
 /** How long a module that keeps the process alive has to load more files. */
 const limit = 200;
+/** How long a thread has to start. */
+const threadLimit = 5000;
 
+const silent = silentThreads();
+const waiting = () => !!silent && Atomics.load(silent, 0) !== 0;
 const end = () => {
+  // A module can start a thread without the options of the process, so this thread tells nothing.
+  if (waiting()) recordUnknown();
   writeSync(1, "\nmokly: end\n");
   process.exit(0);
 };
-if (!records()) end();
+if (!silent) end();
 process.once("beforeExit", end);
-void delay(limit, undefined, { ref: false }).then(end);
+await delay(limit, undefined, { ref: false });
+for (let time = limit; waiting() && time < threadLimit; time += limit)
+  await delay(limit, undefined, { ref: false });
+end();

@@ -153,14 +153,15 @@ test("an address of a folder does not count as a module of the base", async (con
       loaded: [],
     }),
   ]);
-  const { href } = pathToFileURL(
-    path.join(real, "work/node_modules/hooks/i.mjs"),
-  );
+  const tool = path.join(real, "work/node_modules/hooks/i.mjs");
+  const { href } = pathToFileURL(tool);
   assert.ok(stdout.endsWith("mokly: end\n"));
   const { modules } = JSON.parse(
     stdout.slice(0, -"mokly: end\n".length),
   ) as PreloadAnswers;
-  assert.deepEqual(modules, [{ address: href, absent: false, file: null }]);
+  assert.deepEqual(modules, [
+    { address: href, absent: false, file: null, tool },
+  ]);
 });
 
 test("a base loads its own copy of a repository file and the installed file of a package", () => {

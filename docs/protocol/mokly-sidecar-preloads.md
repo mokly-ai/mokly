@@ -97,8 +97,10 @@ changed. The digest holds:
 - the path and the bytes of each such file, and of each other file of the
   repository that the modules load or read when they start;
 - the name and the version of each package that a module belongs to, or that the
-  modules load, from the nearest `package.json` of the file. It holds no path of
-  a package, because the two sides and two computers must agree.
+  modules load, from the nearest `package.json` of the file;
+- the option and the name of each module that a package holds. Of a path, the digest
+  holds only the part below `node_modules`, because the two sides and two computers
+  must agree.
 
 To know the files, Mokly starts Node once more for each side with a program of its
 own, before the first process of the side. This trial loads the modules with the
@@ -117,9 +119,9 @@ it. Its bytes of the working tree are then a part of the keys of both sides.
 
 The keys of a side match no other run and no other side when Mokly does not know
 each file. This is so when the trial fails or gives no answer in 30 seconds,
-when a module starts another Node process, and when a base loads the working file
-for an absolute path, because its own file does not load. Changes then renders each
-page on both sides and compares them.
+when a module starts another Node process or a thread without these options, and when
+a base loads the working file for an absolute path, because its own file does not
+load. Changes then renders each page on both sides and compares them.
 
 A module can load a file later, such as in a function that a page calls. With the
 default compiler, the sidecar gives each file that Node loads after its start in the

@@ -22,10 +22,11 @@ export function preloadAnswers(request: PreloadRequest): PreloadAnswers {
     sideModule(base, installation, preload),
   );
   const modules = found.map(
-    ({ address = null, absent = false, file = null }) => ({
+    ({ address = null, absent = false, file = null, tool = null }) => ({
       address,
       absent,
       file,
+      tool,
     }),
   );
   const files = found.flatMap(({ file, tool }) => file ?? tool ?? []);

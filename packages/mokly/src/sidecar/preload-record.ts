@@ -8,13 +8,13 @@ import fs from "node:fs";
 import promises from "node:fs/promises";
 import nodeModule, { registerHooks, syncBuiltinESMExports } from "node:module";
 import type { ResolveHookSync } from "node:module";
-import { isInternalThread, isMainThread } from "node:worker_threads";
+import { isInternalThread } from "node:worker_threads";
 
-import { recordFile, recordUnknown, records } from "./preload-records.js";
+import { recordFile, recordUnknown, startRecords } from "./preload-records.js";
 
 type Method = (this: unknown, ...args: unknown[]) => unknown;
 
-if (records(isMainThread)) {
+if (startRecords()) {
   recordReads();
   recordPrograms();
   recordLookups();
