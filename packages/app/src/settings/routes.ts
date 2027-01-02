@@ -10,6 +10,12 @@ import type { SurfaceId } from "./panes";
 /** The key that names a section of the open pane to scroll to. */
 export const sectionKey = "settingsSection";
 
+/**
+ * The key that names the settings surface's project, by its id, where the
+ * address's own page or pane names none.
+ */
+const projectKey = "settingsProject";
+
 /** The sections a pane can be opened at: Billing's agent pool. */
 export type SettingsSection = "pool";
 
@@ -27,13 +33,18 @@ const closedKeys = new Set(["settings", sectionKey, ...checkoutKeys]);
  * The keys that address the open dialog: its pane, the section of the pane,
  * and its project.
  */
-const dialogKeys = new Set(["settings", sectionKey, "settingsProject"]);
+const dialogKeys = new Set(["settings", sectionKey, projectKey]);
 
 /** The section that an address names, which only Billing reads. */
 export function addressedSection(search: string): SettingsSection | undefined {
   return new URLSearchParams(search).get(sectionKey) === "pool"
     ? "pool"
     : undefined;
+}
+
+/** The project that an address names beside its own page or pane, by its id. */
+export function addressedProject(search: string): string | undefined {
+  return new URLSearchParams(search).get(projectKey) || undefined;
 }
 
 /** The workspace and project a settings surface is opened against. */
@@ -80,6 +91,36 @@ export function paneRoute(
   return projectSlug
     ? settingsPath({ pane, workspaceSlug, projectSlug })
     : undefined;
+}
+
+/**
+ * Whether a pane's route names no workspace and no project: the settings index
+ * and the reader's own panes.
+ */
+export function namesNoScope(pane: SurfaceId): boolean {
+  return paneRoute(pane, {}) !== undefined;
+}
+
+/**
+ * `paneRoute` on the full-screen layer, which reaches each pane from the
+ * settings index and goes back there. `projectId` stays beside each route, so
+ * the index still lists that project's panes after any step back, also from a
+ * pane whose own read still runs or failed. `query` is the rest of the route's
+ * query.
+ */
+export function layerRoute(
+  pane: SurfaceId,
+  scope: SettingsScopeSlugs,
+  projectId: string | undefined,
+  query = "",
+): string | undefined {
+  const route = paneRoute(pane, scope);
+  if (route === undefined) return undefined;
+  const kept =
+    projectId === undefined
+      ? query
+      : setQueryValue(query, projectKey, projectId);
+  return kept.length > 0 ? `${route}?${kept}` : route;
 }
 
 /**
@@ -193,7 +234,7 @@ export function movedDialog(
   search: string,
   move: DialogMove,
 ): string {
-  const ownProject = new URLSearchParams(search).has("settingsProject");
+  const ownProject = new URLSearchParams(search).has(projectKey);
   const keys =
     keepsLanding(move) && !ownProject
       ? new Set([...dialogKeys, ...checkoutKeys])
@@ -223,6 +264,11 @@ export function splitDialogQuery(search: string): {
 export function pageBeneath(pathname: string, search = ""): string {
   const rest = removeQueryKeys(search, closedKeys);
   return rest.length > 0 ? `${pathname}?${rest}` : pathname;
+}
+
+/** A query without the project that it names for the settings surface. */
+export function queryWithoutProject(search: string): string {
+  return removeQueryKeys(search, new Set([projectKey]));
 }
 
 /**

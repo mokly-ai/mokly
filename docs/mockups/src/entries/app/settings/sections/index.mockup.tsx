@@ -6,7 +6,7 @@ import {
   SettingsSectionsLoadingScreen,
   SettingsSectionsMacAppScreen,
   SettingsSectionsScreen,
-} from "../../../screens/product/settings/sections-pane";
+} from "../../../../screens/product/settings/sections-pane";
 
 /** The named screen component that each state draws. */
 const screens = {

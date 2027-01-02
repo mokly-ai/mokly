@@ -63,7 +63,10 @@ names the connected accounts, joined by ", ". A suspended account reads
 and admins get a quiet **Manage** beside the fact, which opens the GitHub
 accounts pane. The member drawing has none. The pane's Create project and its
 no-project state offer the step the workspace is at: the repository step once
-an account is `connected`, and Install the Mokly app until then. The names
+an account is `connected`, and Install the Mokly app until then. A reviewer
+[creates no project](./platform-model.md#roles), so the pane gives a reviewer
+neither step, and its no-project state reads **No projects yet** with "Ask an
+owner or admin to create the first project." The names
 come from a read of their own: while it runs the fact holds its place, and a
 failed read says "Couldn’t load" with a quiet **Try again**. The fact's four
 situations are states of the fact, not errors of the pane. Nothing was pressed

@@ -35,6 +35,8 @@ export type SentenceDeclaration =
  * the label comparison does not read, so that drawing names each of them.
  * The key sheet over the viewer draws only the package's controls, so it is
  * compared by the labels of the cloud's own keys.
+ * A reviewer's Workspace pane draws no control, so it is compared by the
+ * label of its name and a column of its projects.
  * A lost or removed sandbox says its cause only in a log line, so each of
  * those drawings declares its line.
  */
@@ -105,6 +107,8 @@ export const sentences: Partial<
     "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
   ],
   "app/settings/sections/mac-app": ["Your name, email and GitHub connection"],
+  "app/settings/sections/guest": ["Your name, email and GitHub connection"],
+  "app/settings/workspace/reviewer": ["Workspace name", "Repository"],
   "app/settings/project/no-builds": [
     {
       sentence: "This project publishes from CI.",
