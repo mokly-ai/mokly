@@ -116,7 +116,10 @@ fn failed_root_keeps_its_single_attempt_and_never_admits_successful_completion()
         panic!("expected original route failure")
     };
     assert_eq!(failed_route, route("caller"));
-    let HtmlError::Attempt { source, warnings } = *source else {
+    let HtmlError::Attempt {
+        source, warnings, ..
+    } = *source
+    else {
         panic!("expected original composition attempt")
     };
     assert_eq!(warnings, vec![]);

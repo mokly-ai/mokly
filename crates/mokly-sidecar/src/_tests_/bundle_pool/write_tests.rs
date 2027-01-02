@@ -116,6 +116,7 @@ fn failed_bundle_requests_never_publish_the_unserved_live_recipe() {
                         message: "invalid source".into(),
                         lookups: None,
                         changed_layouts: Default::default(),
+                        repository_loads: Default::default(),
                     })
                 } else {
                     Ok(MethodResult::Empty)

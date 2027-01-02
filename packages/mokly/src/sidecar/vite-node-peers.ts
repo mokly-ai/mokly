@@ -161,8 +161,7 @@ export function withViteNodePeers<T>(
         const generation = active.getStore();
         if (generation) recordNodeLoad(url);
         const loaded = nextLoad(url, context);
-        return generation &&
-          (!mixedLoadHooksSupported || mappedPaths(generation))
+        return generation && !mixedLoadHooksSupported
           ? nativeRequire(url, context, loaded)
           : loaded;
       },

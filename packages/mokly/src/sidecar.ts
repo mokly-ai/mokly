@@ -102,6 +102,9 @@ try {
           ...(error instanceof SidecarError && error.changedLayouts
             ? { changedLayouts: error.changedLayouts }
             : {}),
+          ...(error instanceof SidecarError && error.repositoryLoads
+            ? { repositoryLoads: error.repositoryLoads }
+            : {}),
         },
       });
       finish("error");

@@ -18,6 +18,7 @@ import {
   type UseCaseFramePlan,
 } from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
+import { useRouteDelivery } from "./data_context.js";
 import type { FramesChoice } from "./frames_filter.js";
 import type { HighlightCanvas } from "./highlight_focus.js";
 import type { FramesHighlightControl } from "./inspect_frames.js";
@@ -93,6 +94,7 @@ export function useUseCaseInspection({
     canvas: NO_SELECTION,
     comparisonActive: false,
     data,
+    delivery: useRouteDelivery(),
     highlightRef,
     invalidSelection: false,
     owner,

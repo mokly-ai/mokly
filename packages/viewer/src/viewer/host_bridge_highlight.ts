@@ -4,7 +4,6 @@ import type { MutableRefObject } from "react";
 import { useCallback } from "react";
 import { flushSync } from "react-dom";
 
-import type { viewerFailures } from "../host/failures.js";
 import type { InstanceRef, MoklyViewerHandle, PickEnd } from "../host/types.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
@@ -33,7 +32,7 @@ interface HighlightInput {
     presentation: ViewerInspectionPresentation | undefined,
   ): void;
   registry: ShellFrameRegistry | undefined;
-  report: ReturnType<typeof viewerFailures>;
+  reportInstance(error: unknown): Error;
 }
 
 /** Keep one highlight request, its geometry and its error ownership together. */
@@ -49,7 +48,7 @@ export function useHostBridgeHighlight({
   presentation,
   publishPresentation,
   registry,
-  report,
+  reportInstance,
 }: HighlightInput): MoklyViewerHandle["highlightInstances"] {
   return useCallback(
     async (
@@ -107,7 +106,7 @@ export function useHostBridgeHighlight({
           if (!active || active.id === taken?.id) clearInspection();
           else geometry.giveBack(publishPresentation);
         }
-        throw report(error, "frame");
+        throw reportInstance(error);
       } finally {
         if (pendingOperation.current === request) pendingOperation.current = 0;
         if (pendingSessions.current === pending)
@@ -124,7 +123,7 @@ export function useHostBridgeHighlight({
       presentation,
       publishPresentation,
       registry,
-      report,
+      reportInstance,
     ],
   );
 }

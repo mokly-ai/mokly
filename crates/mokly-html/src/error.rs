@@ -4,6 +4,7 @@
 //! tag and Mokly's words as fixed parts, and the values as input parts.
 //! `Display` writes the same text, so each sentence has one copy.
 
+use std::collections::BTreeMap;
 use std::result;
 
 use mokly_catalogue::diagnostic::Warning;
@@ -39,6 +40,8 @@ pub enum HtmlError {
         source: Box<HtmlError>,
         /// Warnings already produced by the failed render.
         warnings: Vec<Warning>,
+        /// The repository files that Node loaded for the failed render of a base.
+        repository_loads: BTreeMap<String, String>,
     },
     /// A render failure at one authored invocation.
     Located {
@@ -115,6 +118,35 @@ impl HtmlError {
             Self::Attempt { warnings, .. } => warnings.clone(),
             Self::Located { source, .. } | Self::Route { source, .. } => source.warnings(),
             _ => Vec::new(),
+        }
+    }
+
+    /// The repository files that Node loaded before the failure, each with its digest.
+    pub fn repository_loads(&self) -> BTreeMap<String, String> {
+        match self {
+            Self::Attempt {
+                source,
+                repository_loads,
+                ..
+            } => {
+                let mut loads = repository_loads.clone();
+                loads.extend(source.repository_loads());
+                loads
+            }
+            Self::Located { source, .. } | Self::Route { source, .. } => source.repository_loads(),
+            _ => BTreeMap::new(),
+        }
+    }
+
+    /// Retain the repository files that Node loaded for the failed render.
+    pub fn with_loads(self, repository_loads: BTreeMap<String, String>) -> Self {
+        if repository_loads.is_empty() {
+            return self;
+        }
+        Self::Attempt {
+            source: Box::new(self),
+            warnings: Vec::new(),
+            repository_loads,
         }
     }
 }

@@ -71,6 +71,8 @@ pub enum Error {
         lookups: Option<FailedLookups>,
         /// The files that changed during the request, with their states at its end.
         changed_layouts: BTreeMap<String, Option<String>>,
+        /// The repository files that Node loaded for a failed render of a base.
+        repository_loads: BTreeMap<String, String>,
     },
     /// A request exceeded the deadline on both attempts.
     RequestTimeout {

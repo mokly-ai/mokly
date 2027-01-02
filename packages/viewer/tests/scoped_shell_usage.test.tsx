@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { createCatalogue } from "../src/shell/catalogue.js";
+import type { DetailDelivery } from "../src/shell/data_requests.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { RetryFocus } from "../src/shell/retry_focus.js";
 import { shellFrameUsage } from "../src/shell/stage_sources.js";
@@ -147,6 +148,7 @@ test("a workspace whose detail is not held shows the mockup's inspection waiting
       {
         comparisonActive: false,
         data,
+        delivery: { status: "loading" },
         invalidSelection: false,
         views,
       },
@@ -165,6 +167,7 @@ test("a shown compare mode makes highlighting unavailable with its reason, and e
     {
       comparisonActive: true,
       data,
+      delivery: { status: "ready" },
       invalidSelection: false,
       views: data.views,
     },
@@ -177,11 +180,57 @@ test("a shown compare mode makes highlighting unavailable with its reason, and e
   assert.equal(endsHighlight(comparing), true);
 });
 
-test("highlighting waits for a loading preview and ends for any other cause", () => {
-  assert.equal(
-    endsHighlight({ available: false, reason: WAITING_REASON }),
-    false,
+test("each delivery state that brings no preview gives its reason, and keeps a highlight that is on", () => {
+  const { catalogue, model } = holding(COMPONENT);
+  const entry = catalogue.byPath.get("product/browse/home");
+  assert.ok(entry?.kind === "screen");
+  const data = publicWorkspace(catalogue, model, entry);
+  const failed = { status: "failed", retry: () => {} } as const;
+  const deliveries: readonly (readonly [DetailDelivery | undefined, string])[] =
+    [
+      [undefined, WAITING_REASON],
+      [{ status: "checking" }, WAITING_REASON],
+      [{ status: "loading" }, WAITING_REASON],
+      [{ status: "ready" }, WAITING_REASON],
+      [{ status: "replaced" }, WAITING_REASON],
+      [failed, "This preview could not be loaded."],
+    ];
+  for (const [delivery, reason] of deliveries) {
+    const availability = inspectionAvailability(
+      {
+        comparisonActive: false,
+        data,
+        delivery,
+        invalidSelection: false,
+        views: data.views,
+      },
+      [],
+    );
+    assert.equal(availability.reason, reason, String(delivery?.status));
+    assert.equal(endsHighlight(availability), false, String(delivery?.status));
+  }
+});
+
+test("a held view whose frame still loads after a failed refresh waits for its preview", () => {
+  const { catalogue, model } = holding(["product/browse/home"]);
+  const entry = catalogue.byPath.get("product/browse/home");
+  assert.ok(entry?.kind === "screen");
+  const data = publicWorkspace(catalogue, model, entry);
+  assert.equal(data.viewUsagePending, undefined);
+  const { reason } = inspectionAvailability(
+    {
+      comparisonActive: false,
+      data,
+      delivery: { status: "failed", retry: () => {} },
+      invalidSelection: false,
+      views: data.views,
+    },
+    [],
   );
+  assert.equal(reason, WAITING_REASON);
+});
+
+test("highlighting ends for a cause that no load removes", () => {
   assert.equal(
     endsHighlight({ available: false, reason: "This preview is unavailable." }),
     true,

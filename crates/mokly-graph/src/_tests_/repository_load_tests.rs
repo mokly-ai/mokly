@@ -118,8 +118,22 @@ fn a_base_without_a_loaded_file_renders_and_falls_back_to_the_head_document() {
     changed.render(route).unwrap_err();
 }
 
+/// A thrown error of a page, located as in an entry, with the files that the base loaded for it.
+fn thrown(files: &[(&str, &str)]) -> HtmlError {
+    let error = HtmlError::Runtime {
+        source: RuntimeDiagnostic {
+            code: RuntimeCode::Render,
+            message: MessageText::new().input("could not render"),
+        },
+    };
+    HtmlError::Route {
+        route: "card.html".into(),
+        source: Box::new(error.with_loads(loads(files))),
+    }
+}
+
 #[test]
-fn a_failed_base_render_that_got_other_code_keeps_its_own_result() {
+fn a_failed_base_render_keeps_its_own_result_when_the_base_got_other_code() {
     let base = |compose: fn() -> mokly_html::error::Result<Composed>| {
         let cache = cache();
         let (head, _) = composed_side(&cache, || Ok(loaded(HEAD, "two")));
@@ -127,22 +141,27 @@ fn a_failed_base_render_that_got_other_code_keeps_its_own_result() {
         composed_side(&cache.for_base(files(&[])), compose).0
     };
 
-    let broken = base(|| {
-        Err(HtmlError::Runtime {
-            source: RuntimeDiagnostic {
-                code: RuntimeCode::Bundle,
-                message: MessageText::new().input("no source in this side"),
-            },
-        })
-    });
-    let route = broken.plans().keys().next().unwrap();
-    let error = broken.render(route).unwrap_err();
-    assert!(format!("{error:?}").contains("no source in this side"));
-
     for failed in [|| Ok(failed_story("")), || Ok(failed_story("one"))] {
         let own = String::from_utf8(read(&base(failed))).unwrap();
         assert!(own.contains(BASE), "{own}");
     }
-    let failed = base(|| Ok(failed_story("two")));
-    assert!(String::from_utf8(read(&failed)).unwrap().contains(HEAD));
+    for failed in [
+        || Err(thrown(&[(LATE, "")])),
+        || Err(thrown(&[(LATE, "one")])),
+    ] {
+        let broken = base(failed);
+        let route = broken.plans().keys().next().unwrap();
+        let error = broken.render(route).unwrap_err();
+        assert!(format!("{error:?}").contains("could not render"));
+    }
+
+    for failed in [
+        || Ok(failed_story("two")),
+        || Err(thrown(&[(LATE, "two")])),
+        || Err(thrown(&[("packages/other/index.js", "one")])),
+        || Err(thrown(&[])),
+    ] {
+        let shown = String::from_utf8(read(&base(failed))).unwrap();
+        assert!(shown.contains(HEAD), "{shown}");
+    }
 }

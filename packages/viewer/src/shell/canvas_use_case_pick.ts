@@ -3,13 +3,12 @@
  * step frame at a time, the first step's when the use case opens, and the
  * entry bar's frame picker lists every step frame by its name, such as
  * `1 · Welcome`, or `1 · Welcome · Mobile · Light` while the steps show
- * several views. A pick belongs to its use case, so another use case opens
- * on its first step again. A pick whose view the Frames filter turns off
+ * several views. A pick belongs to its use case and ends when the reader leaves
+ * it, so another use case, or the same one on its next visit, opens on its
+ * first step again. A pick whose view the Frames filter turns off
  * moves to the first shown view of the same step, and stays there while the
  * filter shows that view.
  */
-
-import { useState } from "react";
 
 import type { EntryBarPicker } from "@mokly/ui/entry-bar";
 
@@ -22,6 +21,7 @@ import {
   type UseCaseFramePlan,
 } from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
+import { useOwnedState } from "./entry_owner.js";
 import type { FramesChoice } from "./frames_filter.js";
 
 /** The step frame that the compact canvas shows, and the entry bar's picker. */
@@ -43,11 +43,9 @@ export function useUseCasePick(
   choice: FramesChoice,
 ): UseCasePick | undefined {
   const wide = useCanvasLayout();
-  const [pick, setPick] = useState<{
-    key: string;
-    path: string;
-    step: number;
-  }>();
+  const [pick, setPick] = useOwnedState<
+    { key: string; step: number } | undefined
+  >(entry?.kind === "use-case" ? entry.path : undefined, undefined);
   if (wide || entry?.kind !== "use-case") return undefined;
   const frames = useCaseFrames(catalogue.publicModel.screens, entry, choice)
     .filter(({ hidden }) => !hidden)
@@ -58,16 +56,15 @@ export function useUseCasePick(
     );
   const first = frames[0];
   if (!first) return undefined;
-  const own = pick?.path === entry.path ? pick : undefined;
   const shown =
-    frames.find(({ key }) => key === own?.key) ??
-    frames.find(({ step }) => step.index === own?.step) ??
+    frames.find(({ key }) => key === pick?.key) ??
+    frames.find(({ step }) => step.index === pick?.step) ??
     first;
   const picked = shown.key;
   const pickFrame = ({ key, step }: UseCaseFramePlan) =>
-    setPick({ key, path: entry.path, step: step.index });
+    setPick({ key, step: step.index });
   // The shown frame is the pick, so a view that comes back does not take over.
-  if (own?.key !== picked) pickFrame(shown);
+  if (pick?.key !== picked) pickFrame(shown);
   return {
     pick: pickFrame,
     picked,
