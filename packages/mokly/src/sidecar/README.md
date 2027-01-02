@@ -2098,6 +2098,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   asks Node with the module as the importer, and then moves the address to the
   side of the module. `observeModulePaths` reads that importer in its resolve
   hook.
+- [`src/sidecar/postcss-package-copy.ts`](./postcss-package-copy.ts) holds
+  `moklyCopy`, which finds the copy of a package that Node gives to Mokly. An
+  `import()` in a module without a bundle uses that copy when it is also the one
+  of the project, or when the project has none. `otherSide` refuses a file of
+  the working tree for a base.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the

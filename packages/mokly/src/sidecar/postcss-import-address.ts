@@ -36,9 +36,14 @@ export function importAddress(
 ): string {
   const name = `${value as string}`;
   if (parent !== undefined && readsParent()) {
+    // Node refuses an importer that is neither a text nor a URL.
+    import.meta.resolve("node:fs", parent as string);
     const url = `${parent as string}`;
-    if (!url.startsWith("file:")) return import.meta.resolve(name, url);
-    file = fileURLToPath(url);
+    try {
+      file = fileURLToPath(url);
+    } catch {
+      return import.meta.resolve(name, url);
+    }
   }
   const address = sideAddress(sources, name, file);
   if (existing(address)) recordModulePath(address);
@@ -228,7 +233,8 @@ function mappedAddress(sources: ModulePaths, address: string): string {
   return side === file ? address : withSuffix(pathToFileURL(side), address);
 }
 
-function sideFile(sources: ModulePaths, file: string): string {
+/** The file of this side for a file that Node found. */
+export function sideFile(sources: ModulePaths, file: string): string {
   const real = realPath(file);
   const { dependencyRoots, repositoryRoots, sourceRoot } = sources;
   if (

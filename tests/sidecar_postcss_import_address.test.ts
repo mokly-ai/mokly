@@ -158,3 +158,72 @@ test("a PostCSS module resolves addresses as Node does and on its own side", asy
     }
   await sidecar.call("shutdown");
 });
+
+test("import.meta.resolve of a PostCSS module takes a URL object as its importer", async (context) => {
+  const root = await nativeRoot(context);
+  const plugin = (name: string) => `export default {
+    postcssPlugin: "importer",
+    Once(root) {
+      const importer = new URL("./sub/importer.mjs", import.meta.url);
+      const other = new (class extends URL {
+        toString() { return importer.href; }
+      })("https://example.com/");
+      const same = ["./beside.mjs", "package", "#own"].every((name) =>
+        import.meta.resolve(name, importer) ===
+          import.meta.resolve(name, importer.href));
+      const urls = [importer, other].map((value) =>
+        import.meta.resolve("./beside.mjs", value));
+      let code;
+      try { import.meta.resolve("./beside.mjs", 5); } catch (error) { code = error.code; }
+      const value = same && code === "ERR_INVALID_ARG_TYPE" &&
+        urls.every((url) => url === new URL("./sub/beside.mjs", import.meta.url).href);
+      root.append({ prop: "${name}", value: String(value) });
+    },
+  };`;
+  const installed = "node_modules/package";
+  for (const [file, source] of Object.entries({
+    "package.json": JSON.stringify({ imports: { "#own": "./bundled.mjs" } }),
+    "bundled.mjs": plugin("bundled"),
+    "required.mjs": plugin("required"),
+    "postcss.mjs": `import bundled from "./bundled.mjs";
+      import installed from "package";
+      const name = ["./required.mjs"][0];
+      export default { plugins: [bundled, require(name).default, installed] };`,
+    [`${installed}/package.json`]: JSON.stringify({
+      name: "package",
+      type: "module",
+      exports: "./index.js",
+      imports: { "#own": "./index.js" },
+    }),
+    [`${installed}/index.js`]: plugin("installed"),
+  }))
+    await write(path.join(root, file), source);
+
+  const sidecar = startSidecar(context, undefined, {
+    ...process.env,
+    NODE_OPTIONS: "--experimental-import-meta-resolve",
+  });
+  await sidecar.call("hello");
+  const { text } = await sidecar.call<CssResult>(
+    "processCss",
+    cssParams({
+      sourceRoot: root,
+      postcss: "postcss.mjs",
+      moduleResolution: {
+        ...bundleParams().moduleResolution,
+        packageRoots: [root],
+      },
+      text: "a{}",
+    }),
+  );
+  await sidecar.call("shutdown");
+
+  assert.deepEqual(
+    [...text.matchAll(/(\w+):\s*(true|false)/g)].map(([, ...row]) => row),
+    [
+      ["bundled", "true"],
+      ["required", "true"],
+      ["installed", "true"],
+    ],
+  );
+});
