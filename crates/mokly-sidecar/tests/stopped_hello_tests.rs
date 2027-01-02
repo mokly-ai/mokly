@@ -29,6 +29,11 @@ struct Lines {
     text: Mutex<Vec<String>>,
     pending: SyncSender<u32>,
 }
+impl Lines {
+    fn contain(&self, line: &str) -> bool {
+        self.text.lock().unwrap().iter().any(|text| text == line)
+    }
+}
 impl Diagnostics for Lines {
     fn emit(&self, message: &MessageText) {
         let text = message.joined();
@@ -151,7 +156,7 @@ fn pass(crash: bool, stop: impl FnOnce(&Pool)) -> (Result<bool>, Vec<String>) {
     let maintenance = thread::spawn(move || maintained.maintain_head_return());
     let pid = pending.recv_timeout(ALLOWANCE).unwrap();
     let deadline = Instant::now() + ALLOWANCE;
-    while crash && running(pid) {
+    while crash && (running(pid) || !lines.contain("broken module")) {
         assert!(Instant::now() < deadline, "the process did not crash");
         thread::yield_now();
     }

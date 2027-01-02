@@ -215,35 +215,25 @@ fn each_kill_keeps_every_other_kill_out() {
 }
 
 #[test]
-fn a_kill_in_progress_ends_before_the_control_tells_who_ended_the_process() {
-    let (entered, killing) = mpsc::sync_channel(0);
-    let (finish, finished) = mpsc::sync_channel::<()>(0);
-    let finished = Mutex::new(finished);
-    let killed = Arc::new(AtomicBool::new(false));
-    let (ends, told) = (killed.clone(), killed.clone());
+fn the_control_tells_who_ended_the_process_only_when_no_kill_is_in_progress() {
+    let control: Arc<OnceLock<Weak<ProcessControl>>> = Arc::default();
+    let current = control.clone();
+    let held = Arc::new(AtomicBool::new(false));
+    let seen = held.clone();
     let mock = Unimock::new((
-        ProcessGroupMock::kill
-            .next_call(matching!())
-            .answers_arc(Arc::new(move |_| {
-                entered.send(()).unwrap();
-                finished.lock().unwrap().recv().unwrap();
-                ends.store(true, Ordering::SeqCst);
-                Ok(())
-            })),
         ProcessGroupMock::root_killed
             .next_call(matching!())
-            .answers_arc(Arc::new(move |_| told.load(Ordering::SeqCst))),
+            .answers_arc(Arc::new(move |_| {
+                let control = current.get().unwrap().upgrade().unwrap();
+                seen.store(control.ended.try_lock().is_err(), Ordering::SeqCst);
+                true
+            })),
         ProcessGroupMock::kill
             .next_call(matching!())
             .returns(Ok(())),
     ));
-    let control = exited(&mock);
-    std::thread::scope(|scope| {
-        let kill = scope.spawn(|| control.kill());
-        killing.recv().unwrap();
-        let answer = scope.spawn(|| control.killed());
-        finish.send(()).unwrap();
-        assert!(answer.join().unwrap());
-        kill.join().unwrap().unwrap();
-    });
+    let killed = Arc::new(exited(&mock));
+    assert!(control.set(Arc::downgrade(&killed)).is_ok());
+    assert!(killed.killed());
+    assert!(held.load(Ordering::SeqCst));
 }

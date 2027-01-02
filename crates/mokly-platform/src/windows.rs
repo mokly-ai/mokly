@@ -147,6 +147,9 @@ pub(crate) fn wait_exit(process: RawHandle) -> io::Result<()> {
     Ok(())
 }
 
+/// The exit status of each process that a kill of the job ends.
+pub(crate) const KILL_STATUS: u32 = 1;
+
 struct WindowsGroup {
     job: OwnedHandle,
     pid: u32,
@@ -163,7 +166,7 @@ impl ProcessGroup for WindowsGroup {
 
     fn kill(&self) -> Result<()> {
         // SAFETY: The job handle is live and owns this command's child tree.
-        if unsafe { TerminateJobObject(self.job.as_raw_handle(), 1) } == 0 {
+        if unsafe { TerminateJobObject(self.job.as_raw_handle(), KILL_STATUS) } == 0 {
             return Err(io::Error::last_os_error()).platform();
         }
         Ok(())

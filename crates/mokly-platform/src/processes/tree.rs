@@ -142,8 +142,8 @@ impl ProcessGroup for ProcessTree {
         Ok(())
     }
 
-    /// A root that runs its own exit still counts as running. On Unix its exit status then
-    /// tells that the kill came too late. Windows gives a killed root no such status.
+    /// A root that runs its own exit still counts as running, and its exit status then tells
+    /// that the kill came too late.
     fn root_killed(&self) -> bool {
         if !self.killed.load(Ordering::SeqCst) {
             return false;
@@ -153,7 +153,9 @@ impl ProcessGroup for ProcessTree {
             .wait()
             .is_ok_and(|status| status.signal() == Some(libc::SIGKILL));
         #[cfg(windows)]
-        return true;
+        return self
+            .wait()
+            .is_ok_and(|status| status.code() == Some(windows::KILL_STATUS as i32));
     }
 }
 
