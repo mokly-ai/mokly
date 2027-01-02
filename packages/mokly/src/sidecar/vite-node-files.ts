@@ -91,8 +91,9 @@ export function sideModule(
   context: ResolveHookContext,
   result: ResolveFnOutput,
 ): ResolveFnOutput {
-  const file = existingFile(result.url);
-  if (file === undefined) return result;
+  const file = nodeFile(result.url);
+  // A loader of the project can name a module that has no file.
+  if (file === undefined || !existsSync(file)) return result;
   const query = loaderQuery(result.url);
   // Node keeps the path through a package link with `--preserve-symlinks`.
   const real = realpathSync.native(file);
@@ -229,21 +230,6 @@ export function nodeFile(url: string | undefined): string | undefined {
   if (!url?.startsWith("file:")) return undefined;
   const name = fileURLToPath(url);
   return name.slice(0, name.length - loaderQuery(url).length);
-}
-
-/** The file of a module. A hook of the project can also give an address that names no path. */
-export function selectedFile(url: string | undefined): string | undefined {
-  try {
-    return nodeFile(url);
-  } catch {
-    return undefined;
-  }
-}
-
-/** The file of a module URL. A loader of the project can also name a module that has no file. */
-export function existingFile(url: string | undefined): string | undefined {
-  const file = nodeFile(url);
-  return file !== undefined && existsSync(file) ? file : undefined;
 }
 
 /**

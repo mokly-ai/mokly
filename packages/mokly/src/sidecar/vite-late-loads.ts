@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
-import { recordAnswer } from "./vite-hook-answers.js";
+import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
   hasFile,
@@ -15,7 +15,7 @@ import {
   keepLast,
 } from "./vite-late-files.js";
 import type { Target } from "./vite-late-files.js";
-import { nodeFile, required, selectedFile } from "./vite-node-files.js";
+import { nodeFile, required } from "./vite-node-files.js";
 import { installed, keepCaller, sharedModule } from "./vite-node-loads.js";
 
 /** One lookup of Node that runs now, from before the first hook of the project to its end. */

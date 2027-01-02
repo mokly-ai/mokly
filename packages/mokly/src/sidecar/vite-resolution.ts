@@ -11,6 +11,7 @@ import type { CanonicalCandidate } from "./resolution-inputs.js";
 import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
+import { existingFile } from "./vite-hook-answers.js";
 import {
   viteExistingImporter,
   viteMissingImport,
@@ -18,7 +19,7 @@ import {
 } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
-import { existingFile, loaderQuery } from "./vite-node-files.js";
+import { loaderQuery } from "./vite-node-files.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import { recordViteImport, viteImportState } from "./vite-package-copies.js";
 import { VitePackageFiles } from "./vite-package-files.js";
