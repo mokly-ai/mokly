@@ -23,11 +23,15 @@ export function absentCandidates(): string[] {
 
 /** Whether Node resolves the name as a path that can stand for a script. */
 export function scriptRequest(name: string): boolean {
-  const written = portable(name);
   return (
-    (path.isAbsolute(name) || /^\.\.?(?:\/|$)/.test(written)) &&
-    !/\.(?:json|node)$/.test(written)
+    (path.isAbsolute(name) || relativeName(name)) &&
+    !/\.(?:json|node)$/.test(name)
   );
+}
+
+/** Whether Node resolves the name from the folder of the importer. */
+export function relativeName(name: string): boolean {
+  return /^\.\.?(?:\/|$)/.test(portable(name));
 }
 
 function portable(name: string): string {

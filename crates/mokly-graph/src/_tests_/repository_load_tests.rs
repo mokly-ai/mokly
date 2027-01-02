@@ -4,8 +4,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
+use mokly_catalogue::diagnostic::{STORY_RENDER_FAILED, Warning, WarningSubject};
 use mokly_html::composition::Composed;
 use mokly_html::error::HtmlError;
+use mokly_model::message_text::MessageText;
+use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use super::build_cache_tests::{composed, composed_side};
 use crate::base_files::base_files_tests::{base, files};
@@ -29,6 +32,18 @@ fn loaded(markup: &str, digest: &str) -> Composed {
     Composed {
         repository_loads: loads(&[(LATE, digest)]),
         ..composed(markup)
+    }
+}
+
+/// A failed story. A digest without text marks a file that the base got no equal code for.
+fn failed_story(digest: &str) -> Composed {
+    Composed {
+        warnings: vec![Warning {
+            code: STORY_RENDER_FAILED,
+            subject: WarningSubject::Route("card.html".into()),
+            message: MessageText::new().input("could not render"),
+        }],
+        ..loaded(BASE, digest)
     }
 }
 
@@ -101,4 +116,33 @@ fn a_base_without_a_loaded_file_renders_and_falls_back_to_the_head_document() {
     let (changed, _) = composed_side(&cache.for_base(files(&[(LATE, "one")])), failure);
     let route = changed.plans().keys().next().unwrap();
     changed.render(route).unwrap_err();
+}
+
+#[test]
+fn a_failed_base_render_that_got_other_code_keeps_its_own_result() {
+    let base = |compose: fn() -> mokly_html::error::Result<Composed>| {
+        let cache = cache();
+        let (head, _) = composed_side(&cache, || Ok(loaded(HEAD, "two")));
+        read(&head);
+        composed_side(&cache.for_base(files(&[])), compose).0
+    };
+
+    let broken = base(|| {
+        Err(HtmlError::Runtime {
+            source: RuntimeDiagnostic {
+                code: RuntimeCode::Bundle,
+                message: MessageText::new().input("no source in this side"),
+            },
+        })
+    });
+    let route = broken.plans().keys().next().unwrap();
+    let error = broken.render(route).unwrap_err();
+    assert!(format!("{error:?}").contains("no source in this side"));
+
+    for failed in [|| Ok(failed_story("")), || Ok(failed_story("one"))] {
+        let own = String::from_utf8(read(&base(failed))).unwrap();
+        assert!(own.contains(BASE), "{own}");
+    }
+    let failed = base(|| Ok(failed_story("two")));
+    assert!(String::from_utf8(read(&failed)).unwrap().contains(HEAD));
 }

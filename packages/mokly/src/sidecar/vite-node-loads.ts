@@ -11,6 +11,7 @@ import type { ViteModuleFetch } from "../generated/sidecar/ViteModuleFetch.js";
 import type { Generation } from "./bundle.js";
 import { ModulePaths } from "./module-paths.js";
 import { mappedSide, nodeFile, required } from "./vite-node-files.js";
+import { decisionsSince, workingLoads } from "./working-tree-evidence.js";
 
 /**
  * The files that Node selected for each importer, for the life of the process, as Node
@@ -190,7 +191,8 @@ function digest(file: string): string {
 
 /** A number that changes with each new load of this process, or zero without a repository file. */
 export function loadsSince(): number {
-  return repositoryFile ? changes : 0;
+  const decisions = decisionsSince();
+  return repositoryFile || decisions ? changes + decisions : 0;
 }
 
 /**
@@ -210,11 +212,12 @@ export function loadedFiles(
         paths.repositoryOwned(parent) && !sources.has(parent) && !known(parent),
     )
     .flatMap(([, files]) => [...files]);
-  for (const file of reached([...starts, ...callerless]))
+  const files = reached([...starts, ...callerless]);
+  for (const file of files)
     for (const { real, digest } of sources.get(file) ?? [])
       if (paths.repositoryOwned(real) && (loaded.has(file) || present(real)))
         loads[paths.name(real)] = digest;
-  return loads;
+  return { ...loads, ...workingLoads(paths, files) };
 }
 
 /** Whether a file is there now. A module can remove a file that it only resolved. */
@@ -258,22 +261,27 @@ export function repositoryLoads(
     ...folderGraphs.flatMap(({ fetches }) => fetches),
   ]);
   for (const [name, entry] of entries) {
-    const files = [...reached([entry])]
+    const loaded = reached([entry]);
+    const files = [...loaded]
       .filter(
         (file) =>
           paths.repositoryOwned(file) && !fileless.has(file) && present(file),
       )
       .sort();
-    if (files.length)
-      loads[name] = Object.fromEntries(
-        files.map((file) => [paths.name(file), known(file)]),
-      );
+    const working = workingLoads(paths, loaded);
+    if (files.length || Object.keys(working).length)
+      loads[name] = {
+        ...Object.fromEntries(
+          files.map((file) => [paths.name(file), known(file)]),
+        ),
+        ...working,
+      };
   }
   return Object.keys(loads).length ? loads : undefined;
 }
 
 /** The files that Node loaded for `starts`, and `starts` themselves. */
-function reached(starts: Iterable<string>): Set<string> {
+export function reached(starts: Iterable<string>): Set<string> {
   const files = new Set(starts);
   for (const file of files)
     for (const importer of [file, path.dirname(file)])

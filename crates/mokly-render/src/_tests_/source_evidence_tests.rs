@@ -123,9 +123,10 @@ fn a_base_witness_of_the_extracted_copy_keeps_the_pinned_comparison() {
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(Some("base-object".into()))),
             SourceTreeMock::observe_pinned_input
-                .next_call(matching!(_, _, _))
-                .answers_arc(Arc::new(move |_, path, _, digest| {
+                .next_call(matching!(_, _, _, _))
+                .answers_arc(Arc::new(move |_, path, name, _, digest| {
                     assert_eq!(path, Path::new("/base/packages/ui/package.json"));
+                    assert_eq!(name, Path::new("packages/ui/package.json"));
                     assert_eq!(digest, pinned);
                     Ok(())
                 })),

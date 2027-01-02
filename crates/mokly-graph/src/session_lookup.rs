@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use mokly_html::prepared_root::PreparedRoot;
+use mokly_model::runtime_diagnostic::RuntimeCode;
 
+use crate::base_files;
 use crate::cache::Artifact;
 use crate::cache_handle::{RenderOrigin, RenderRead};
 use crate::document_composition;
@@ -89,7 +91,7 @@ impl Session {
         let DocumentMiss { stored, unproved } = miss;
         let composed = document_composition::document(self, plan, entry, prepared, None);
         if let Some(head) = unproved
-            && !composed.as_ref().is_ok_and(|artifact| rendered(artifact))
+            && stands_in(&head, &composed)
         {
             self.check_cancelled()?;
             return Ok(RenderRead {
@@ -123,6 +125,18 @@ impl Session {
         }
         self.state.cache.retain(&self.state.plans[route].key, &read);
         Ok(read.artifact)
+    }
+}
+
+/// Whether the head render replaces a failed one of a base. The base can have other code than a
+/// build that the head loaded, and then the failure is a result of its own.
+fn stands_in(head: &Artifact, composed: &Result<Arc<Artifact>>) -> bool {
+    match composed {
+        Ok(own) => !rendered(own) && !base_files::replaces(own, head),
+        Err(GraphError::Html { source }) => source
+            .runtime_diagnostic()
+            .is_none_or(|diagnostic| diagnostic.code != RuntimeCode::Bundle),
+        Err(_) => true,
     }
 }
 

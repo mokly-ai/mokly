@@ -71,6 +71,11 @@ pub enum Error {
         /// Changed input.
         path: PathBuf,
     },
+    /// A file of the base copy changed while Changes read it. The head stays valid.
+    BaseChanged {
+        /// Path of the file in the repository.
+        path: PathBuf,
+    },
     /// Cancellation before the installation commit point.
     Cancelled,
     /// Portable path grammar failed before inventory insertion.

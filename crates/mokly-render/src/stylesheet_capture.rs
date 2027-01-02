@@ -191,10 +191,11 @@ impl SourceTree for RecordingTree {
     fn observe_pinned_input(
         &self,
         path: &Path,
+        name: &Path,
         baseline: &ReadBaseline,
         pinned_digest: Option<&str>,
     ) -> Result<()> {
         self.inner
-            .observe_pinned_input(path, baseline, pinned_digest)
+            .observe_pinned_input(path, name, baseline, pinned_digest)
     }
 }

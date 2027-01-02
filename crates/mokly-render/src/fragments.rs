@@ -17,13 +17,15 @@ use mokly_sidecar::results::{Render, StoryRender};
 use mokly_sidecar::wire::MethodResult;
 
 use crate::error::{RenderError, Result};
-use crate::{render_call, transport_values};
+use crate::sources::SideTree;
+use crate::{render_call, repository_loads, transport_values};
 
 pub(crate) struct Fragments {
     pub(crate) _lease: Option<std::sync::Arc<dyn mokly_catalogue::render_sources::GenerationLease>>,
     pub(crate) pool: Arc<dyn SidecarPool>,
     pub(crate) generation: String,
     pub(crate) source_root: PathBuf,
+    pub(crate) tree: Arc<SideTree>,
 }
 
 impl FragmentRenderer for Fragments {
@@ -57,6 +59,12 @@ impl Fragments {
             Ok(result) => result,
             Err(source) => return Err(RenderError::Sidecar { source }),
         };
+        let fragment = Self::result(request, result)?;
+        repository_loads::observe(&fragment.repository_loads, &self.tree)?;
+        Ok(fragment)
+    }
+
+    fn result(request: &FragmentRequest, result: MethodResult) -> Result<Fragment> {
         if matches!(request.kind, RenderKind::Page) {
             let result = result.into_page();
             Ok(Fragment {

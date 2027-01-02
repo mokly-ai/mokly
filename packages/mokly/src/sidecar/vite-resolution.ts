@@ -34,6 +34,7 @@ import {
 import type { ViteResolution, ViteResolve } from "./vite-resolve-dispatch.js";
 import { recordNodeEntry, viteSearchPlan } from "./vite-search-plan.js";
 import { viteFile, viteId } from "./vite-urls.js";
+import { setupFile } from "./working-tree-files.js";
 
 /** The setup, modules, peers, and native packages share one lookup policy. */
 export class ViteLookup {
@@ -187,9 +188,7 @@ export class ViteLookup {
   }
 
   resolveFileSync(file: string, specifier: string): string {
-    return this.paths.resolveSync(file, specifier, undefined, {
-      mappedTargetHint: true,
-    });
+    return setupFile(this.paths, specifier, file);
   }
 
   async nodeEntry(
