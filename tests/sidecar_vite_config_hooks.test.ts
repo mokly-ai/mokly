@@ -131,29 +131,88 @@ for (const side of ["head", "base"] as const)
     await shutdown();
   });
 
-test("an answer of a hook that a config uses while it loads is an input of the setup", async (context) => {
+test("a hook of a CommonJS Vite config answers each request of the config", async (context) => {
+  const { render, compile, shutdown } = await lateModules(context, {
+    "vite.config.cjs": `const { registerHooks } = require("node:module");
+      const { pathToFileURL } = require("node:url");
+      ${hook(`pathToFileURL(__dirname + "/${late}").href`)}
+      module.exports = { plugins: [{ name: "late", enforce: "pre", ${joined(
+        'require("virtual-required").color',
+        imported('"virtual-literal"'),
+        'asked.join(", ")',
+      )} }] };`,
+    [late]: navy,
+  });
+  const { html } = await render(await compile());
+  const asked = ["virtual-required", "virtual-literal"].map(
+    (name) => `${name} from vite.config.cjs`,
+  );
+  assert.ok(
+    html?.includes(`<body>navy navy ${asked.join(", ")}</body>`),
+    html ?? "",
+  );
+  await shutdown();
+});
+
+test("each lookup of a base config takes the package of the installation", async (context) => {
+  const { dependencies, root, compile, render, shutdown } = await lateModules(
+    context,
+    {
+      "vite.config.mjs": config(
+        joined(
+          'load("copied").color',
+          'load(load.resolve("copied")).color',
+          computed("copied"),
+        ),
+      ),
+    },
+    "base",
+    // An `import` then has this condition too, but not as its first one.
+    { ...process.env, NODE_OPTIONS: "--conditions=require" },
+  );
+  await installPackage(context, dependencies, "copied", {
+    "package.json": "{}",
+    "index.js": navy,
+  });
+  const above = path.join(path.dirname(root), "node_modules/copied/index.js");
+  await write(above, 'exports.color = "maroon";');
+  const { html } = await render(await compile());
+  assert.match(html!, /<body>navy navy navy</);
+  await shutdown();
+});
+
+test("each answer of a hook that a config uses while it loads is an input of the setup", async (context) => {
+  const required = "tools/required.cjs";
+  const answer = `new URL(name === "virtual-required" ? "./${required}" : "./${late}", import.meta.url).href`;
   const { compile, render, replaceWorker, shutdown, write } = await lateModules(
     context,
     {
       "vite.config.mjs": `import { registerHooks } from "node:module";
         ${config(
           joined("imported", "required"),
-          `${hook(`new URL("./${late}", import.meta.url).href`)}
-           const imported = ${computed("virtual-imported")};
+          `${hook(answer)}
+           const imported = ${imported('/* @vite-ignore */ "virtual-imported"')};
            const required = load("virtual-required").color;`,
         )}`,
       [late]: navy,
+      [required]: navy,
     },
   );
-  const before = await compile();
-  assert.match((await render(before)).html!, /navy navy/);
-  await write(late, 'exports.color = "maroon";');
-  await replaceWorker();
-  const after = await compile();
-  assert.match((await render(after)).html!, /maroon maroon/);
-  assert.notEqual(
-    after.compiled.vite?.setupDigest,
-    before.compiled.vite?.setupDigest,
-  );
+  const digests = new Set<string | undefined>();
+  const build = async (colors: string) => {
+    const bundle = await compile();
+    assert.match((await render(bundle)).html!, new RegExp(`<body>${colors}<`));
+    digests.add(bundle.compiled.vite?.setupDigest);
+  };
+  await build("navy navy");
+  for (const [file, colors] of [
+    [late, "maroon navy"],
+    [required, "maroon maroon"],
+  ] as const) {
+    await write(file, 'exports.color = "maroon";');
+    await replaceWorker();
+    await build(colors);
+  }
+  assert.equal(digests.size, 3);
   await shutdown();
 });

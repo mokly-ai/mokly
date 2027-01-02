@@ -8,7 +8,12 @@ import { fileURLToPath } from "node:url";
 
 import { withoutSuffix } from "./specifier.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
-import { loaderQuery, moduleUrl, nameQuery } from "./vite-node-files.js";
+import {
+  loaderQuery,
+  moduleUrl,
+  nameQuery,
+  required,
+} from "./vite-node-files.js";
 import { requiredFile, searchRequire } from "./vite-require-search.js";
 import type { FindRequired } from "./vite-require-search.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -36,8 +41,7 @@ export function configTarget(
   const source = withoutSuffix(specifier, nameQuery(specifier));
   let answer: ResolveFnOutput | undefined;
   const url = lookup.nodeTarget(source, () => {
-    if (Array.from(context.conditions).includes("require"))
-      return requireTarget(lookup, request);
+    if (required(context.conditions)) return requireTarget(lookup, request);
     return lookup.syncTarget(
       source,
       fileURLToPath(context.parentURL!),

@@ -203,6 +203,7 @@ export async function bundleViteConfig(
     prefix +
     hookedImports(
       output.text.replace(/^#![^\n]*/, ""),
+      format,
       prefix
         ? `__moklyViteContext${call}`
         : `require(${JSON.stringify(runtime)}).context${call}`,

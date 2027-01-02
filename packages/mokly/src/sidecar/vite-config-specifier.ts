@@ -1,7 +1,8 @@
 import type { ResolveHookContext } from "node:module";
 import { getCallSites } from "node:util";
 
-const namespace = "vite-module-runner:import-meta-resolve/v1/";
+/** The start of each name that Mokly gives Node in place of the one of an author. */
+export const namespace = "vite-module-runner:import-meta-resolve/v1/";
 
 /** An import of a config as its author wrote it. */
 interface AuthoredImport {

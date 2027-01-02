@@ -10,6 +10,7 @@ import { getCallSites } from "node:util";
 import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { pathImport } from "./vite-import-probes.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
+import { searchedFile } from "./vite-require-search.js";
 
 /**
  * A resolve hook of Mokly. `resolving` tells that Mokly runs it for a `require.resolve`, in a
@@ -142,7 +143,7 @@ export function runHooks(
   conditions: string[],
   call: Request,
 ): string {
-  const { request, options, find } = call;
+  const { request, parent, options, find } = call;
   let [name, foundUrl] = ["", ""];
   const next = (
     [hook, ...rest]: readonly ActiveHook[],
@@ -157,7 +158,9 @@ export function runHooks(
           next(rest, specifier, { ...context, ...changed }),
         true,
       );
-    name = find(specifier, options);
+    name = searchedFile(specifier, parent, (request, from) =>
+      find(request, options, from),
+    );
     foundUrl = isBuiltin(name) ? `node:${name}` : pathToFileURL(name).href;
     return { url: foundUrl };
   };

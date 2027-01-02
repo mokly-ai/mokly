@@ -33,25 +33,19 @@ export function searchRequire<T>(own: Search, run: () => T): T {
       boolean,
       RequireOptions | undefined,
     ];
-    if (
-      search !== own ||
-      !options?.conditions ||
-      !bareSpecifier(request) ||
-      isBuiltin(request)
-    )
-      return Reflect.apply(native, this, args);
+    if (!options?.conditions) return Reflect.apply(native, this, args);
     // A hook can change the conditions, and some releases accept only a set of them.
     const conditions = new Set(options.conditions);
-    const find: FindRequired = (request, importer) =>
+    return searchedFile(request, parent, (request, parent) =>
       String(
         Reflect.apply(native, this, [
           request,
-          parent?.filename === importer ? parent : moduleAt(importer),
+          parent,
           isMain,
           { ...options, conditions },
         ]),
-      );
-    return withoutSearch(() => own(request, find));
+      ),
+    );
   };
   Reflect.set(nodeModule, "_resolveFilename", searched);
   try {
@@ -61,6 +55,29 @@ export function searchRequire<T>(own: Search, run: () => T): T {
     if (nodeLookup() === searched)
       Reflect.set(nodeModule, "_resolveFilename", native);
   }
+}
+
+/**
+ * Find the file of a request where its hooks end, with the search of `searchRequire` that runs now.
+ * Mokly runs its hooks itself for a `require.resolve` where Node runs none, so that chain ends here
+ * too.
+ */
+export function searchedFile(
+  request: string,
+  parent: Parent,
+  find: (request: string, parent: Parent) => string,
+): string {
+  const own = search;
+  if (!own || !bareSpecifier(request) || isBuiltin(request))
+    return find(request, parent);
+  return withoutSearch(() =>
+    own(request, (request, importer) =>
+      find(
+        request,
+        parent?.filename === importer ? parent : moduleAt(importer),
+      ),
+    ),
+  );
 }
 
 /** Find the file of a `require` as Node does after the hooks, with each resolver of the project. */
