@@ -242,6 +242,7 @@ impl Builder {
             publication,
             warnings: &|warning| written.borrow_mut().push(warning),
         };
+        let ready = matches!(rendered.changes, BuildChanges::Ready(_));
         let artifact = match (rendered.views, &rendered.changes) {
             (Some(views), BuildChanges::Ready(result)) => {
                 self.assembler
@@ -265,6 +266,9 @@ impl Builder {
         let artifact = static_result(artifact)?;
         check_strict(request.options.strict, warnings)?;
         static_result(self.inputs.verify())?;
+        if ready {
+            static_result(self.inputs.verify_base())?;
+        }
         Ok(artifact)
     }
 }

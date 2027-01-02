@@ -32,10 +32,17 @@ impl BaseRenderAdmission for StaticBase {
     }
 
     fn check(&self) -> Result<()> {
-        match self.inputs.verify() {
+        match self
+            .inputs
+            .verify()
+            .and_then(|()| self.inputs.verify_base())
+        {
             Ok(()) => Ok(()),
             Err(error::Error::InputsChanged { path }) => Err(Error::Graph {
                 source: GraphError::InputsChanged { path },
+            }),
+            Err(error::Error::BaseChanged { path }) => Err(Error::Graph {
+                source: GraphError::base_changed(path),
             }),
             Err(source) => Err(Error::Graph {
                 source: GraphError::Internal(InternalError::Provider {

@@ -14,6 +14,7 @@ use mokly_html::error::HtmlError;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
+use mokly_source_interface::error::SourceError;
 use thiserror::Error;
 
 /// Render graph result.
@@ -79,6 +80,14 @@ pub enum GraphError {
 }
 
 impl GraphError {
+    /// The failure of a base read whose file no longer holds the bytes of the base commit.
+    /// `path` is the path in the repository.
+    pub fn base_changed(path: PathBuf) -> Self {
+        Self::Internal(InternalError::Provider {
+            source: Box::new(SourceError::BaseChanged { path }),
+        })
+    }
+
     /// All warnings that must print before this failure.
     pub fn warnings(&self) -> Vec<Warning> {
         match self {

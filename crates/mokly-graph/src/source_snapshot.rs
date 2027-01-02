@@ -161,10 +161,12 @@ impl SourceTree for SourceSnapshot {
     fn observe_pinned_input(
         &self,
         path: &Path,
+        name: &Path,
         baseline: &ReadBaseline,
         digest: Option<&str>,
     ) -> Result<()> {
-        self.source.observe_pinned_input(path, baseline, digest)
+        self.source
+            .observe_pinned_input(path, name, baseline, digest)
     }
     fn observe_input(&self, path: &Path, baseline: &ReadBaseline) -> Result<()> {
         self.source.observe_input(path, baseline)

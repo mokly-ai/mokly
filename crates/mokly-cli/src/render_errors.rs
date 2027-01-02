@@ -13,6 +13,7 @@
 
 use std::collections::BTreeSet;
 use std::mem;
+use std::path::Path;
 
 use mokly_catalogue::diagnostic::{self, Issue};
 use mokly_css::error::CssError;
@@ -23,11 +24,11 @@ use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
-use crate::codes;
 use crate::html_errors::html;
 use crate::redaction::{LineFeeds, Message, PrintedKey};
 use crate::tag_prefixes::without_leading_tag;
 use crate::unprinted::{before, leading_tag};
+use crate::{changes_policy, codes};
 
 /// One render diagnostic: its terminal category and its message.
 pub(crate) struct Diagnostic {
@@ -208,8 +209,22 @@ fn presentation(error: &GraphError) -> Message {
                 .in_place_of(&MessageText::new(), words)
                 .text(&path)
         }
-        GraphError::Internal(source) => before(&source.text()).text(&source.text()),
+        GraphError::Internal(source) => match changes_policy::base_changed(source) {
+            Some(path) => base_changed(&text, path),
+            None => before(&source.text()).text(&source.text()),
+        },
     }
+}
+
+/// A changed file of the base copy. A later build trusts the copy, so only a new copy repairs damage.
+pub(crate) fn base_changed(text: &MessageText, path: &Path) -> Message {
+    let words = Message::from(fixed!("Base file changed during the build: "));
+    Message::new()
+        .in_place_of(text, words)
+        .input(path.display())
+        .fixed(fixed!(
+            ". If the setup of the base does not write this file, delete the Mokly cache folder and build again."
+        ))
 }
 
 fn css(error: &CssError) -> Message {
@@ -217,7 +232,10 @@ fn css(error: &CssError) -> Message {
     let before = |end: &MessageText| Message::new().left_out_text(&before(&text, end));
     match error {
         CssError::Repairable { source, .. } => css(source),
-        CssError::Internal(source) => before(&source.text()).text(&source.text()),
+        CssError::Internal(source) => match changes_policy::base_changed(source) {
+            Some(path) => base_changed(&text, path),
+            None => before(&source.text()).text(&source.text()),
+        },
         CssError::Runtime { source } => before(&source.message).text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {
             before(message).text(message)

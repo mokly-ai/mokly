@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+mod base_preloads;
 pub mod bindings;
 pub mod bundle_outcomes;
 pub mod bundle_params;
@@ -33,6 +34,7 @@ pub mod host_memory;
 pub mod instance_edit;
 mod method_results;
 pub mod methods;
+mod node_options;
 pub mod operations;
 pub mod pool;
 pub mod pool_admission;

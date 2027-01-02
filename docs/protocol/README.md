@@ -17,9 +17,8 @@ discarded. Confinement and source protection still apply. `build --strict` and `
 
 ## Supported Formats
 
-The [format inventory](./mokly-format-versions.md) lists the catalogue index,
-entry detail, and upload versions, the versions of the in-memory review result
-and change snapshot, and the rule for an unsupported version.
+The [format inventory](./mokly-format-versions.md) lists the catalogue index, entry detail, and upload versions,
+the versions of the in-memory review result and change snapshot, and the rule for an unsupported version.
 
 ## Authoring
 
@@ -81,6 +80,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 - [Branch-Point Entry Lookup](./mokly-branch-point-lookup.md)
 - [Catalogue Change Metadata And Removed Pages](./mokly-catalogue-changes.md)
 - [Catalogue Entry Records](./mokly-component-manifest.md)
+- [Changed Base Files](./mokly-base-file-changes.md)
 - [Changes and screen comparisons](./mokly-changes.md)
 - [Changes Serving And Comparison](./mokly-changes-serving.md)
 - [Comparison Generation And Serving](./mokly-comparison-serving.md), with its [Base And Head Capture](./mokly-comparison-capture.md) and its [Build View Pass](./mokly-build-pass.md)
