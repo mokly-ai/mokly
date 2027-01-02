@@ -621,7 +621,8 @@ step frames in step order: each step shows its screen's views of the use
 case's own Frames choice, Desktop beside Mobile and Light above Dark.
 `use_case_choice.ts` holds that choice, apart from a screen's frames and from
 the selection's preview scheme. It opens on Desktop and Light at and above the
-layout breakpoint, and on Mobile and Light below it. A step whose screen has no
+layout breakpoint, and on Mobile and Light below it. The choice and the compact
+pick are owned state of the use case, so a visit to any other entry ends them. A step whose screen has no
 dark view of a viewport shows its Light view once, and under Dark alone its
 label says so. The compact frame picker lists a frame as `{number} · {title}`,
 and adds its view while the choice shows several. While a step shows several
