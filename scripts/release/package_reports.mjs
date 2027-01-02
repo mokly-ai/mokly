@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { nativeTarget, THIRD_PARTY_NOTICES } from "./targets.mjs";
 
 const METADATA = ["package.json", "LICENSE", "README.md"];
-const POSTCSS_PRELOAD = "dist/sidecar/postcss-preload.cjs";
+const PRELOADS = [
+  "dist/sidecar/base-preload.cjs",
+  "dist/sidecar/postcss-preload.cjs",
+];
 export function validateNativeReport(report, name) {
   const { executable, hasThirdPartyNotices } = nativeTarget(name);
   const required = [...METADATA, `bin/${executable}`];
@@ -70,7 +73,8 @@ export function validateCliReport(report) {
     "dist/index.d.ts",
     "dist/sidecar.js",
     "dist/sidecar/postcss-worker.js",
-    POSTCSS_PRELOAD,
+    "dist/sidecar/base-preload-loader.js",
+    ...PRELOADS,
     "dist/runtime.mjs",
     "dist/shim.mjs",
     "dist/execution.mjs",
@@ -93,7 +97,7 @@ export function validateCliReport(report) {
         file === "CHANGELOG.md" ||
         file === "config.schema.json" ||
         file === "bin/mokly.mjs" ||
-        file === POSTCSS_PRELOAD ||
+        PRELOADS.includes(file) ||
         /^dist\/.+\.(?:js|mjs|ts)$/.test(file) ||
         /^docs\/(?:guides|protocol)\/.+/.test(file),
       `CLI contains non-allowlisted path ${file}`,

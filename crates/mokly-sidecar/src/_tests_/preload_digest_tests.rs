@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::base_preloads::PreloadAnswer;
+use crate::base_preloads::{PreloadAnswer, PreloadAnswers};
 use crate::node_options::NodeOptions;
 
 use super::{Preloads, installed};
@@ -73,15 +73,20 @@ fn a_linked_workspace_package_needs_a_lookup() {
 /// The modules of `options` in a folder where each `./` name gives the file with this name.
 fn preloads(root: &Path, options: &str) -> Preloads {
     let options = NodeOptions::parse(options.to_owned()).unwrap();
-    let answers = (options.preloads.iter())
+    let modules = (options.preloads.iter())
         .map(|preload| {
             let name = preload.name.strip_prefix("./");
             PreloadAnswer {
                 address: None,
+                absent: false,
                 file: name.map(|name| root.join(name.split(['?', '#']).next().unwrap())),
             }
         })
         .collect();
+    let answers = PreloadAnswers {
+        modules,
+        options: vec![],
+    };
     Preloads::new(root.into(), options, Some(answers), root.into())
 }
 

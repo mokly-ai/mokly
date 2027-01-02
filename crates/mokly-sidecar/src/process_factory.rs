@@ -145,9 +145,7 @@ impl NodeFactory {
             cfg!(windows),
             self.limit_heap_growth,
         );
-        if let Some(options) = self.base_options(&node, &launch.entry, &repository) {
-            command.env("NODE_OPTIONS", options);
-        }
+        self.base_options(&mut command, &node, &launch.entry, &repository);
         if let Err(source) = self.groups.configure(&mut command) {
             return Err(InternalError::Platform { source }.into());
         }

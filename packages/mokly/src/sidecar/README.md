@@ -40,11 +40,20 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   asks Node for each module, first from the sources of the side and then from the
   working repository, by the
   [preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md). It gives
-  the address that a process of a base needs, and the path of each file of the
+  the address that a process of a base needs, the options with which such a process
+  loads `base-preload.cjs`, and the path of each file of the
   repository. The core reads these files for the render keys.
   [`src/sidecar/preload-trial.ts`](./preload-trial.ts) is the program that the
-  core starts with the inherited `NODE_OPTIONS` before a process of a base. Its
-  output tells that Node loaded each module of them.
+  core starts before a process of a base to try a value of `NODE_OPTIONS`. Its
+  output tells that Node loaded each module of the value.
+- [`src/sidecar/base-preload.ts`](./base-preload.ts) is the `--require` module that the
+  core puts in front of the other modules of `NODE_OPTIONS`, when the first trial fails. The
+  package holds it as one CommonJS file, `base-preload.cjs`. It answers a lookup of these
+  modules from the installation when Node finds nothing, through
+  [`src/sidecar/preload-packages.ts`](./preload-packages.ts), which follows the files that
+  these modules load. It reads the two source folders and the first files from a
+  `--disable-warning` option of `NODE_OPTIONS`, so a process that gets only this variable works too. Node looks up asynchronous loaders in a thread of their own, where
+  [`src/sidecar/base-preload-loader.ts`](./base-preload-loader.ts) does the same.
 - [`src/sidecar/timing-output.ts`](./timing-output.ts) holds `timingOutput`,
   which wraps standard error: timing records start on their own line and use
   the original writer, and its `quiet` control drops every other write.

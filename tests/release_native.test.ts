@@ -117,6 +117,8 @@ test("the built CLI inventory requires runtime, changelog, and receiver fixtures
     "bin/mokly.mjs",
     "dist/sidecar.js",
     "dist/sidecar/postcss-preload.cjs",
+    "dist/sidecar/base-preload.cjs",
+    "dist/sidecar/base-preload-loader.js",
     "dist/index.d.ts",
     "config.schema.json",
     "docs/guides/start/install.md",

@@ -1,6 +1,6 @@
 //! The names that Node reads from `NODE_OPTIONS`, and the text that replaces them.
 
-use super::{NodeOptions, PreloadKind, is_absolute};
+use super::{Change, NodeOptions, PreloadKind, is_absolute};
 
 fn read(text: &str) -> NodeOptions {
     NodeOptions::parse(text.to_owned()).unwrap()
@@ -9,7 +9,7 @@ fn read(text: &str) -> NodeOptions {
 /// Replace every name with one address, as the base does for a package.
 fn replaced(text: &str, address: &str) -> String {
     let options = read(text);
-    options.with_addresses(&vec![Some(address); options.preloads.len()])
+    options.with_changes(&vec![Change::Address(address); options.preloads.len()])
 }
 
 #[test]
@@ -75,9 +75,13 @@ fn a_name_without_an_address_and_every_other_option_keep_their_text() {
     let text =
         " --title \"a  b\" -r one  --import=\"two\" --max-old-space-size=900 -C x --import three ";
     let options = read(text);
-    let addresses = [Some("/1"), None, Some("file:///3")];
+    let changes = [
+        Change::Address("/1"),
+        Change::Keep,
+        Change::Address("file:///3"),
+    ];
     assert_eq!(
-        options.with_addresses(&addresses),
+        options.with_changes(&changes),
         " --title \"a  b\" -r /1  --import=\"two\" --max-old-space-size=900 -C x --import file:///3 "
     );
 }
@@ -104,6 +108,17 @@ fn an_address_keeps_its_spaces_quotes_and_windows_separators() {
         ),
     ] {
         assert_eq!(replaced(text, address), expected);
+    }
+}
+
+#[test]
+fn a_removed_module_takes_its_option_along() {
+    for (text, expected) in [
+        ("--inspect --import=a -C x", "--inspect  -C x"),
+        ("--inspect --import a -C x", "--inspect  -C x"),
+        ("\"-r\" \"a b\"", ""),
+    ] {
+        assert_eq!(read(text).with_changes(&[Change::Remove]), expected);
     }
 }
 

@@ -12,7 +12,7 @@ use std::{env, fs};
 use mokly_model::material::digest;
 use serde_json::{Value, json};
 
-use crate::base_preloads::PreloadAnswer;
+use crate::base_preloads::PreloadAnswers;
 use crate::node_options::{NodeOptions, is_absolute};
 use crate::pool_options::Launch;
 use crate::process_factory::NodeFactory;
@@ -23,12 +23,12 @@ pub(super) type KnownPreloads = BTreeMap<PathBuf, Arc<OnceLock<Option<Arc<Preloa
 pub(super) struct Preloads {
     pub(super) installation: PathBuf,
     pub(super) options: NodeOptions,
-    pub(super) answers: Vec<PreloadAnswer>,
+    pub(super) answers: PreloadAnswers,
     root: PathBuf,
     /// The key of the files as they were before the first process of the root.
     first: Option<String>,
     /// Whether a process of this run can have loaded something else than `first` tells.
-    unknown: AtomicBool,
+    pub(super) unknown: AtomicBool,
     /// A value that no other run has.
     run: u64,
 }
@@ -79,7 +79,7 @@ impl Preloads {
     fn new(
         installation: PathBuf,
         options: NodeOptions,
-        answers: Option<Vec<PreloadAnswer>>,
+        answers: Option<PreloadAnswers>,
         root: PathBuf,
     ) -> Self {
         let unknown = answers.is_none();
@@ -113,7 +113,7 @@ impl Preloads {
 
     /// The order, the option, the path, and the bytes of the files, or `None` without a file.
     fn key(&self) -> Option<String> {
-        let files: Vec<Value> = (self.options.preloads.iter().zip(&self.answers))
+        let files: Vec<Value> = (self.options.preloads.iter().zip(&self.answers.modules))
             .filter_map(|(preload, answer)| {
                 let file = answer.file.as_deref()?;
                 // An absolute name gives the working file on each side.

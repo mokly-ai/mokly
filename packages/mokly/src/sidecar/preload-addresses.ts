@@ -8,39 +8,86 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { Preload } from "../generated/sidecar/Preload.js";
-import type { PreloadAnswer } from "../generated/sidecar/PreloadAnswer.js";
+import type { PreloadAnswers } from "../generated/sidecar/PreloadAnswers.js";
 import type { PreloadRequest } from "../generated/sidecar/PreloadRequest.js";
 
-/** What the core needs to know about each module, in their order. */
-export function preloadAnswers(request: PreloadRequest): PreloadAnswer[] {
+import { uncommittable } from "./ignored-files.js";
+
+/** What the core needs to know about the modules, in their order. */
+export function preloadAnswers(request: PreloadRequest): PreloadAnswers {
   // On Windows, the core can name a network folder in another form than Node.
   const base = realpathSync.native(request.base);
   const installation = realpathSync.native(request.installation);
-  return request.preloads.map((preload) => {
-    const { address = null, file = null } = answer(base, installation, preload);
-    return { address, file };
-  });
+  const found = request.preloads.map((preload) =>
+    sideModule(base, installation, preload),
+  );
+  const modules = found.map(
+    ({ address = null, absent = false, file = null }) => ({
+      address,
+      absent,
+      file,
+    }),
+  );
+  const files = found.flatMap(({ file, tool }) => file ?? tool ?? []);
+  const side: PreloadSide = { base, installation, files };
+  const text = sideMark + encodeURIComponent(JSON.stringify(side));
+  const program = (name: string) => new URL(name, import.meta.url);
+  const options = [
+    `--require=${fileURLToPath(program("./base-preload.cjs"))}`,
+    `--disable-warning=${text}`,
+  ];
+  if (request.preloads.some(({ kind }) => kind === "loader")) {
+    const loader = program("./base-preload-loader.js");
+    loader.search = text;
+    options.push(`--loader=${loader.href}`);
+  }
+  return { modules, options };
 }
 
-/** The address, when the name alone is not enough, and the file when it is one of the repository. */
-function answer(
+/**
+ * The start of the value of `--disable-warning` that holds a side. No warning has such a name, so
+ * Node does nothing with it. Code that gives a process only `NODE_OPTIONS` also gives it the side.
+ */
+export const sideMark = "mokly-base:";
+
+/** What `base-preload.ts` and `base-preload-loader.ts` need to know about a base process. */
+export interface PreloadSide {
+  base: string;
+  installation: string;
+  /** The files that `NODE_OPTIONS` names. */
+  files: string[];
+}
+
+interface SideModule {
+  /** The address, when the name alone is not enough. */
+  address?: string;
+  /** Whether the commit of the side lacks the file, so that the side has no such module. */
+  absent?: boolean;
+  /** The file, when it is one of the repository. */
+  file?: string;
+  /** The file, when it is one of an installed package. */
+  tool?: string;
+}
+
+function sideModule(
   base: string,
   installation: string,
   preload: Preload,
-): { address?: string; file?: string } {
+): SideModule {
   if (isBuiltin(preload.name)) return {};
   const own = found(preload, base);
   if (own && relativePath(base, own.file) !== undefined)
-    return authored(base, own.file) ? { file: own.file } : {};
+    return authored(base, own.file) ? { file: own.file } : { tool: own.file };
   const installed = found(preload, installation);
   if (!installed) return {};
-  if (absolute(preload.name))
-    return authored(installation, installed.file)
-      ? { file: installed.file }
-      : {};
+  const fixed = absolute(preload.name) ? {} : { address: installed.address };
+  if (!authored(installation, installed.file))
+    return { ...fixed, tool: installed.file };
   const file = baseFile(installation, base, installed.file);
-  if (file === installed.file) return { address: installed.address };
-  if (!isFile(file)) return {};
+  if (!isFile(file))
+    return uncommittable(installation, installed.file)
+      ? { ...fixed, file: installed.file }
+      : { absent: true };
   if (preload.kind === "require") return { address: file, file };
   // Node loads a file again for each query of its address.
   const url = pathToFileURL(file);
@@ -84,7 +131,7 @@ function found(
   }
 }
 
-function isFile(file: string): boolean {
+export function isFile(file: string): boolean {
   return !!statSync(file, { throwIfNoEntry: false })?.isFile();
 }
 

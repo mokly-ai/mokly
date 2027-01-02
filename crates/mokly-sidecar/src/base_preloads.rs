@@ -4,13 +4,15 @@
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{ChildStdout, Command, Stdio};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::node_options::{NodeOptions, Preload};
+use crate::node_options::{Change, NodeOptions, Preload, is_absolute, quoted};
+use crate::preload_digest::Preloads;
 use crate::process_environment;
 use crate::process_factory::NodeFactory;
 use crate::process_reaper::{Reaper, retire_unattached};
@@ -36,35 +38,114 @@ pub(crate) struct PreloadRequest {
     pub(crate) preloads: Vec<Preload>,
 }
 
-/// What `dist/sidecar/preload-lookup.js` answers for one module.
+/// The answer of `dist/sidecar/preload-lookup.js`.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, TS)]
+pub(crate) struct PreloadAnswers {
+    /// What it found for each module, in their order.
+    pub(crate) modules: Vec<PreloadAnswer>,
+    /// The options that a base process needs in front of the modules, to find their imports.
+    pub(crate) options: Vec<String>,
+}
+
+/// What a side loads for one module.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 pub(crate) struct PreloadAnswer {
     /// The address that the base process needs in place of the name.
     pub(crate) address: Option<String>,
+    /// Whether the commit of the side lacks the file, so that the side has no such module.
+    pub(crate) absent: bool,
     /// The path of the file that the side loads, when the repository holds this file.
     pub(crate) file: Option<PathBuf>,
 }
 
+impl PreloadAnswer {
+    fn change(&self) -> Change<'_> {
+        match &self.address {
+            _ if self.absent => Change::Remove,
+            Some(address) => Change::Address(address),
+            None => Change::Keep,
+        }
+    }
+}
+
 impl NodeFactory {
-    /// The value of `NODE_OPTIONS` for a base process, or `None` when the inherited value stays.
-    /// Node then reports each name that it cannot find itself.
-    pub(super) fn base_options(&self, node: &Path, entry: &Path, root: &Path) -> Option<String> {
+    /// Give a base process `command` the modules of its side. The inherited value of `NODE_OPTIONS`
+    /// stays when it loads them, and Node then reports each name that it cannot find itself. The value
+    /// of the project also stays when Node gives no answer in time.
+    pub(super) fn base_options(
+        &self,
+        command: &mut Command,
+        node: &Path,
+        entry: &Path,
+        root: &Path,
+    ) -> Option<()> {
         // Also for the working tree, this reads the files of the modules before a process starts.
         let known = self.known_preloads(node, entry, root)?;
-        let addresses: Vec<_> = known
-            .answers
-            .iter()
-            .map(|answer| answer.address.as_deref())
-            .collect();
-        if known.installation == root || addresses.iter().all(Option::is_none) {
+        if known.installation == root {
             return None;
         }
-        // A hook of an earlier module can know a name, so an inherited value that works stays.
+        let (options, modules) = (&known.options, &known.answers.modules);
+        let changes: Vec<_> = modules.iter().map(PreloadAnswer::change).collect();
+        let authored = modules.iter().any(|module| module.file.is_some());
+        if !authored && changes.iter().all(|change| *change == Change::Keep) {
+            return None;
+        }
+        // An absolute name works on each side, and it gives the file of the working tree.
+        let fixed: Vec<_> = (options.preloads.iter())
+            .map(|preload| is_absolute(&preload.name))
+            .collect();
+        let of = |which: &dyn Fn(bool, Change<'_>) -> bool| -> Vec<_> {
+            (fixed.iter().zip(&changes))
+                .map(|(fixed, change)| match which(*fixed, *change) {
+                    true => *change,
+                    false => Change::Keep,
+                })
+                .collect()
+        };
+        // A hook of an earlier module can know a name, so an inherited name that works stays.
+        let only_fixed = of(&|fixed, _| fixed);
+        let mut value = options.with_changes(&only_fixed);
+        if !self.starts(&value, &known, node, entry, root)? {
+            let start: String = (known.answers.options.iter())
+                .map(|option| quoted(option) + " ")
+                .collect();
+            value = start.clone() + &options.with_changes(&changes);
+            // The file of the base can need a package that the installation no longer has.
+            if only_fixed.iter().any(|change| *change != Change::Keep)
+                && !self.starts(&value, &known, node, entry, root)?
+            {
+                known.unknown.store(true, Ordering::Relaxed);
+                value =
+                    options.with_changes(&of(&|fixed, change| fixed && change == Change::Remove));
+                if !self.starts(&value, &known, node, entry, root)? {
+                    let rest = of(&|fixed, change| !fixed || change == Change::Remove);
+                    value = start + &options.with_changes(&rest);
+                }
+            }
+        }
+        command.env("NODE_OPTIONS", value);
+        Some(())
+    }
+
+    /// Whether Node loads each module of a value in the base sources, or `None` without an answer
+    /// in time. The value of the project then stays, so nobody knows which files the base loads.
+    fn starts(
+        &self,
+        value: &str,
+        known: &Preloads,
+        node: &Path,
+        entry: &Path,
+        root: &Path,
+    ) -> Option<bool> {
         let mut trial = Command::new(node);
-        trial.arg(program(entry, "preload-trial.js"));
-        // Without an answer in time, the value of the project stays too.
-        let started = self.output(trial, root)?.ends_with(END);
-        (!started).then(|| known.options.with_addresses(&addresses))
+        trial
+            .arg(program(entry, "preload-trial.js"))
+            .env("NODE_OPTIONS", value);
+        let output = self.output(trial, root);
+        if output.is_none() {
+            known.unknown.store(true, Ordering::Relaxed);
+        }
+        Some(output?.ends_with(END))
     }
 
     /// Ask Node for the modules of `options` as a process that starts in `root` finds them.
@@ -75,7 +156,7 @@ impl NodeFactory {
         node: &Path,
         entry: &Path,
         root: &Path,
-    ) -> Option<Vec<PreloadAnswer>> {
+    ) -> Option<PreloadAnswers> {
         let request = serde_json::to_string(&PreloadRequest {
             base: root.to_str()?.to_owned(),
             installation: installation.to_str()?.to_owned(),
