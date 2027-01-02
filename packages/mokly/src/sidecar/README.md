@@ -343,17 +343,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   24.11.1, 25.1, and later releases of each line. In the other releases, the
   load hook reads the source of a CommonJS module that an asynchronous loader
   leaves empty, such as the one of Storybook. When a hook gives the source of an
-  imported CommonJS module, Node also looks up its packages before any resolve
-  hook runs: each release does so beside an asynchronous loader, and each one
-  before 24.18 and 26.2 in every case.
+  imported CommonJS module, Node can also look up its packages before any resolve
+  hook runs: each release does so for a source that went through an asynchronous
+  loader, and each one before 24.18 and 26.2 for the source of any hook.
   `nativeRequire` in [`src/sidecar/vite-node-files.ts`](./vite-node-files.ts) keeps
   Node's own `require` for such a module, which has no such fault. The hook
   applies it to each module whose source it reads, and on Node 22 to every
   load. The Vite hooks of `vite-node-peers.ts` and `vite-config-resolution.ts`
   apply it in the other affected releases, and on a base in every release. The
   hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
-  On a base, `lateLoad` of `vite-hook-answers.ts` applies it after a hook that a
-  setup registers.
   Node's own `require` skips the asynchronous loaders of a project, so no other
   load gets it. It also needs a file, so a module that only a hook knows stays
   as it is. The guard changes no environment value, so presets and stories read
@@ -1456,6 +1454,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the installation for an importer in the base sources. Another caller of
   `_resolveFilename`, such as an instrumentation of `require`, gets the answer of
   Node.
+  The early lookup of a module whose source a hook gives calls the function with only
+  the request and its caller, on each release. When Node finds nothing for it on a
+  base, [`early-lookups.ts`](./early-lookups.ts) gives it the answer of
+  `require.resolve`. So the package is there whenever the project registered its hook,
+  and the module keeps the format, the files, and the transforms that the hooks give.
   A later release runs the hooks for `require.resolve`, and it does not tell them
   the `paths` of the caller. There, `answerResolve` replaces the same function on
   both sides, through [`resolve-paths.ts`](./resolve-paths.ts). A hook that gets
@@ -1573,8 +1576,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [files that a plugin loads through Node](../../../../docs/protocol/mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node).
   Node runs no resolve hook for a `require` that it answered before. So `startRequire`
   runs in the `require` of `compilePackages`, and it keeps what each request selected for
-  the life of the process. `observeSelections` keeps its hooks before the hooks of the
-  project, which run from the newest to the oldest. So the record has the module that
+  the life of the process. `observeSelections` keeps a resolve hook before the hooks of
+  the project, which run from the newest to the oldest. So the record has the module that
   Node loads, and not one that a hook of the project only looks up. `recordSelection`
   adds the lookups that Mokly made for it. When a hook gives the answer itself,
   `resolvesAddress` leaves out a native `import.meta.resolve`, which loads nothing.

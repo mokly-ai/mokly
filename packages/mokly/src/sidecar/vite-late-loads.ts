@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
-import { lateLoad, recordAnswer, selectedFile } from "./vite-hook-answers.js";
+import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
   hasFile,
@@ -103,7 +103,6 @@ export function observeSelections(): void {
         if (!authored.lookup) endSelection(own, authored, url);
       }
     },
-    load: lateLoad,
   });
 }
 
