@@ -30,6 +30,11 @@
      setting, not a per-element correction. */
   text-rendering: geometricPrecision;
 }
+/* The browser's own style sets a button's text rendering back to `auto`, so a
+   button takes the document's. */
+:where(button) {
+  text-rendering: inherit;
+}
 :where(a:not([data-mokly-link-control])) {
   -webkit-tap-highlight-color: transparent;
   color: var(--mk-color-accent);
