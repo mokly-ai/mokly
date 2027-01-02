@@ -95,12 +95,13 @@ test("a module of NODE_OPTIONS gets a workspace package by the manifest of the b
     () => "./own.mjs",
     {
       ...both({
-        "own.mjs": `import one from "@fixture/one"; import two from "@fixture/two/sub.js";
+        "own.mjs": `import one from "@fixture/one"; import two from "@fixture/two/sub.js"; import three from "@fixture/three";
           import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
           let hidden = "found"; try { require("@fixture/one/hidden"); } catch ({ code }) { hidden = code; }
-          globalThis.own = [one, two, require("@fixture/one"), hidden].join(" ");`,
+          globalThis.own = [one, two, three, require("@fixture/one"), require("@fixture/three"), hidden].join(" ");`,
         "one/old.js": 'module.exports = "old";',
         "one/new.js": 'module.exports = "new";',
+        "three/old.js": 'module.exports = "main";',
       }),
       "base/one/package.json":
         '{ "name": "@fixture/one", "exports": "./old.js" }',
@@ -110,15 +111,21 @@ test("a module of NODE_OPTIONS gets a workspace package by the manifest of the b
       "work/two/package.json": '{ "name": "@fixture/two", "type": "module" }',
       "base/two/sub.js": 'module.exports = "base";',
       "work/two/sub.js": 'export default "work";',
+      "base/three/package.json":
+        '{ "name": "@fixture/three", "main": "./old.js" }',
+      "work/three/package.json":
+        '{ "name": "@fixture/three", "main": "./new.js" }',
+      "work/three/new.js": 'module.exports = "work";',
     },
     {
       "work/node_modules/@fixture/one": "work/one",
       "work/node_modules/@fixture/two": "work/two",
+      "work/node_modules/@fixture/three": "work/three",
     },
   );
   assert.equal(
     await main("console.log(globalThis.own);"),
-    "old base old MODULE_NOT_FOUND",
+    "old base main old main MODULE_NOT_FOUND",
   );
 });
 

@@ -37,7 +37,7 @@ export const resolve: ResolveHook = async (specifier, context, next) => {
     found =
       own === undefined
         ? answer.found
-        : packages.sideAnswer(answer.found, own, await from(own));
+        : packages.sideAnswer(specifier, answer.found, own, await from(own));
     if (!found) throw error;
   }
   packages.followAnswer(found, importer);
