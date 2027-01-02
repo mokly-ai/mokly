@@ -1,15 +1,18 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import type { TestContext } from "node:test";
 
 import { withSetupWatch } from "./fixtures/vite_setup_watch.js";
 import { component, stylesheetConfig } from "./fixtures/vite_stylesheets.js";
+import { installPackage } from "./helpers/installed_package.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { link } from "./helpers/native_resolution.js";
 
 const page = "card/index.mobile.html";
-const near = "kit/node_modules/script";
-const manifest = '{"name":"script","type":"module"}';
+const name = "fixture-nearer-script";
+const near = `kit/node_modules/${name}`;
+const manifest = JSON.stringify({ name, type: "module" });
 const part = (copy: string) => `export default ${JSON.stringify(copy)};`;
 
 const card = (tag: string) =>
@@ -22,9 +25,7 @@ const card = (tag: string) =>
 const files = (compiler: string) => ({
   "mokly.config.json": stylesheetConfig([], { compiler }),
   "src/card.mockup.tsx": card("p"),
-  "kit/value.ts": 'export { default } from "script/dist/part.js";',
-  "node_modules/script/package.json": manifest,
-  "node_modules/script/dist/part.js": part("far"),
+  "kit/value.ts": `export { default } from "${name}/dist/part.js";`,
   [`${near}/package.json`]: manifest,
   "store/old/other.txt": "",
   "store/new/part.js": part("near"),
@@ -32,9 +33,18 @@ const files = (compiler: string) => ({
   "store/copy/dist/part.js": part("near"),
 });
 
+async function project(context: TestContext, compiler: string) {
+  const root = await consumer(context, files(compiler));
+  await installPackage(context, root, name, {
+    "package.json": manifest,
+    "dist/part.js": part("far"),
+  });
+  return root;
+}
+
 for (const compiler of ["mokly", "vite"]) {
   test(`Serve follows a linked file of a nearer package that gets its target with the ${compiler} compiler`, async (context) => {
-    const root = await consumer(context, files(compiler));
+    const root = await project(context, compiler);
     await link(
       path.join(root, "store/old/part.js"),
       path.join(root, near, "dist/part.js"),
@@ -54,7 +64,7 @@ for (const compiler of ["mokly", "vite"]) {
       [`${near}/dist`, "store/old", "store/new"],
       [near, "store/first", "store/copy"],
     ] as const) {
-      const root = await consumer(context, files(compiler));
+      const root = await project(context, compiler);
       const at = (file: string) => path.join(root, file);
       if (folder === near) await fs.rename(at(near), at(before));
       await link(at(before), at(folder));
@@ -75,11 +85,13 @@ test("Serve follows a linked stylesheet of a nearer package that gets its target
   const root = await consumer(context, {
     "mokly.config.json": stylesheetConfig(["kit/site.css"]),
     "src/card.mockup.tsx": component("", "<p>card</p>"),
-    "kit/site.css": '@import "script/skin.css";',
-    "node_modules/script/package.json": manifest,
-    "node_modules/script/skin.css": color("teal"),
+    "kit/site.css": `@import "${name}/skin.css";`,
     [`${near}/package.json`]: manifest,
     "store/other.txt": "",
+  });
+  await installPackage(context, root, name, {
+    "package.json": manifest,
+    "skin.css": color("teal"),
   });
   await link(
     path.join(root, "store/skin.css"),

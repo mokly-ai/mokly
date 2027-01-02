@@ -30,6 +30,12 @@ mode of the
 [input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) name the
 inputs of this setup.
 
+A `main.*` file or a preset can also [write a file that it finds with
+`require.resolve`](./mokly-vite-adapter-setups.md#files-that-a-setup-finds-with-requireresolve).
+Mokly sees when they read such a file through `fs`, also through a stream or an
+open file. So the file must keep its state after the read, as a file that they
+load. Otherwise, the setup fails as changed during the compile.
+
 A part without the `storybook` field uses `.storybook` in its
 [base folder](./mokly-configuration-parts.md#paths) when that folder exists.
 The default folder turns on Storybook's merged setup, as a folder that the

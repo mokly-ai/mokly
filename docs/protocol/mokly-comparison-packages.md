@@ -220,9 +220,8 @@ file below that folder already gives a warning, the folder gives none. A default
 a `main.*` file that Mokly reads for the roots, the story titles, or the compile
 of a module. A real folder that Git ignores gives no warning.
 
-Two [spellings of one file](./mokly-git.md#file-listings) give one warning.
-Changes runs in `build` and `publish` without `--no-changes`, and in Serve when
-it classifies Changes.
+Two [spellings of one file](./mokly-git.md#file-listings) give one warning. Changes
+runs in `build` and `publish` without `--no-changes`, and in Serve for Changes.
 
 | Git status of the file          | Warning                                                                               |
 | ------------------------------- | ------------------------------------------------------------------------------------- |
@@ -245,6 +244,7 @@ require by package name and the layout order maps it to a source file that
 the outer repository tracks or can add.
 [Strict mode](./mokly-build-warnings.md#strict-mode) counts the warning.
 
-A later base reads only the outer repository's commit. The next commit can
-include an untracked and unignored file. A nested checkout enters that
-commit as a gitlink, which holds only the other repository's commit ID.
+A later base reads only the outer repository's commit, which can include an
+untracked file but only the commit ID of a nested checkout. Node can still load
+the head's [ignored file](./mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base)
+for PostCSS on a base, and Changes then misses a change of that file.

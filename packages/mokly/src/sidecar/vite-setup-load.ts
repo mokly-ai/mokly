@@ -7,6 +7,7 @@ import { missingFile } from "./file-digests.js";
 import { layoutDigest } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import { loaderImport, nodeFile } from "./vite-node-files.js";
+import { sharedModule } from "./vite-node-loads.js";
 import { reached, sameProbe, SetupRecord } from "./vite-setup-record.js";
 
 /**
@@ -83,10 +84,11 @@ export class SetupLoad {
   }
 
   /**
-   * Add what `require.resolve` found to `setup`, apart from the files that are gone now.
+   * Add what `require.resolve` found to `setup`, apart from the files that are gone now. A file
+   * that the setup also opened, or that Node holds as a module, must keep its state.
    */
-  joinResolved({ resolved }: SetupRecord): void {
-    const { files, settings, probes } = this.record;
+  joinResolved(setup: SetupRecord, storybook = false): void {
+    const { files, settings, probes, links } = this.record;
     const found = new Map<string, string | null | undefined>([
       ...settings,
       ...files,
@@ -95,11 +97,24 @@ export class SetupLoad {
       if (!probe) found.set(file, null);
       else if (!found.has(file) && this.paths.repositoryOwned(probe.real))
         found.set(file, probe.kind === "file" ? undefined : null);
+    // The core expects a write by the name of a found file, so a write of a folder link stays out.
+    for (const [file, target] of links)
+      if (!setup.links.has(file) && (found.has(file) || !this.wrote(file)))
+        setup.links.set(file, target);
     for (const [file, digest] of found) {
+      const used =
+        files.get(file) &&
+        (setup.opened.get(file) ??
+          (storybook && sharedModule(file) ? digest : undefined));
+      if (used) {
+        setup.read(file, used);
+        continue;
+      }
       const now = layoutDigest(file);
       if (now === undefined || (now === null && digest !== null)) continue;
       const state = digest === undefined ? now : digest;
-      resolved.add(file, state, this.wrote(file, now));
+      const wrote = this.wrote(file, now);
+      setup.resolved.add(file, state, wrote, probes.get(file)?.real);
     }
   }
 

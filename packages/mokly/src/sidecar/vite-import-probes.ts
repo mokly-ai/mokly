@@ -9,13 +9,14 @@ import {
   rewrittenFiles,
 } from "./mapped-selection.js";
 import type { ModulePaths } from "./module-paths.js";
-import { packageImportTarget } from "./package-import-target.js";
+import { packageImport, packageImportTarget } from "./package-import-target.js";
 import { parsePackageJson } from "./package-json.js";
 import type { PackageJson } from "./package-json.js";
 import { inside } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { pnpFileNames } from "./pnp-files.js";
-import { loaderImport, nodeFile } from "./vite-node-files.js";
+import { bareSpecifier, withoutSuffix } from "./specifier.js";
+import { loaderImport, nameQuery, nodeFile } from "./vite-node-files.js";
 import type { Probe, SetupRecord } from "./vite-setup-record.js";
 
 const nextConfigNames = [
@@ -70,7 +71,7 @@ export function pathImport(specifier: string): boolean {
 }
 
 /** Node's `require` and esbuild look for such a path only inside the folder. */
-function folderImport(specifier: string): boolean {
+export function folderImport(specifier: string): boolean {
   return /(?:^|\/)\.{0,2}$/.test(specifier);
 }
 
@@ -145,34 +146,41 @@ export class ConfigImportProbes {
   }
 }
 
-/** Record each repository file that Node tries for a path or `#` import, up to its result. */
+/**
+ * Record each repository file that Node tries for a path or `#` import, up to its result. With
+ * `scoped`, also record the manifests that decide the format of the result. Return the package
+ * name that a `#` import leads to.
+ */
 export function probeNodeImport(
   record: SetupRecord,
   paths: ModulePaths,
   specifier: string,
   parentURL: string | undefined,
   conditions: ReadonlySet<string>,
-): void {
+  scoped = true,
+): string | undefined {
   const mapped = specifier.startsWith("#");
   const required = conditions.has("require");
+  // `tsx` tries TypeScript files too, and its query is no part of a file name.
+  const compiled = loaderImport(specifier, parentURL);
   const target = mapped
     ? repositoryModule(parentURL) &&
       importTarget(
         record,
         paths,
-        specifier,
+        compiled ? withoutSuffix(specifier, nameQuery(specifier)) : specifier,
         path.dirname(fileURLToPath(parentURL)),
         conditions,
+        nodeTarget,
       )
     : importedPath(specifier, parentURL, required);
-  // `tsx` tries TypeScript files too, and its query is no part of a file name.
-  const compiled = loaderImport(specifier, parentURL);
+  if (mapped && target && bareSpecifier(target)) return target;
   const base =
     target && compiled ? nodeFile(pathToFileURL(target).href) : target;
   if (!base || !paths.repositoryOwned(base)) return;
   const file = (name: string) => {
     if (!present(record.probeNative(name))) return false;
-    record.moduleScope(name);
+    if (scoped) record.moduleScope(name);
     return true;
   };
   if (mapped || !(required || compiled)) {
@@ -221,18 +229,37 @@ function importTarget(
   specifier: string,
   directory: string,
   conditions: ReadonlySet<string>,
+  select = packageImportTarget,
 ): string | undefined {
   while (inside(sourceRoot, directory)) {
     const bytes = record.setting(path.join(directory, "package.json"));
     if (bytes) {
       const json = manifest(bytes);
-      return (
-        json && packageImportTarget(directory, json, specifier, conditions)
-      );
+      return json && select(directory, json, specifier, conditions);
     }
     const parent = path.dirname(directory);
     if (parent === directory) return;
     directory = parent;
+  }
+}
+
+/**
+ * The file or the package name of a `#` import. Node reads the target as an address, so its query
+ * is no part of the file name.
+ */
+function nodeTarget(
+  ...[directory, json, specifier, conditions]: Parameters<
+    typeof packageImportTarget
+  >
+): string | undefined {
+  const target = packageImport(json, specifier, conditions);
+  if (!target?.startsWith("./"))
+    return target && bareSpecifier(target) ? target : undefined;
+  try {
+    return fileURLToPath(new URL(target, pathToFileURL(directory + path.sep)));
+  } catch {
+    // Node reports a target that names no file.
+    return undefined;
   }
 }
 

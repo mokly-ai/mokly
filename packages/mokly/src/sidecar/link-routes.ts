@@ -96,20 +96,40 @@ export class LinkRoutes {
   }
 
   private chain(file: string): string[] {
-    const { sourceRoot } = this.paths;
-    const passed: string[] = [];
-    while (passed.length < LINK_LIMIT && sourceFile(sourceRoot, file)) {
-      const next = linkedFile(sourceRoot, file);
-      if (next === undefined) break;
-      passed.push(file);
-      file = next;
-    }
-    return passed;
+    return [...linkedPaths(this.paths.sourceRoot, file)].map(
+      ({ file }) => file,
+    );
+  }
+}
+
+/** A path through a link, with that link. */
+interface LinkedPath {
+  file: string;
+  link: string;
+}
+
+/**
+ * The path `file` and each path to which its links lead, until one has no link, or is installed
+ * or outside `root`.
+ */
+export function* linkedPaths(
+  root: string,
+  file: string,
+): Generator<LinkedPath> {
+  for (
+    let passed = 0;
+    passed < LINK_LIMIT && sourceFile(root, file);
+    passed++
+  ) {
+    const next = linkedFile(root, file);
+    if (!next) return;
+    yield { file, link: next.link };
+    file = next.file;
   }
 }
 
 /** The path to which the first link of `file` below `root` leads, or none without a link. */
-function linkedFile(root: string, file: string): string | undefined {
+function linkedFile(root: string, file: string): LinkedPath | undefined {
   const parts = path.relative(root, file).split(path.sep);
   let folder = root;
   for (const [index, part] of parts.entries()) {
@@ -123,7 +143,7 @@ function linkedFile(root: string, file: string): string | undefined {
             fs.realpathSync.native(path.dirname(target)),
             path.basename(target),
           );
-      return path.join(at, ...parts.slice(index + 1));
+      return { file: path.join(at, ...parts.slice(index + 1)), link: entry };
     }
     folder = entry;
   }

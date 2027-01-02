@@ -43,6 +43,41 @@ for (const side of ["head", "base"] as const)
     await shutdown();
   });
 
+for (const [target, folder] of [
+  ["local", ""],
+  ["local/sub", "nested/"],
+] as const)
+  test(`both manifests of a late \`#\` name that leads to ${target} are inputs`, async (context) => {
+    const exports = (file: string) =>
+      JSON.stringify({ name: "local", exports: { ".": file, "./sub": file } });
+    const local = "packages/local/package.json";
+    const fixture = await lateModules(context, {
+      ...workspace,
+      "tools/load.cjs": 'module.exports = () => require("#late").color;',
+      "tools/package.json": JSON.stringify({ imports: { "#late": target } }),
+      [local]: exports(`./${folder}index.js`),
+      "packages/local/other.js": 'exports.color = "maroon";',
+      // Node takes this manifest for the nearest one of the file, and not for the package.
+      "packages/local/nested/package.json": "{}",
+      "packages/local/nested/index.js": 'exports.color = "navy";',
+      "packages/local/nested/other.js": 'exports.color = "maroon";',
+    });
+    const { bundle, digest, render, root, write, shutdown } = fixture;
+    await link(
+      path.join(root, "packages/local"),
+      path.join(root, "tools/node_modules/local"),
+    );
+    // A process asks for a fresh one when Node can hold an earlier manifest.
+    await fixture.replaceWorker();
+    const built = await bundle(unexpected);
+    assert.match((await render(built)).html!, /navy/u);
+    for (const input of [local, "tools/package.json"])
+      assert.equal(built.compiled.metadataInputs[input], await digest(input));
+    await write(local, exports(`./${folder}other.js`));
+    await assert.rejects(bundle(unexpected), { code: "fresh-worker-required" });
+    await shutdown();
+  });
+
 test("a workspace package that the Vite config writes first is no input of a build", async (context) => {
   const { bundle, render, root, shutdown } = await lateModules(context, {
     ...workspace,

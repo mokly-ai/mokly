@@ -49,8 +49,13 @@ export class SetupRecord {
   readonly bundles = new Map<string, BundleSources>();
   /** The modules of the loads that have a record of their own, for an error that names one. */
   readonly loaded = new Set<string>();
-  /** The files that `require.resolve` found, where Node runs no hook for it. */
+  /** The files that `require.resolve` found. */
   readonly resolved: ResolvedFiles;
+  /**
+   * The first state of each file that Storybook's setup opened to read, by its real path. Only a
+   * file that the setup also found is an input, because Mokly sees no other use of these reads.
+   */
+  readonly opened = new Map<string, string>();
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
   /** The first path whose reads gave different results. */
