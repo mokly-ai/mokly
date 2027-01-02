@@ -136,7 +136,9 @@ does, a key strip on `surfaceMuted` under a hairline ends the
 palette below its body, and its hints, `↑` `↓` Move, `↵` Open and `esc` Close,
 set each key in an 18px mono cap before the action in muted `uiSmall` text.
 The body scrolls, padded 16px above and 20px at the sides and below,
-or 32px below on a phone, with 20px between its groups. A group's label is
+or 32px below on a phone, with 20px between its groups. No part of a panel is
+past the end of its frame: the bar stays, with the palette's tabs, and the
+body, or the palette's results, scrolls to the last control. A group's label is
 uppercase mono in muted ink. A state inside a panel sits in a well on
 `surfaceMuted` with the 12px radius and no border, because the panel is
 already its frame. Share sets its link and Copy link in one row, level with
