@@ -178,7 +178,7 @@ function registerSetupHooks(): void {
       }
     },
     load(url, context, nextLoad) {
-      if (active.getStore()) withNativeFiles(() => recordNodeLoad(url));
+      if (active.getStore()) recordNodeLoad(url);
       recordReactLoad(url);
       const paths = viteConfigLookup()?.paths;
       const loaded = nextLoad(url, context);

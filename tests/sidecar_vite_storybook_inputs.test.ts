@@ -99,14 +99,16 @@ test("an unused app config does not become a Storybook setup input", async (cont
   assert.equal(result.compiled.metadataInputs["vite.config.mjs"], undefined);
 });
 
-/** A main file that finds `made.json`, and then runs `top` itself and `final` in its hook. */
-const finds = (top: string, final = "") => `import fs from 'node:fs';
+/** A main file that finds `made.json` and then runs `top`. Its plugin runs `start` in a hook. */
+const finds = (top: string, start = "") => `import fs from 'node:fs';
   import { createRequire } from 'node:module';
   const require = createRequire(import.meta.url);
   const made = require.resolve('./made.json');
   const write = () => fs.writeFileSync(made, JSON.stringify(process.hrtime()));
   ${top}
-  export default { framework: '@storybook/react-vite', viteFinal(config) { ${final} return config; } };`;
+  const plugin = { name: 'writer', buildStart() { ${start} } };
+  export default { framework: '@storybook/react-vite',
+    viteFinal: (config) => ({ ...config, plugins: [...config.plugins, plugin] }) };`;
 
 test("a Storybook setup can write, or remove again, a file that it finds", async (context) => {
   for (const source of [
@@ -126,6 +128,17 @@ test("a Storybook setup can write, or remove again, a file that it finds", async
     );
     await fixture.worker.sidecar.call("shutdown");
   }
+});
+
+test("a file that a Storybook setup finds is an input", async (context) => {
+  const file = `${folder}/made.json`;
+  const fixture = await storySidecar(context, {
+    [`${folder}/main.ts`]: finds(""),
+    [file]: "0",
+  });
+  await fixture.compile();
+  await fixture.write(file, "1");
+  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
 });
 
 test("a Storybook setup cannot write a file that it read or loaded", async (context) => {
