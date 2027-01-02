@@ -60,6 +60,9 @@ pub(crate) fn ruled(gap: &'static str, rules: Option<WatchConfig>) -> Project {
         ObserverMock::observes
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path| !path.ends_with(gap))),
+        ObserverMock::missing
+            .each_call(matching!(_))
+            .returns(BTreeSet::new()),
         ObserverMock::replace
             .each_call(matching!(_))
             .answers(&|_, _| Ok(())),
@@ -282,11 +285,7 @@ fn a_route_holds_each_link_and_the_first_missing_entry() {
         "the platform stops at the missing entry"
     );
     let through = places("through");
-    assert_eq!(
-        through.len(),
-        2,
-        "the link outside the repository counts too"
-    );
+    assert_eq!(through.len(), 2, "the link outside counts too");
     let ways: TemplateWays = ways(
         &BTreeMap::from([(project.at("through"), project.at("v1"))]),
         &project.files,

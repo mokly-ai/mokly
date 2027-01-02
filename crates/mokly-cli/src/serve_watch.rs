@@ -9,6 +9,7 @@ use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
+use crate::serve_watch_folders;
 use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
 use crate::serve_watch_rules;
 use crate::serve_watch_state::{self, State};
@@ -84,8 +85,7 @@ impl WatchedInputs {
 
     /// The inputs of the plan of `prepared`.
     fn inputs<'p>(&self, prepared: &'p PreparedServe) -> PlanInputs<'p> {
-        let links = serve_watch_rules::links(&prepared.config, self.factory.as_ref());
-        PlanInputs::of(prepared, links, self.factory.as_ref())
+        serve_watch_folders::inputs(prepared, &self.state, self.factory.as_ref())
     }
 
     /// Replay a change for each unobserved input that changed since the preparation began.

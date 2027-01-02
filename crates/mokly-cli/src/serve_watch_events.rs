@@ -176,7 +176,7 @@ impl Look<'_> {
         for (written, way) in self.plan.ways_through(&event.path) {
             let place = self.moved.place(written, (way, self.plan), self.files);
             starts |= place.is_some_and(|place| self.once(Way::Template, &place, event))
-                && (!way.limited || self.again(written));
+                && way.limit.counter(written).is_none_or(|way| self.again(way));
         }
         starts.then_some((Action::Rebuild, None)).or(found)
     }

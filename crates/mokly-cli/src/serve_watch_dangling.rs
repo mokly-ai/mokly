@@ -9,7 +9,7 @@ use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_cli::serve::PreparedServe;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
-use mokly_watch::plan::TemplateWays;
+use mokly_watch::plan::{Limit, TemplateWays};
 
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_ways;
@@ -93,7 +93,9 @@ fn limited(
 ) -> TemplateWays {
     let mut ways = serve_watch_ways::ways(starts, files);
     for (written, way) in &mut ways {
-        way.limited = !template(written);
+        if !template(written) {
+            way.limit = Limit::Own;
+        }
     }
     ways
 }

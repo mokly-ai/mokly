@@ -10,15 +10,37 @@ import { detail } from "./errors.js";
 import { bareSpecifier } from "./specifier.js";
 import { context } from "./vite-config-context.js";
 import { bundleSources, viteConfigError } from "./vite-config-errors.js";
+import { hookImport, hookedImports } from "./vite-config-hook-imports.js";
 import { viteConfigSource } from "./vite-config-source.js";
 import { externalType } from "./vite-external.js";
 import { ConfigImportProbes, pathImport } from "./vite-import-probes.js";
+import { observeSelections } from "./vite-late-loads.js";
+import { viteMissingImport } from "./vite-lookup-paths.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 
 class ConfigModule extends Module {
   declare _compile: (code: string, file: string) => void;
+}
+
+/** The file of a package that a CommonJS config requires, or nothing when Node finds none. */
+function requiredPackage(
+  lookup: ViteLookup,
+  { path: source, importer }: OnResolveArgs,
+): string | undefined {
+  try {
+    return fileURLToPath(
+      lookup.syncTarget(
+        source,
+        importer,
+        (source, parent) =>
+          pathToFileURL(createRequire(parent).resolve(source)).href,
+      ),
+    );
+  } catch (error) {
+    if (!viteMissingImport(error)) throw error;
+  }
 }
 
 export async function bundleViteConfig(
@@ -113,20 +135,14 @@ export async function bundleViteConfig(
                   args.resolveDir,
                   args.kind.startsWith("require") ? "require" : "import",
                 );
-              const native =
+              const required =
                 format === "cjs" &&
                 args.kind !== "dynamic-import" &&
-                bareSpecifier(args.path)
-                  ? fileURLToPath(
-                      lookup.syncTarget(
-                        args.path,
-                        args.importer,
-                        (source, parent) =>
-                          pathToFileURL(createRequire(parent).resolve(source))
-                            .href,
-                      ),
-                    )
-                  : undefined;
+                bareSpecifier(args.path);
+              const native = required
+                ? requiredPackage(lookup, args)
+                : undefined;
+              if (required && !native) return hookImport(args, format, lookup);
               const found = native
                 ? null
                 : await lookup.nodeEntry(args.path, args.importer);
@@ -143,7 +159,7 @@ export async function bundleViteConfig(
                     pluginData: "resolved",
                   })
                 ).path;
-              if (!resolved) return;
+              if (!resolved) return hookImport(args, format, lookup);
               const target = await lookup.resolveFile(resolved, args.path);
               return target.endsWith(".json") ||
                 lookup.paths.repositoryOwned(target)
@@ -178,18 +194,27 @@ export async function bundleViteConfig(
   const map = compiled.outputFiles!.find((output) =>
     output.path.endsWith(".map"),
   )!;
+  const call = `(${JSON.stringify(file)}, ${JSON.stringify(format)})`;
   const prefix =
     format === "esm"
-      ? `import { context as __moklyViteContext } from ${JSON.stringify(runtime)}; const require = __moklyViteContext(${JSON.stringify(file)}, "esm").require;\n`
+      ? `import { context as __moklyViteContext } from ${JSON.stringify(runtime)}; const require = __moklyViteContext${call}.require;\n`
       : "";
   const code =
     prefix +
-    output.text.replace(/^#![^\n]*/, "") +
+    hookedImports(
+      output.text.replace(/^#![^\n]*/, ""),
+      format,
+      prefix
+        ? `__moklyViteContext${call}`
+        : `require(${JSON.stringify(runtime)}).context${call}`,
+    ) +
     `\n//# sourceURL=${pathToFileURL(file).href}\n`;
   // A later error of the config or of its hooks can then name its import.
   record.bundles.set(file, bundleSources(map.text, directory, prefix ? 1 : 0));
   let exported: unknown;
   try {
+    // The hooks of another setup can be newer than the observer.
+    observeSelections();
     if (format === "esm") {
       const module = await import(
         `data:text/javascript;base64,${Buffer.from(code).toString("base64")}#${randomBytes(16).toString("hex")}`
