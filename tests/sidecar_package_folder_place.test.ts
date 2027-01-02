@@ -115,6 +115,14 @@ testViteVersions(
     assert.match(text, /color: teal/u);
     assert.equal(metadataInputs[`src/${near}/skin.css`], null);
     assert.ok(limitedPlaces?.includes(`src/${near}/skin.css`));
+    const nearer = "src/near/node_modules/one";
+    await fixture.write("src/node_modules/one.css", ".one { color: teal }");
+    await fixture.write(`${nearer}/package.json`, '{"style":"./a.css"}');
+    await fixture.write("src/near/sheet.css", '@import "one";');
+    const one = await fixture.transform("src/near/sheet.css");
+    assert.match(one.text, /color: teal/u);
+    assert.equal(one.metadataInputs[`${nearer}/a.css`], null);
+    assert.ok(one.limitedPlaces?.includes(`${nearer}/a.css`));
     await fixture.sidecar.call("shutdown");
   },
 );

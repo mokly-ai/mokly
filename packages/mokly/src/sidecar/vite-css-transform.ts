@@ -6,6 +6,7 @@ import { metadataDigest } from "./file-digests.js";
 import type { LayoutFact } from "./layout-facts.js";
 import { metadataPath, skippedDigest } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
+import { limitedPlaces } from "./template-evidence.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
@@ -19,7 +20,6 @@ import type { CheckedSetup } from "./vite-nested-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
-import { limitedPlaces } from "./template-evidence.js";
 import type { RequestWrites } from "./vite-request-writes.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import { inlineText, ViteStylesheetValues } from "./vite-stylesheet-values.js";
@@ -188,11 +188,9 @@ export class ViteCssTransform {
       const importedBy: ViteCssResult["importedBy"] = {};
       const reported = new Set<string>();
       const dependencyDigests = new Map<string, string | null>();
-      const pluginReports = setup.pluginReports.forModule(
-        environment,
-        active.id,
-      );
-      for (const lookups of setup.pluginReports.lookups(environment, active.id))
+      const reports = setup.pluginReports;
+      const pluginReports = reports.forModule(environment, active.id);
+      for (const lookups of reports.lookups(environment, active.id))
         keepViteLookups(input.paths, lookups);
       const inputs = new Set([
         ...pluginReports.keys(),

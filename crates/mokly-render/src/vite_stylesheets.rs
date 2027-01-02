@@ -212,19 +212,11 @@ impl Transform for RootStylesheets<'_> {
             self.used().push(result.clone());
             return Ok(result.stylesheet.clone());
         }
-        let file = match input.side.physical_source(
-            path,
-            input.runtime.inventory_tree.as_ref(),
-            &input.root,
-        ) {
-            Ok(file) => file,
-            Err(source) => {
-                return Err(InternalError::Provider {
-                    source: Box::new(source),
-                }
-                .into());
-            }
-        };
+        let tree = input.runtime.inventory_tree.as_ref();
+        let file = input.side.physical_source(path, tree, &input.root);
+        let file = file.map_err(|source| InternalError::Provider {
+            source: Box::new(source),
+        })?;
         let layouts = input.runtime.changed_layouts.as_deref();
         let request = LayoutRequest::Stylesheet {
             owner: self.owner.clone(),

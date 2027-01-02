@@ -889,8 +889,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `templateStarts`, and to `passedFolders` when no template import starts there.
   Vite keeps its module graph only while each folder still leads there.
   A `hidden` place goes to `LookupRecord.limited`. So does each absent place of a
-  passed copy when esbuild took a package that is one file, such as `ui.js`, which
-  `oneFilePackage` finds after the bundle. `limitedFiles` of
+  passed copy when the lookup took a package that is one file, such as `ui.js`,
+  which `oneFilePackage` finds. Only an esbuild bundle and a stylesheet lookup of
+  Vite can take such a package. `limitedFiles` of
   [`resolution-lookups.ts`](./resolution-lookups.ts) adds the absent files below
   each of them, and leaves out a place that another lookup needs. A recipe, a
   transformed stylesheet, and a failure name these files as

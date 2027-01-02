@@ -38,6 +38,9 @@ export interface BundleCopies {
   bytes: number;
 }
 
+/** How a lookup searches the copies. A Vite stylesheet can take a package that is one file. */
+type CopyLookup = PathLookup & { readonly oneFile?: boolean };
+
 /** A record of more bytes of places could take the reply past its limit. */
 const PLACES_LIMIT = 8 * 1024 * 1024;
 
@@ -51,7 +54,7 @@ export function packageCopies(
   paths: ModulePaths,
   folders: readonly string[],
   target: string,
-  lookup: PathLookup,
+  lookup: CopyLookup,
   after?: { bundle: BundleCopies; selected: string },
 ): readonly PackageCopy[] {
   const name = namedPackage(target);
@@ -63,15 +66,22 @@ export function packageCopies(
     if (place && !place.missing && !copies.has(place.file))
       copies.set(place.file, folder);
   }
-  const file =
-    after && ![...copies.keys()].some((copy) => inside(copy, after.selected))
-      ? oneFilePackage(places, target, after.selected, lookup)
-      : undefined;
+  const asked = after
+    ? ![...copies.keys()].some((copy) => inside(copy, after.selected))
+    : lookup.oneFile;
+  const file = asked
+    ? oneFilePackage(places, target, lookup, after?.selected)
+    : undefined;
   if (copies.size < (file ? 1 : 2)) return [];
   const searched: PackageCopy[] = [];
+  const reached = (folder: string) =>
+    file && places.indexOf(folder) >= places.indexOf(file.place);
   try {
     for (const folder of copies.values()) {
-      if (file && places.indexOf(folder) >= places.indexOf(file.place)) break;
+      if (file && reached(folder) && !searched.includes(file)) {
+        searched.push(file);
+        if (after) return searched;
+      }
       const key = JSON.stringify([folder, target]);
       const copy =
         after?.bundle.states.get(key) ??
@@ -80,33 +90,35 @@ export function packageCopies(
       searched.push(copy);
       if (after && supplies(copy, after.selected)) return searched;
     }
-    return file ? [...searched, file] : searched;
+    return file && !searched.includes(file) ? [...searched, file] : searched;
   } catch {
     // The lookup itself gives the error of a copy that cannot be read.
     return [];
   }
 }
 
-/** The package of `target` when it is the one file `selected`, which wins over a folder beside it. */
+/** The package of `target` that is one file, and that file is `selected` when a lookup gave it. */
 function oneFilePackage(
   places: readonly string[],
   target: string,
-  selected: string,
   { resolveExtensions }: PathLookup,
+  selected?: string,
 ): PackageCopy | undefined {
   if (packageName(target) !== target) return;
   for (const place of places)
-    for (const file of mappedFiles(place, resolveExtensions))
-      if (realPath(file) === selected)
+    for (const file of mappedFiles(place, resolveExtensions)) {
+      const real = folderAt(file) ? undefined : realPath(file);
+      if (real && real === (selected ?? real))
         return {
           place,
-          folder: selected,
+          folder: real,
           absent: [],
           hidden: [],
           oneFile: true,
           folders: new Map(),
           present: [file],
         };
+    }
   return;
 }
 
@@ -189,7 +201,9 @@ export function recordPassedCopies(
   )) {
     for (const [link, real] of folders) paths.lookups.folder(link, real);
     if (!bundle) {
-      for (const file of absent) paths.lookups.vacancy(file);
+      for (const file of absent)
+        if (limited) paths.lookups.limit(file);
+        else paths.lookups.vacancy(file);
       for (const file of hidden) paths.lookups.limit(file);
       for (const file of present) recordPassedFile(paths, file);
       continue;
