@@ -1,10 +1,13 @@
+import fs from "node:fs";
 import type { ResolveHookContext } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { linkedPaths } from "./link-routes.js";
 import type { ModulePaths } from "./module-paths.js";
+import { ancestorNodeModules } from "./package-lookup.js";
 import { inside, logical } from "./path-scope.js";
+import { packageName } from "./specifier.js";
 import {
   folderImport,
   pathImport,
@@ -43,6 +46,8 @@ export interface Choices {
   files: string[];
   /** Whether the lookup gives another result now, so Node used earlier bytes of a manifest. */
   outdated: boolean;
+  /** Whether a `#` name leads to a package, whose manifest then decided too. */
+  packaged?: boolean;
 }
 
 /**
@@ -65,8 +70,11 @@ export function choiceFiles(
     // An installed module names its own files, except by an absolute path.
     if (!path.isAbsolute(requested) && parent && installed(parent)) return none;
     if (source.real === file && names(parent, requested, file)) return none;
-    probe(record, paths, requested, lookup.context);
-    const manifests = settings(record, true);
+    const named = probe(record, paths, requested, lookup.context);
+    const manifests = [
+      ...settings(record, true),
+      ...(named && parent ? packageManifest(named, parent) : []),
+    ];
     const selecting = [...record.probes].flatMap(([name, found]) =>
       found?.real === source.real ? [name] : [],
     );
@@ -76,6 +84,7 @@ export function choiceFiles(
     return {
       files: [...new Set([...manifests, ...linked])],
       outdated: !selecting.length,
+      packaged: !!named,
     };
   } catch {
     // A place that Mokly cannot read is no input.
@@ -115,11 +124,27 @@ function probe(
   paths: ModulePaths,
   requested: string,
   { parentURL, conditions }: ResolveHookContext,
-): void {
+): string | undefined {
   const name = path.isAbsolute(requested)
     ? sidePath(paths, requested)
     : requested;
-  probeNodeImport(record, paths, name, parentURL, new Set(conditions), false);
+  return probeNodeImport(
+    record,
+    paths,
+    name,
+    parentURL,
+    new Set(conditions),
+    false,
+  );
+}
+
+/** The manifest of the package that Node finds for `parent`, also when its file has a nearer one. */
+function packageManifest(name: string, parent: string): string[] {
+  for (const modules of ancestorNodeModules(path.dirname(parent))) {
+    const file = path.join(modules, packageName(name), "package.json");
+    if (fs.existsSync(file)) return [fs.realpathSync.native(file)];
+  }
+  return [];
 }
 
 /** The path of this side for one in another root of the repository. Node gives its file too. */

@@ -75,18 +75,26 @@ export function keepLast(
   if (cached) selecting.forEach(keepChosen);
 }
 
-/** Keep the first state of each file that made Node take `file`, and name those files. */
+/**
+ * Keep the first state of each file that made Node take `file`, and name those files. `named`
+ * tells whether a `#` name led to the package of the file.
+ */
 export function keepChoices(
-  paths: ModulePaths,
+  paths: ModulePaths | undefined,
   lookups: readonly Lookup[],
   file: string,
-): string[] {
+): { files: string[]; named: boolean } {
+  if (!paths) return { files: [], named: false };
   // A Storybook setup can write what it finds, so these reads are not its own.
-  const files = withNativeFiles(() =>
-    lookups.flatMap((lookup) => keepStates(choiceFiles(paths, lookup, file))),
+  const found = withNativeFiles(() =>
+    lookups.map((lookup) => {
+      const choices = choiceFiles(paths, lookup, file);
+      return { files: keepStates(choices), named: !!choices.packaged };
+    }),
   );
+  const files = new Set(found.flatMap(({ files }) => files));
   files.forEach(keepChosen);
-  return [...new Set(files)];
+  return { files: [...files], named: found.some(({ named }) => named) };
 }
 
 /** The module or the plugin can remove the file after its use, or put an earlier one back. */

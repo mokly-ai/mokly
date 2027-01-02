@@ -136,8 +136,8 @@ function selectedTarget(
   // The module can write its own file.
   if (!installed(file)) keepFirst(file);
   const { packaged = false, lookups = [], paths } = ways.get(file) ?? {};
-  const choices = paths ? keepChoices(paths, lookups, file) : [];
-  return { url, file, packaged, choices, failed: [] };
+  const { named, files: choices } = keepChoices(paths, lookups, file);
+  return { url, file, packaged: packaged || named, choices, failed: [] };
 }
 
 function keepWay({ ways }: Selection, file: string, way: Way): void {

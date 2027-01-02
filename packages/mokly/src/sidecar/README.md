@@ -1197,7 +1197,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
   esbuild, Node, or Next.js tries before the file that it selects.
   For an import that `tsx` loads, `loaderImport` in `vite-node-files.ts` tells that the
-  query of the name is no part of a file, and the TypeScript names count too.
+  query of the name is no part of a file, and the TypeScript names count too. Since `tsx` 4.23.16,
+  the importer of the first name is the module that calls the `require` of `tsx`. Then
+  `loaderName` tells this name from a file name, because the code of `tsx` makes the request.
   `probeNextConfig` also samples the selected config before Next.js reads it,
   because Mokly cannot see that read in each Next.js version. For an import
   through a TypeScript configuration, it records each file of `ExtendsBases`,
@@ -1558,7 +1560,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   stays an output, also when the plugin removed it after the use.
 - [`vite-late-choices.ts`](./vite-late-choices.ts) tells what made Node take a file for a path
   or a `#` name: the `package.json` whose `main` or `imports` names it, and each path through a
-  link. It repeats the lookup, and only for a request that does not name the file itself. Node
+  link. It repeats the lookup, and only for a request that does not name the file itself. When a
+  `#` name leads to a package, the target counts as one that a package name selected, and the
+  `package.json` in the folder of the package is one of these files. Node
   keeps a `package.json` that it read. So when the repeated lookup gives another file,
   `firstManifest` of `vite-node-loads.ts` gives the bytes that the process saw first, and
   `lateInputs` asks for a fresh worker. Node can also read the file before Mokly does, such as
