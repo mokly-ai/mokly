@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { layoutDigest } from "./layout-facts.js";
 import { linkedPaths } from "./link-routes.js";
@@ -11,11 +12,13 @@ import {
   requestedPath,
 } from "./vite-late-choices.js";
 import type { Choices, Lookup } from "./vite-late-choices.js";
+import { nodeFile } from "./vite-node-files.js";
 import {
   firstManifest,
   firstReadTime,
   firstReads,
   installed,
+  sharedModule,
 } from "./vite-node-loads.js";
 
 /** What one request of a module selected, or the lookups that found nothing. */
@@ -209,4 +212,25 @@ export function changeTime(file: string): number {
   } catch {
     return 0;
   }
+}
+
+/** The path of a caller without the query of `tsx`. Generated code can have none. */
+export function callerFile(filename: string | null): string | undefined {
+  return filename?.includes("?")
+    ? nodeFile(pathToFileURL(filename).href)
+    : (filename ?? undefined);
+}
+
+/**
+ * The keys for the requests of a module. A `require` names only the file of its caller, so it counts
+ * for each query of the file. All queries of a CommonJS module share its imports too.
+ */
+export function callers(
+  url: string | undefined,
+  file: string | undefined,
+): string[] {
+  if (url === undefined) return [];
+  if (file === undefined) return [url];
+  const address = sharedModule(file) ? [pathToFileURL(file).href] : [];
+  return [url, file, ...address];
 }

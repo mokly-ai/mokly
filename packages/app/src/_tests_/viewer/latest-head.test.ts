@@ -2,133 +2,27 @@ import "../dom";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 
-import { act, renderHook } from "@testing-library/react";
-import type { Middleware } from "openapi-fetch";
+import { act } from "@testing-library/react";
 
-import { api } from "../../api/client";
 import { liveClient } from "../../data/live-client";
-import type {
-  ViewSandbox,
-  ViewSandboxPreparation,
-} from "../../data/view-sandboxes";
 import { referencePath } from "../../navigation/paths";
-import { latestPollIntervalMs, useViewLatest } from "../../viewer/latest";
+import { latestPollIntervalMs } from "../../viewer/latest";
 
-import { branchRow } from "./build-fixtures";
-import { publication } from "./fixtures";
+import {
+  backend,
+  head,
+  mount,
+  pushed,
+  ready,
+  sandboxAt,
+} from "./latest-head-fixture";
 
 /*
  * The newest commit behind the stage, as `viewer-chrome-live-stage.md` gives
  * it: each visible viewer asks the server to prepare the head and follows
  * its record without reporting a reader. View latest opens the head's commit.
  */
-
-const shown = publication({ id: "p1", branch: "topic" });
-const head = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
-const pushed = "b2c3d4e5f60718293a4b5c6d7e8f9012345678a1";
-const ready = { id: "link", online: true, serve: "ready" } as const;
-const project = {
-  id: "proj",
-  workspaceSlug: "acme",
-  slug: "web",
-  repositoryConnected: true,
-  publishingAllowed: true,
-};
-
-function sandboxAt(
-  commit: string,
-  sandbox: ViewSandbox["sandbox"],
-): ViewSandbox {
-  return {
-    id: "head-" + commit.slice(0, 4),
-    projectId: "proj",
-    reference: { kind: "branch", name: "topic" },
-    commit,
-    headSha: commit,
-    sandbox,
-  };
-}
-
-function backend(t: TestContext) {
-  const state = {
-    head,
-    sandbox: (commit: string) =>
-      sandboxAt(commit, { state: "starting", step: "cloning", link: null }),
-    requests: [] as { mode: string | null; body: { commit: string } }[],
-    reads: [] as string[],
-    outcome: "sandbox" as ViewSandboxPreparation["outcome"],
-    refused: false,
-    visibility: "visible" as DocumentVisibilityState,
-    hideAfterRead: false,
-  };
-  t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
-  t.mock.getter(document, "visibilityState", () => state.visibility);
-  const http: Middleware = {
-    async onRequest({ request, schemaPath }) {
-      if (schemaPath.endsWith("/branches"))
-        return Response.json({
-          items: [branchRow("topic", { headSha: state.head })],
-          nextCursor: null,
-        });
-      if (schemaPath.endsWith("/publications")) {
-        state.visibility = state.hideAfterRead ? "hidden" : state.visibility;
-        return Response.json({ items: [], nextCursor: null });
-      }
-      if (schemaPath === "/v1/projects/{projectId}/view-sandboxes") {
-        const body = (await request.json()) as { commit: string };
-        const mode = new URL(request.url).searchParams.get("mode");
-        state.requests.push({ mode, body });
-        if (state.refused) return new Response(null, { status: 503 });
-        const { outcome } = state;
-        return Response.json(
-          outcome === "sandbox"
-            ? { outcome, sandbox: state.sandbox(body.commit) }
-            : { outcome },
-        );
-      }
-      assert.equal(
-        schemaPath,
-        "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}",
-      );
-      state.reads.push(request.url);
-      return Response.json(state.sandbox(state.head));
-    },
-  };
-  api.use(http);
-  t.after(() => api.eject(http));
-  return state;
-}
-
-function mount(t: TestContext, viewSandbox: boolean | undefined = true) {
-  const followed: string[] = [];
-  const hook = renderHook(
-    ({ noticed }) =>
-      useViewLatest(
-        project,
-        { kind: "publication", publication: shown },
-        { ref: { kind: "branch", name: "topic" }, viewSandbox },
-        { follow: (href) => void followed.push(href), reload: () => undefined },
-        noticed,
-      ),
-    { initialProps: { noticed: false } },
-  );
-  t.after(hook.unmount);
-  const settle = () =>
-    act(async () => {
-      for (let turn = 0; turn < 4; turn += 1)
-        await new Promise((done) => setImmediate(done));
-    });
-  return {
-    hook,
-    followed,
-    async tick(ms = latestPollIntervalMs) {
-      await act(async () => t.mock.timers.tick(ms));
-      await settle();
-    },
-  };
-}
 
 test("a head that no build gets ready starts its view sandbox once, pinned to it, and View latest opens it when its live screens are ready", async (t) => {
   const api = backend(t);
@@ -160,6 +54,30 @@ test("a head that no build gets ready starts its view sandbox once, pinned to it
   assert.deepEqual(viewer.followed, [
     referencePath("acme", "web", { kind: "branch", name: "topic" }, head),
   ]);
+});
+
+test("a page that opens on an old commit offers a head that is not ready, and starts its view sandbox, only at the first poll", async (t) => {
+  const api = backend(t);
+  const viewer = mount(t);
+  await viewer.tick(latestPollIntervalMs - 1);
+  assert.deepEqual(viewer.hook.result.current, {});
+  assert.deepEqual(api.requests, []);
+  await viewer.tick(1);
+  assert.equal(viewer.hook.result.current.offer?.state, "waiting");
+  assert.equal(api.requests.length, 1);
+});
+
+test("a tab that shows again offers a head that is not ready before the first poll", async (t) => {
+  const api = backend(t);
+  const viewer = mount(t);
+  await viewer.tick(0);
+  assert.deepEqual(api.requests, []);
+  await act(
+    async () => void document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await viewer.tick(0);
+  assert.equal(viewer.hook.result.current.offer?.state, "waiting");
+  assert.equal(api.requests.length, 1);
 });
 
 test("another head replaces the prior observation and each mount follows the record it gets", async (t) => {

@@ -121,6 +121,13 @@ export function previewModules(selections: Previews | undefined) {
   );
 }
 
+/** The path that each selected preview file has in its Storybook folder. */
+export function previewFiles(selections: Previews | undefined): string[] {
+  return Object.values(selections ?? {}).flatMap(({ selected }) =>
+    selected ? [selected.path] : [],
+  );
+}
+
 /** Use the graph name of the target that the virtual entry actually imports. */
 export function namePreviews(
   root: string,

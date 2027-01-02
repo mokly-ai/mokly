@@ -46,7 +46,7 @@ export function startSidecar(
     { resolve(value: unknown): void; reject(error: Error): void }
   >();
   function receive(line: string) {
-    const value = JSON.parse(line);
+    const value = JSON.parse(line.startsWith("\x1e") ? line.slice(1) : line);
     if (value.event === "operation") {
       operations.push(value.params);
       return;

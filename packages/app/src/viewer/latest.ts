@@ -18,11 +18,14 @@ import { refOf } from "./resolution";
 import { stageCommit } from "./stage-commit";
 
 /**
- * How often the viewer asks whether this reference has a newer commit. One
- * minute is often enough that a reviewer watching a branch sees the offer
- * without refreshing, and rare enough that an open tab is not a load on the
- * API. The tab is asked only while it is visible, so a backgrounded reader
- * costs nothing at all.
+ * How often the viewer asks whether this reference has a newer commit. It also
+ * asks as the page opens, so a reader of an old link learns of a newer ready
+ * commit at once. That first ask passes over a commit that is not ready: its
+ * offer starts a view sandbox, which a short visit must not do, so the next
+ * ask offers it. One minute is often enough that a reviewer watching a branch
+ * sees the offer without refreshing, and rare enough that an open tab is not a
+ * load on the API. The tab is asked only while it is visible, so a
+ * backgrounded reader costs nothing at all.
  */
 export const latestPollIntervalMs = 60_000;
 
@@ -85,24 +88,29 @@ export function useNewestCommit(input: {
     };
     let live = true;
     let latest = 0;
-    const ask = () => {
+    const askFor = (offers: (commit: NewestCommit) => boolean) => {
       if (!visible()) return;
       const read = ++latest;
       newestOf()
-        ?.then((commit) => {
-          if (live && read === latest) setNewest({ key, commit });
+        ?.then((found) => {
+          if (!live || read !== latest) return;
+          setNewest({
+            key,
+            commit: found && offers(found) ? found : undefined,
+          });
         })
         .catch(() => undefined);
     };
+    const ask = () => askFor(() => true);
     const timer = setInterval(ask, latestPollIntervalMs);
-    const wake = () => ask();
-    document.addEventListener("visibilitychange", wake);
+    document.addEventListener("visibilitychange", ask);
     asks.current = ask;
+    askFor((found) => found.readiness === "ready");
     return () => {
       live = false;
       asks.current = undefined;
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", wake);
+      document.removeEventListener("visibilitychange", ask);
     };
   }, [key, projectId, polls, shown, branch, pullRequest, ofProject, reads]);
 

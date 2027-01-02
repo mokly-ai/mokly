@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ResolveHookContext } from "node:module";
-import { pathToFileURL } from "node:url";
 
+import { servedBase } from "./base-resolve-hooks.js";
+import { firstLoad, lateAnswer } from "./late-answers.js";
 import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
@@ -9,6 +10,8 @@ import { placeFirst } from "./vite-first-hooks.js";
 import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
+  callerFile,
+  callers,
   hasFile,
   keepChoices,
   keepFirst,
@@ -16,7 +19,7 @@ import {
 } from "./vite-late-files.js";
 import type { Target } from "./vite-late-files.js";
 import { nodeFile, required } from "./vite-node-files.js";
-import { installed, keepCaller, sharedModule } from "./vite-node-loads.js";
+import { installed, keepCaller } from "./vite-node-loads.js";
 
 /** One lookup of Node that runs now, from before the first hook of the project to its end. */
 interface Selection {
@@ -88,10 +91,14 @@ export function observeSelections(): void {
       try {
         // No hook of the project gets the name that Mokly gives Node for an import of a config. Vite
         // gives Node such a name for an `import.meta.resolve` too.
-        const result =
+        let result =
           authored.specifier === specifier || authored.lookup
             ? nextResolve(specifier, context)
             : nextResolve(authored.specifier, { ...authored.context });
+        const seen =
+          authored.lookup || own.ways.has(selectedFile(result.url) ?? "");
+        if (!seen && loads(own, context))
+          result = lateAnswer(servedBase(), authored.context, result);
         ({ url } = result);
         return result;
       } finally {
@@ -101,8 +108,15 @@ export function observeSelections(): void {
         if (!authored.lookup) endSelection(own, authored, url);
       }
     },
+    load: firstLoad,
   });
 }
+
+/** Whether an import or a `require` started `own`, and not a request for an address alone. */
+const loads = ({ outer }: Selection, { conditions }: ResolveHookContext) =>
+  required(conditions)
+    ? !outer && !!running && running.target?.url === undefined
+    : !resolvesAddress();
 
 /**
  * Keep what one lookup of Node selected, for its import or for the `require` that runs now. A
@@ -203,13 +217,6 @@ export function startRequire(
   };
 }
 
-/** The path of a caller without the query of `tsx`. Generated code can have none. */
-function callerFile(filename: string | null): string | undefined {
-  return filename?.includes("?")
-    ? nodeFile(pathToFileURL(filename).href)
-    : (filename ?? undefined);
-}
-
 /** Whether a `require` runs now whose module Node did not find yet. */
 export function requireStarts(): boolean {
   return running !== undefined && !running.found;
@@ -270,17 +277,6 @@ export function reachedTargets(target: Target): readonly Target[] {
   const targets = [...all].filter(hasFile);
   reached.set(target, { edges, targets });
   return targets;
-}
-
-/**
- * The keys of `requests` for a module. A `require` names only the file of its caller, so it counts
- * for each query of the file. All queries of a CommonJS module share its imports too.
- */
-function callers(url: string | undefined, file: string | undefined): string[] {
-  if (url === undefined) return [];
-  if (file === undefined) return [url];
-  const address = sharedModule(file) ? [pathToFileURL(file).href] : [];
-  return [url, file, ...address];
 }
 
 /** Give the transform that calls this the uses that carry no async context while `run` runs. */

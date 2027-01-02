@@ -18,6 +18,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar.ts`](../sidecar.ts) is the sidecar process entry, which
   reads framed requests from the binary and writes one response for each. For
   a request with `quiet: true`, it silences consumer output until the reply.
+- [`src/sidecar/process-end.ts`](./process-end.ts) holds `endIdleProcess`,
+  which `src/sidecar.ts` calls when its request loop is over. It ends the
+  process after half a second in which only message ports kept it alive, and
+  leaves it alone while a file, a timer, a socket or a child of the consumer
+  is active. Node does not report work in a worker thread or in its thread
+  pool, so that work does not hold the end back. `drained` waits until a stream is written.
 - [`src/sidecar/heap_growth.ts`](./heap_growth.ts) holds
   `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
   `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
@@ -261,7 +267,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   regular file, with its resolved file, and the names of the absent
   candidates. Its `PreviewProbe` also keeps the digests of the other present
   candidates and the link targets that the probe saw. `previewModules` gives
-  the selected files. `namePreviews` adds each logical name from the compiler's
+  the selected files, and `previewFiles` the paths that they have in their
+  folders, which a failed evaluation names. `namePreviews` adds each logical name from the compiler's
   entry edges. `recordPreviewInputs` adds every candidate to the
   physical and metadata inputs, and `previewsCurrent` checks the selection
   again before a reuse.
@@ -1303,7 +1310,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   has no such place, so a hook that runs before the one of Mokly also gets those importers
   when the first lookup gives no package of the side. When a hook answers without the hook
   of Mokly, `recordAnswer` of [`vite-hook-answers.ts`](./vite-hook-answers.ts) puts its file
-  in the setup record.
+  in the setup record. On a base, [`late-answers.ts`](./late-answers.ts) first selects the
+  [file of the base](../../../../docs/protocol/mokly-base-repository-files.md#order) for an
+  answer that names a repository file. The load hooks of the project then still get the
+  address of the answer, because one of them can wait for exactly that address. The load
+  hooks of Mokly run after them and read the file of the base.
   [`vite-config-hook-imports.ts`](./vite-config-hook-imports.ts) keeps a name without a path
   that the bundle cannot find, because a config can register a hook while it runs. A static
   import of an ES module stays only when a hook answers it before the config runs.

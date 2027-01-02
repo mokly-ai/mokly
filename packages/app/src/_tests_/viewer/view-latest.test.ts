@@ -21,10 +21,20 @@ import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import { agentEntryFixture } from "./agent-entry-fixture";
 import { buildPullRequest } from "./build-fixtures";
 
-/** An ordinary branch's viewer, or the one that `named` names. */
-async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
+type Fixture = ReturnType<typeof agentEntryFixture>;
+
+/**
+ * An ordinary branch's viewer, or the one that `named` names, on its first
+ * publication. `before` changes the project or the tab before the page opens.
+ */
+async function viewerAt(
+  t: TestContext,
+  named: Partial<ViewerAddress> = {},
+  before?: (app: Fixture) => void | Promise<void>,
+) {
   const app = agentEntryFixture(t);
   const first = app.save("first");
+  await before?.(app);
   const { projectId, name } = app.state.branch;
   const address: ViewerAddress = {
     projectId,
@@ -146,6 +156,31 @@ test("View latest opens the offered commit when the ready alias still shows anot
   assert.deepEqual(followed, [
     referencePath("acme", "web", { kind: "branch", name }, nextSha),
   ]);
+});
+
+/** A newer commit of the branch is ready before the page opens. */
+function alreadyMoved(app: Fixture) {
+  app.state.observedHead = nextSha;
+  app.save("next", "other-branch", nextSha);
+}
+const oldCommit = { commit: "76d15b689ce73bad1e39aa6323368134c7785b1e" };
+
+test("an old commit's address offers View latest as it opens, before a poll is due", async (t) => {
+  const { result } = await viewerAt(t, oldCommit, alreadyMoved);
+  assert.equal(result.current.latest?.sha, nextSha.slice(0, 7));
+  assert.equal(result.current.latest?.state, "ready");
+});
+
+test("an old commit's address that opens in a hidden tab asks once the tab shows", async (t) => {
+  const { app, result } = await viewerAt(t, oldCommit, async (app) => {
+    alreadyMoved(app);
+    await app.showTab(false);
+  });
+  const offered = () => result.current.latest?.state;
+  await app.tick(latestPollIntervalMs);
+  assert.equal(offered(), undefined);
+  await app.showTab(true);
+  assert.equal(offered(), "ready");
 });
 
 test("a newer publication of the shown commit offers nothing", async (t) => {
