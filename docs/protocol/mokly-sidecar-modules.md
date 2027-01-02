@@ -16,9 +16,9 @@ Sidecars and PostCSS children omit every inherited variable whose name starts
 with `MOKLY_`, and `INIT_CWD`, `npm_package_json`, and
 `npm_config_local_prefix`. Mokly then sets its own names, such as
 `MOKLY_POSTCSS_PHASES`. Windows matches the prefix without case. Other
-environment values are inherited. The
-[token exposure rule](./mokly-upload.md#token-exposure) states the result for
-the publish token and the limit of this protection.
+environment values are inherited. Only a base gets another
+[`NODE_OPTIONS`](./mokly-sidecar-preloads.md). The [token exposure rule](./mokly-upload.md#token-exposure)
+states the result for the publish token and the limit of this protection.
 
 Decision: one removed prefix keeps every other variable. An allowed list as
 for [base installs](./mokly-base-install-processes.md#environment)
