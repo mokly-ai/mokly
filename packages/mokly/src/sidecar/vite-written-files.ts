@@ -21,24 +21,21 @@ const writers = {
 const removers = ["rename", "rm", "rmdir", "unlink"] as const;
 
 interface Write {
-  /** The order of the call among the calls of this process. */
-  order: number;
   /**
    * The state after the call, or nothing for a descriptor that can still write. The state of a
    * file that nobody can read, such as a link that leads back to itself, is `null`.
    */
   state: string | null | undefined;
+  /** Whether this process removed the file while nobody else had saved it. */
+  removed: boolean;
 }
 
 /** The last call of this process that wrote each file, by the real path. */
 const written = new Map<string, Write>();
-/** The last call of this process that removed each file or folder, by its real path. */
-const removed = new Map<string, number>();
 /** The removals that did not end yet. */
-const removals = new Set<Promise<unknown>>();
+const removals = new Set<Promise<void>>();
 const realPath = fs.realpathSync.native;
-const { statSync } = fs;
-let calls = 0;
+const { lstatSync, statSync } = fs;
 let observed = false;
 
 /**
@@ -50,26 +47,22 @@ export function wroteFile(file: string): boolean {
   return written.has(file);
 }
 
-/** Whether nobody saved `file`, a real path, after this process wrote it. */
+/** Whether `file`, a real path, still has the text that this process wrote. */
 export function madeFile(file: string): boolean {
   const write = written.get(file);
   if (!write || write.state === null) return false;
-  return write.state === undefined || write.state === fileState(file);
+  const state = fileState(file);
+  return write.state === undefined ? state !== null : write.state === state;
 }
 
-/** Whether this process wrote `file`, a real path, and then removed it. */
+/** Whether this process wrote `file`, a real path, and then removed that text. */
 export function removedFile(file: string): boolean {
-  const write = written.get(file);
-  if (!write) return false;
-  for (let place = file; ; place = path.dirname(place)) {
-    if ((removed.get(place) ?? 0) > write.order) return true;
-    if (place === path.dirname(place)) return false;
-  }
+  return !!written.get(file)?.removed;
 }
 
 /** Wait for the removals that run. A tool can go on before its removal ends. */
 export async function endRemovals(): Promise<void> {
-  await Promise.all(removals);
+  while (removals.size) await Promise.all(removals);
 }
 
 /** Whether the code of this process wrote a file. */
@@ -115,7 +108,8 @@ function call(
   ended: (error?: unknown) => void,
 ): unknown {
   const done = args.at(-1);
-  if (typeof done === "function")
+  // A synchronous function ignores a callback.
+  if (typeof done === "function" && !original.name.endsWith("Sync"))
     return Reflect.apply(original, self, [
       ...args.slice(0, -1),
       function (this: unknown, ...values: unknown[]): unknown {
@@ -160,35 +154,42 @@ function observeRemovals(target: object, name: string): void {
   replace(target, name, (original) => {
     return function (...args) {
       const file = filename(args[0]);
-      if (file === undefined || !written.size)
-        return Reflect.apply(original, this, args);
+      const writes = file === undefined ? [] : writesAt(file);
+      if (!writes.length) return Reflect.apply(original, this, args);
       let resolve = () => {};
-      const promise = new Promise<void>((end) => (resolve = end));
-      removals.add(promise);
-      const ended = () => {
-        removals.delete(promise);
+      const removal = new Promise<void>((end) => (resolve = end));
+      removals.add(removal);
+      const ended = (error?: unknown) => {
+        if (!error) for (const write of writes) write.removed = true;
+        removals.delete(removal);
         resolve();
       };
-      removed.set(
-        path.join(realFile(path.dirname(file)), path.basename(file)),
-        ++calls,
-      );
       try {
         return call(original, this, args, ended);
       } catch (error) {
-        ended();
+        ended(error ?? true);
         throw error;
       }
     };
   });
 }
 
-function realFile(file: string): string {
+/** The writes of the files at or below `file` that still have the text of this process. */
+function writesAt(file: string): Write[] {
+  if (!written.size) return [];
+  const folder = path.dirname(file);
+  let real = file;
   try {
-    return realPath(file);
+    real = path.join(realPath(folder), path.basename(file));
   } catch {
-    return file;
+    // The folder is gone.
   }
+  const write = written.get(real);
+  if (write) return madeFile(real) ? [write] : [];
+  if (!lstatSync(real, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return [...written].flatMap(([name, write]) =>
+    name.startsWith(real + path.sep) && madeFile(name) ? [write] : [],
+  );
 }
 
 function fileState(file: string): string | null {
@@ -202,9 +203,10 @@ function fileState(file: string): string | null {
 
 /** Keep `file`, or each file below this folder that the call took from `source`. */
 function keep(file: string, source = file, opens = false): void {
-  const order = ++calls;
-  const write = (file: string) =>
-    written.set(file, { order, state: opens ? undefined : fileState(file) });
+  const write = (file: string) => {
+    const state = opens ? undefined : fileState(file);
+    written.set(file, { state, removed: false });
+  };
   try {
     const real = realPath(file);
     if (!statSync(source).isDirectory()) write(real);

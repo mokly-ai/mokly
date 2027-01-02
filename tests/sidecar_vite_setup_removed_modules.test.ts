@@ -102,25 +102,62 @@ export default { define: { __COPY__: JSON.stringify(config.copy) } };`,
 test("a Vite config fails when another process saves or deletes a module that the config made", async (context) => {
   const fixture = await reviewFixture(context);
   await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
-  for (const code of [
-    "fs.writeFileSync('made.cjs', 'module.exports = 2;')",
-    "fs.rmSync('made.cjs')",
-  ]) {
+  const save = "fs.writeFileSync('made.cjs', 'module.exports = 2;')";
+  for (const [code, own] of [
+    [save, ""],
+    ["fs.rmSync('made.cjs')", ""],
+    [save, 'fs.rmSync(at("made.cjs"));'],
+    ["fs.rmSync('made.cjs')", 'fs.rmSync(at("made.cjs"), { force: true });'],
+  ] as const) {
     await fixture.write(
       "vite.config.mjs",
       `${head}
 fs.writeFileSync(at("made.cjs"), "module.exports = 1;");
 require("./made.cjs");
 other(${JSON.stringify(code)});
+${own}
 export default {};`,
     );
     await fixture.replaceWorker();
     await assert.rejects(
       fixture.compile(),
       /Vite setup changed during compilation at made\.cjs/u,
-      code,
+      code + own,
     );
   }
+});
+
+test("a Vite config that loads two texts of one made module must remove it, and their order moves the setup digest", async (context) => {
+  const fixture = await reviewFixture(context);
+  await fixture.write("src/review.mockup.ts", reviewPage("__COPY__"));
+  const config = (end: string) =>
+    fixture.write(
+      "vite.config.mjs",
+      `${head}
+const copies = [];
+for (const text of fs.readFileSync(at("texts.txt"), "utf8").split(",")) {
+  fs.writeFileSync(at("made.mjs"), "export const copy = " + JSON.stringify(text) + ";");
+  const { copy } = await import(pathToFileURL(at("made.mjs")).href + "?" + text);
+  copies.push(copy);
+}
+${end}
+export default { define: { __COPY__: JSON.stringify(copies.join()) } };`,
+    );
+  const digests = [];
+  for (const texts of ["red,blue", "blue,red"]) {
+    await fixture.write("texts.txt", texts);
+    await config('fs.rmSync(at("made.mjs"));');
+    const { html, digest } = await setup(fixture);
+    assert.ok(html.includes(`<body>${texts}</body>`));
+    digests.push(digest);
+  }
+  assert.notEqual(digests[0], digests[1]);
+  await config("");
+  await fixture.replaceWorker();
+  await assert.rejects(
+    fixture.compile(),
+    /Vite setup changed during compilation at made\.mjs/u,
+  );
 });
 
 test("a compiled module that a PostCSS config removes moves the setup digest, and another text does not", async (context) => {

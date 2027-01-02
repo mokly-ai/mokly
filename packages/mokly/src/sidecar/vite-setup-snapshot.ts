@@ -170,7 +170,7 @@ export function setupEvidence(observed: SetupObservations) {
     .update(
       JSON.stringify([
         ...pairs.map(([name, versions]) => [name, [...versions].sort()]),
-        ...[...outputs.texts].sort(),
+        ...outputs.texts,
       ]),
     )
     .digest("hex");

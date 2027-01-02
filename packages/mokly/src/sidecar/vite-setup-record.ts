@@ -91,9 +91,8 @@ export class SetupRecord {
   }
 
   /**
-   * Whether a module of the repository, outside `node_modules`, is a part of the
-   * setup: a loader read it, or a source map names it as the source of generated
-   * code that a loader read.
+   * Whether a module of the repository, outside `node_modules`, is a part of the setup: a loader
+   * read it, or a source map names it as the source of generated code that a loader read.
    */
   authored(file: string, mapped: boolean): boolean {
     return (
@@ -250,8 +249,9 @@ export class SetupRecord {
     value: T | null,
   ): void {
     const prior = reads.get(file);
-    if (this.outputs.read(file, prior)) reads.set(file, value);
-    else if (prior !== value)
+    const made = this.outputs.read(file, prior === undefined);
+    if (prior === undefined) reads.set(file, value);
+    else if (prior !== value && !made)
       this.changed ??= logical(this.paths.sourceRoot, file);
   }
 }

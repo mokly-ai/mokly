@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { isRecord } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
+import { logical } from "./path-scope.js";
 import { reached } from "./vite-setup-record.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 import {
@@ -31,7 +33,7 @@ interface Compiled {
  */
 export class SetupOutputs {
   /** The digest of each text of a removed file. Two sides with different texts differ. */
-  readonly texts = new Set<string>();
+  texts: string[] = [];
   /** The digest of each text of each file that the setup wrote before its first read. */
   private readonly files = new Map<string, Set<string>>();
   private readonly compiled = new Map<string, Compiled>();
@@ -39,12 +41,11 @@ export class SetupOutputs {
   constructor(private readonly paths: ModulePaths) {}
 
   /**
-   * Note a read after the `prior` one. Gives whether the record keeps this read: it is the
-   * first one, or the setup wrote the file and nobody else saved it.
+   * Note a read, which is the `first` one or not. Gives whether the setup wrote the file before
+   * its first read and nobody else saved it, so that another text is no edit.
    */
-  read(file: string, prior: unknown): boolean {
-    const first = prior === undefined;
-    if ((!first && !this.files.has(file)) || !madeFile(file)) return first;
+  read(file: string, first: boolean): boolean {
+    if ((!first && !this.files.has(file)) || !madeFile(file)) return false;
     const texts = this.files.get(file) ?? new Set();
     this.files.set(file, texts.add(this.text(file)));
     return true;
@@ -69,24 +70,28 @@ export class SetupOutputs {
     // A tool can go on before its removal ends.
     await endRemovals();
     const { files, settings, probes, links } = record;
-    const gone = new Set(
-      [...this.files.keys(), ...this.compiled.keys()].filter(
-        (file) => removedFile(file) && !reached(file),
-      ),
-    );
-    for (const file of gone) {
-      files.delete(file);
-      settings.delete(file);
-      const { texts = [], sources = [] } = this.compiled.get(file) ?? {};
-      for (const text of [...(this.files.get(file) ?? []), ...texts])
-        this.texts.add(text);
+    const gone = (file: string) => removedFile(file) && !reached(file);
+    const plain: string[] = [];
+    for (const [file, texts] of this.files)
+      if (gone(file)) {
+        files.delete(file);
+        settings.delete(file);
+        const mapped = this.compiled.get(file)?.texts;
+        plain.push(...[...texts].filter((text) => !mapped?.has(text)));
+      } else if (texts.size > 1)
+        record.changed ??= logical(this.paths.sourceRoot, file);
+    const compiled = [...this.compiled].filter(([file]) => gone(file));
+    for (const [, { sources }] of compiled)
       for (const [source, digest] of sources)
         if (!wroteFile(source)) record.read(source, digest);
-    }
+    // The inputs name the sources of a compiled text, so only the order of the others counts.
+    this.texts = [
+      ...plain,
+      ...compiled.flatMap(([, { texts }]) => [...texts]).sort(),
+    ];
     for (const [name, probe] of probes)
-      if (probe && gone.has(probe.real)) probes.delete(name);
-    for (const [name, target] of links)
-      if (gone.has(target)) links.delete(name);
+      if (probe && gone(probe.real)) probes.delete(name);
+    for (const [name, target] of links) if (gone(target)) links.delete(name);
   }
 
   /** Give the digest of the text without its source map, its name, and the checkout folder. */
@@ -118,26 +123,28 @@ export class SetupOutputs {
     this.compiled.set(file, { texts: texts.add(text), sources });
     // Some tools name a source from the folder of the process and not from that of the module.
     const folders = [path.dirname(file), this.paths.sourceRoot];
-    for (const name of names) {
+    for (const name of names)
       for (const folder of folders) {
-        const source = path.resolve(folder, name);
-        const bytes = this.paths.repositoryOwned(source) && contents(source);
-        if (!bytes) continue;
-        sources.set(source, sha256(bytes));
+        const source = reached(path.resolve(folder, name));
+        if (source?.kind !== "file" || !this.paths.repositoryOwned(source.real))
+          continue;
+        const bytes = contents(source.real);
+        if (bytes) sources.set(source.real, sha256(bytes));
         break;
       }
-    }
   }
 }
 
 function mapSources(data: string): string[] {
   try {
-    const { sources } = JSON.parse(Buffer.from(data, "base64").toString()) as {
-      sources?: unknown;
-    };
-    return Array.isArray(sources)
-      ? sources.filter((source) => typeof source === "string")
-      : [];
+    const map: unknown = JSON.parse(Buffer.from(data, "base64").toString());
+    if (!isRecord(map) || !Array.isArray(map.sources)) return [];
+    const root = typeof map.sourceRoot === "string" ? map.sourceRoot : "";
+    return map.sources
+      .filter((source) => typeof source === "string")
+      .map((source) =>
+        path.isAbsolute(source) ? source : path.join(root, source),
+      );
   } catch {
     return [];
   }
