@@ -130,10 +130,12 @@ function noteOpens(target: object, name: string): void {
 function noteOpened(file: string | undefined): void {
   const scope = active.getStore();
   if (!scope?.record || !file) return;
-  const { record } = scope;
+  const { paths, record } = scope;
   withNativeFiles(() => {
     const real = realPath(file);
     if (!real || record.opened.has(real)) return;
+    if (!paths.repositoryOwned(real) && !paths.dependencyDirectory(real))
+      return;
     const digest = layoutDigest(real);
     if (digest) record.opened.set(real, digest);
   });
