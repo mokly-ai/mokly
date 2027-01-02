@@ -136,7 +136,8 @@ test("a hook of a CommonJS Vite config answers each request of the config", asyn
     "vite.config.cjs": `const { registerHooks } = require("node:module");
       const { pathToFileURL } = require("node:url");
       ${hook(`pathToFileURL(__dirname + "/${late}").href`)}
-      module.exports = { plugins: [{ name: "late", enforce: "pre", ${joined(
+      const __moklyViteImport = "late";
+      module.exports = { plugins: [{ name: __moklyViteImport, enforce: "pre", ${joined(
         'require("virtual-required").color',
         imported('"virtual-literal"'),
         'asked.join(", ")',

@@ -48,7 +48,8 @@ export function hookedImports(
   context: string,
 ): string {
   if (!code.includes(`${namespace}[`)) return code;
-  const run = "__moklyViteImport";
+  let run = "__moklyViteImport";
+  while (code.includes(run)) run += "_";
   const starts: number[] = [];
   const program = parse(code, {
     sourceType: format === "esm" ? "module" : "script",
