@@ -10,18 +10,24 @@ import { ControlPlaceholder, TextBar } from "../placeholders";
 
 import { AccountShell } from "./account-shell";
 import { PublishWithCli } from "./cli-link";
+import { InstallOpensSoon } from "./install-opens-soon";
 
 /**
  * What the owner's and the admin's step draws: its four states, its write
- * while it leaves for GitHub, and the suspension while its link is read and
- * after that read failed.
+ * while it leaves for GitHub, a deployment that has no GitHub App yet, and the
+ * suspension while its link is read and after that read failed.
  */
 type Situation =
-  ScreenState | "installing" | "suspended-loading" | "suspended-unreadable";
+  | ScreenState
+  | "installing"
+  | "opens-soon"
+  | "suspended-loading"
+  | "suspended-unreadable";
 
 /** Where each situation beyond the four states is drawn. */
 const situationPaths: Record<Exclude<Situation, ScreenState>, string> = {
   installing: "app/account/install-app/installing",
+  "opens-soon": "app/account/install-app/opens-soon",
   "suspended-loading": "app/account/install-app/suspended-loading",
   "suspended-unreadable": "app/account/install-app/suspended-unreadable",
 };
@@ -186,6 +192,7 @@ function InstallAppPage({
       step={2}
       below={<PublishWithCli installation={link ? "suspended" : "absent"} />}
     >
+      {situation === "opens-soon" && <InstallOpensSoon />}
       {link === "loading" ? (
         // Only the link waits, so only the fact is the waiting region.
         <Pending
@@ -225,6 +232,11 @@ export function InstallAppErrorScreen(_props: { viewport: Viewport }) {
 /** Install on GitHub's write, busy until the page leaves for GitHub. */
 export function InstallAppInstallingScreen(_props: { viewport: Viewport }) {
   return <InstallAppPage situation="installing" />;
+}
+
+/** The step where the deployment has no GitHub App, said before any press. */
+export function InstallAppOpensSoonScreen(_props: { viewport: Viewport }) {
+  return <InstallAppPage situation="opens-soon" />;
 }
 
 /** The suspension while the installation list that holds its link is read. */

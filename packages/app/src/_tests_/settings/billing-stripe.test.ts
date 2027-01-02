@@ -8,6 +8,7 @@ import { icons } from "../../components/icons";
 import type { PageTrip } from "../../navigation/leave-page";
 import type { Write } from "../../settings/write";
 import { emptyAgentPool } from "../agent-pool-fixture";
+import { ConfiguredPage } from "../data/configured-page";
 import { shellPage, tabAt, withWindow } from "../page-window";
 import { answers } from "../resource-doubles";
 import { draw, recordingPage } from "../server-render";
@@ -74,7 +75,11 @@ async function glyph(
     });
     const drawn = draw(
       recordingPage(location).page,
-      createElement(DirtyProvider, null, pane),
+      createElement(
+        ConfiguredPage,
+        null,
+        createElement(DirtyProvider, null, pane),
+      ),
     ).buttons.filter((button) => button.label === label);
     assert.equal(drawn.length, 1, label);
     return drawn[0].icon;

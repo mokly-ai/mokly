@@ -19,6 +19,7 @@ import {
 } from "../../../data/resource-invalidation";
 import { useResource } from "../../../data/use-resource";
 import { emptyAgentPool } from "../../agent-pool-fixture";
+import { ConfiguredPage } from "../../data/configured-page";
 import { fixtureDesktopOrigin } from "../../desktop-fixture";
 import { project } from "../../viewer/stage-view-fixtures";
 
@@ -129,6 +130,7 @@ async function mountPane(t: TestContext, plans: Billing["plan"][]) {
         ),
         createElement(Dependents),
       ),
+      { wrapper: ConfiguredPage },
     );
     await settled();
   });

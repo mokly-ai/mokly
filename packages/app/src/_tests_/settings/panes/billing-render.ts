@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { ApiError } from "../../../api/errors";
 import type { Billing, Subscription, Workspace } from "../../../api/types";
 import { emptyAgentPool } from "../../agent-pool-fixture";
+import { ConfiguredPage } from "../../data/configured-page";
 import { tabAt } from "../../page-window";
 import { answers, failures } from "../../resource-doubles";
 import { draw, recordingPage } from "../../server-render";
@@ -74,15 +75,19 @@ export async function pane(read: Billing | PreviousBilling | ApiError) {
     const { html, buttons } = draw(
       recordingPage(tabAt()).page,
       createElement(
-        DirtyProvider,
+        ConfiguredPage,
         null,
-        createElement(BillingPane, {
-          workspace,
-          checkout: {
-            visit: () => ({ userId: owner, page: undefined }),
-            landingCleared: () => undefined,
-          },
-        }),
+        createElement(
+          DirtyProvider,
+          null,
+          createElement(BillingPane, {
+            workspace,
+            checkout: {
+              visit: () => ({ userId: owner, page: undefined }),
+              landingCleared: () => undefined,
+            },
+          }),
+        ),
       ),
     );
     return { html, testIDs: buttons.map((button) => button.testID) };

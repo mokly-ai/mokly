@@ -72,7 +72,8 @@ there, so an owner who upgrades comes back to the filled form. On a wide
 screen the Billing pane confirms the plan over the form. On a compact screen
 the full-screen Billing route confirms it, and its way back shows the form's
 title. A refused start shows its cause above **Upgrade**, and where billing is
-not configured the form says “Billing opens soon.” with no retry. In the
+not configured the form says “Billing opens soon.” above a disabled **Upgrade**
+before any press, with no retry. In the
 desktop app's window, **Upgrade** opens Checkout in the browser, and the form
 reads the plan again when the window gets focus. In a browser, an open form
 reads it again when its tab becomes visible, so an upgrade made elsewhere

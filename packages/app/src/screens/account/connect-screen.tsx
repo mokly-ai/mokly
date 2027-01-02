@@ -27,7 +27,7 @@ import { AccountShell } from "./account-shell";
 import type { WaitingIdentity } from "./account-shell";
 import { connectDestination } from "./connect-destination";
 import type { ConnectDestination } from "./connect-destination";
-import { InstallRefusal } from "./install-refusal";
+import { InstallNotice } from "./install-refusal";
 import { completedSteps } from "./setup-progress";
 
 /** The frame of the connect situation, which its every form shares. */
@@ -129,7 +129,7 @@ function Destination({
   );
   return (
     <>
-      {write.error && <InstallRefusal error={write.error} />}
+      <InstallNotice error={write.error} />
       <DestinationLayout
         choice={
           destination.kind === "fact" ? (

@@ -56,6 +56,7 @@ test("every reader who can create a project is offered the CLI form their worksp
     "app/account/install-app/error": untouched,
     "app/account/install-app/desktop": untouched,
     "app/account/install-app/installing": untouched,
+    "app/account/install-app/opens-soon": untouched,
     "app/account/install-app/suspended-loading": untouched,
     "app/account/install-app/member": untouched,
     "app/account/install-app/reviewer": undefined,

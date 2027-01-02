@@ -199,6 +199,15 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/install-screen.tsx"],
   },
+  // A deployment with no GitHub App: the notice is written by the module that
+  // also writes the step's refusals, and the step keeps its control.
+  "app/account/install-app/opens-soon": {
+    region: "panelled",
+    files: [
+      "screens/account/install-screen.tsx",
+      "screens/account/install-refusal.tsx",
+    ],
+  },
   // The step in the desktop app's window keeps Install on GitHub, which the
   // step's own module writes; only where it leads and its glyph change.
   "app/account/install-app/desktop": {
@@ -218,6 +227,13 @@ export const accountOwners = {
   "app/account/install-app/connect/connecting": {
     region: "panelled",
     files: ["screens/account/connect-screen.tsx"],
+  },
+  "app/account/install-app/connect/opens-soon": {
+    region: "panelled",
+    files: [
+      "screens/account/connect-screen.tsx",
+      "screens/account/install-refusal.tsx",
+    ],
   },
   "app/account/project-created": {
     region: "panelled",

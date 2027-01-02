@@ -10,10 +10,10 @@ import type { Host } from "./host";
 import { Action } from "./page-parts";
 
 /**
- * What an owner's Upgrade shows after a press: its write while it opens
+ * What an owner's Upgrade shows beside its rest: its write while it opens
  * Stripe's Checkout, the refusal that Mokly answered while it was busy, or,
  * where the deployment has no billing to start Checkout with, the notice that
- * billing opens soon. An Upgrade that nobody pressed is at rest.
+ * billing opens soon, which needs no press.
  */
 export type UpgradePress = "opening" | "refused" | "opens-soon";
 
@@ -36,7 +36,8 @@ export type UpgradePress = "opening" | "refused" | "opens-soon";
  * control, which reads the way back and leads where Upgrade leads, because
  * the same request can succeed, and the reference stays beneath it. Where the
  * deployment has no billing, nothing failed and no retry helps: the notice
- * that billing opens soon stands where the cause would, with no reference,
+ * that billing opens soon stands where a cause would before any press, with
+ * no reference,
  * and Upgrade keeps its label and waits disabled, because no press can
  * succeed. `instance` names the control on its surface, and the refusal's
  * fragment takes the same name.
@@ -51,7 +52,7 @@ export function CheckoutUpgrade({
 }: {
   instance: string;
   landing: string;
-  /** The press whose answer the control shows, or none at rest. */
+  /** The press or the notice that the control shows, or none at rest. */
   press?: UpgradePress;
   /** Where the page that draws the control runs. */
   host?: Host;

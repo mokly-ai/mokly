@@ -96,10 +96,11 @@ function failureAround(html: string, control: string): string[] {
 
 for (const place of places) {
   test(`${place.name} draws its cause above the control and Details beneath`, async () => {
+    const { ConfiguredPage } = await import("./data/configured-page");
     const html = renderToStaticMarkup(
       createElement(SharedUiThemeProvider, {
         theme,
-        children: await place.screen(),
+        children: createElement(ConfiguredPage, null, await place.screen()),
       }),
     );
     for (const [control, label] of Object.entries(place.controls)) {
