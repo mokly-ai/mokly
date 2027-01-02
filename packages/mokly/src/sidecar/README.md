@@ -52,7 +52,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   modules from the installation when Node finds nothing, through
   [`src/sidecar/preload-packages.ts`](./preload-packages.ts), which follows the files that
   these modules load. It reads the two source folders and the first files from a
-  condition in `NODE_OPTIONS`, so a process that gets only this variable works too. Node looks up asynchronous loaders in a thread of their own, where
+  `--disable-warning` option of `NODE_OPTIONS`, so a process that gets only this variable works too. Node looks up asynchronous loaders in a thread of their own, where
   [`src/sidecar/base-preload-loader.ts`](./base-preload-loader.ts) does the same.
 - [`src/sidecar/timing-output.ts`](./timing-output.ts) holds `timingOutput`,
   which wraps standard error: timing records start on their own line and use

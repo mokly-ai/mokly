@@ -44,7 +44,8 @@ module finds the package in the working installation, and the file of the base f
 workspace package. It serves only the modules of `NODE_OPTIONS`, the files of the base
 that these load, and the loaders that they register with `module.register`. Each
 process that a base process starts with this `NODE_OPTIONS` gets it too, because a
-`--conditions` option of the value names the two source folders for it. No process of
+`--disable-warning` option of the value names the two source folders for it. No warning
+has this name, so the option changes nothing else. No process of
 the working tree gets it. When the base cannot load its own file for an absolute path
 in this way, this path stays, and the other rules still apply.
 

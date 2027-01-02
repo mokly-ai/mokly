@@ -20,7 +20,7 @@ export class PreloadPackages {
   private readonly base: string;
   private readonly installation: string;
 
-  /** `text` is the condition that `preloadAnswers` names. */
+  /** `text` is the value with `sideMark` that `preloadAnswers` gives. */
   constructor(readonly text: string) {
     const json = decodeURIComponent(text.slice(sideMark.length));
     const side = JSON.parse(json) as PreloadSide;

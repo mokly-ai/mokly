@@ -29,7 +29,7 @@ export function preloadAnswers(request: PreloadRequest): PreloadAnswers {
   const program = (name: string) => new URL(name, import.meta.url);
   const options = [
     `--require=${fileURLToPath(program("./base-preload.cjs"))}`,
-    `--conditions=${text}`,
+    `--disable-warning=${text}`,
   ];
   if (request.preloads.some(({ kind }) => kind === "loader")) {
     const loader = program("./base-preload-loader.js");
@@ -40,8 +40,8 @@ export function preloadAnswers(request: PreloadRequest): PreloadAnswers {
 }
 
 /**
- * The start of the condition that holds a side. No package has such a condition. Code that gives a
- * process only `NODE_OPTIONS` then also gives it the side.
+ * The start of the value of `--disable-warning` that holds a side. No warning has such a name, so
+ * Node does nothing with it. Code that gives a process only `NODE_OPTIONS` also gives it the side.
  */
 export const sideMark = "mokly-base:";
 

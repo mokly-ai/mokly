@@ -14,6 +14,9 @@ import { write } from "./helpers/static_changes.js";
 
 const run = promisify(execFile);
 
+/** Characters that `NODE_OPTIONS` or an address escapes. Node loads no ES module below a `\`. */
+const special = `a b,c'd%20#é${process.platform === "win32" ? "" : '"?'}`;
+
 /** Start `main.mjs` of a base as the core does, and read what it prints. */
 async function start(
   context: TestContext,
@@ -22,7 +25,7 @@ async function start(
   files: Record<string, string>,
   links: Record<string, string> = {},
 ) {
-  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-base-"));
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), `mokly-${special}-`));
   context.after(() => fs.rm(folder, { recursive: true, force: true }));
   const root = await fs.realpath(folder);
   for (const [file, text] of Object.entries({
@@ -182,4 +185,25 @@ test("a link in an absolute name of NODE_OPTIONS gives the file of its side", as
     { "base/linked": "base/first", "work/linked": "work/second" },
   );
   assert.equal(await main("console.log(globalThis.own);"), "first");
+});
+
+test("a hook of a base sees no condition of Mokly", async (context) => {
+  const main = await start(
+    context,
+    "import",
+    () => "./own.mjs",
+    both({
+      "own.mjs": `import "installed"; import { registerHooks } from "node:module";
+        globalThis.seen = new Set();
+        registerHooks({ resolve(name, context, next) {
+          for (const condition of context.conditions) globalThis.seen.add(condition);
+          return next(name, context);
+        } });`,
+    }),
+  );
+  const seen = await main(`import { createRequire } from "node:module";
+    await import("./own.mjs?again"); createRequire(import.meta.url)("node:fs");
+    console.log([...globalThis.seen].join());`);
+  assert.match(seen, /node/);
+  assert.doesNotMatch(seen, /mokly/);
 });
