@@ -82,8 +82,11 @@ A [plugin can report a folder](./mokly-imported-styles-postcss.md#dependency-inv
 behind more than one link. Serve watches the written path of the folder and its real
 path. It also watches each other link in the repository on the way between them. A
 rebuild starts when such a link gets another target, disappears, or becomes a folder.
-It also starts when that happened during the build that reported the folder, good or
-failed. The same link that comes again starts none.
+It also starts when that happened during a build that failed, or during a good one
+after an earlier build reported the folder. A move during the first good build that
+reports the folder shows with the next rebuild. The same link that comes again starts
+none. Only the first failed build that reports the folder takes it for a
+[replaced folder](./mokly-watch-runtime.md#moved-folders), and starts one more attempt.
 
 At the limit of the platform, Serve gives up these watches first, like those of the
 last section. The limits of that section hold too, with one difference. A plugin can

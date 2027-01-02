@@ -42,7 +42,7 @@ pub struct Plan {
     /// The folders that the template imports read, for each lookup.
     template_folders: BTreeMap<PathBuf, Vec<TemplateFolder>>,
     template_ways: TemplateWays,
-    /// The places of these ways that get a watch.
+    /// The places of these ways.
     way_places: BTreeSet<PathBuf>,
     /// Files that end the way to a folder.
     blocked: BTreeSet<PathBuf>,
@@ -220,7 +220,7 @@ impl Plan {
         let mut targets = self.roots.clone();
         targets.extend(self.resolution_directories.keys().cloned());
         targets.extend(self.template_folders.keys().cloned());
-        targets.extend(self.way_places.iter().cloned());
+        targets.extend(self.places_below(&self.repository).cloned());
         let mut scanned = HashMap::new();
         for path in self.exact.keys() {
             if !path

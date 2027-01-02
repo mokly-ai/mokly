@@ -74,14 +74,25 @@ impl Plan {
 
     /// The places of `way` that get a watch.
     pub fn places<'p>(&'p self, way: &'p TemplateWay) -> impl Iterator<Item = &'p PathBuf> {
-        let places = way.places.keys();
-        places.filter(|path| path.starts_with(&self.repository) && !self.generated(path))
+        way.places.keys().filter(|path| self.follows(path))
+    }
+
+    /// The places of all ways at `path` or below it that get a watch.
+    pub(super) fn places_below<'p>(&'p self, path: &'p Path) -> impl Iterator<Item = &'p PathBuf> {
+        let places = self.way_places.range(path.to_owned()..);
+        let places = places.take_while(move |place| place.starts_with(path));
+        places.filter(|place| self.follows(place))
+    }
+
+    /// Whether a place on a way gets a watch. A root that a caller adds later can change the answer.
+    pub(super) fn follows(&self, place: &Path) -> bool {
+        place.starts_with(&self.repository) && !self.generated(place)
     }
 
     /// A plan can have thousands of ways, so no look at one path reads each of them.
     fn collect_places(&mut self) {
         let ways = self.template_ways.values();
-        self.way_places = ways.flat_map(|way| self.places(way)).cloned().collect();
+        self.way_places = ways.flat_map(|way| way.places.keys()).cloned().collect();
     }
 
     /// Keep the places of `previous` beside those of this plan.
