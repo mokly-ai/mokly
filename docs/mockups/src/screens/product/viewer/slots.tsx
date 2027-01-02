@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
+
 import type { Viewport } from "@mokly/mokly";
 
 import { threadOf } from "../../../fixtures/threads";
 import { SiteLink } from "../page-parts";
-import { ControlPlaceholder, TextBar } from "../placeholders";
+import { ControlPlaceholder, GlyphPlaceholder, TextBar } from "../placeholders";
 
-import { Pill, PillChevron, PillState } from "./pill";
+import { Pill, PillChevron, PillState, glyphSize } from "./pill";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { slotBars } from "./published-bar";
 import { ReferenceTrigger, threadsTabPath } from "./reference-trigger";
@@ -44,6 +46,35 @@ function ReferencePlaceholder() {
 }
 
 /**
+ * The pill while nothing names the reference: the loaded pill's parts in their
+ * placeholder form, its glyph, its reference and its chevron, in one pill that
+ * serves both compositions. The full bar's `state` holds its own chevron, so
+ * the one beside it belongs to the compact bar, which hides the state.
+ */
+function WaitingPill({
+  viewport,
+  state,
+}: {
+  viewport: Viewport;
+  state: ReactNode;
+}) {
+  return (
+    <Pill waiting>
+      <span className="fo-canvas-pill-glyph" aria-hidden="true">
+        <GlyphPlaceholder size={glyphSize} />
+      </span>
+      <ReferencePlaceholder />
+      {state}
+      {slotBars(viewport)
+        .filter((bar) => bar.compact)
+        .map((bar) => (
+          <PillChevron key="compact" part={bar.part} />
+        ))}
+    </Pill>
+  );
+}
+
+/**
  * The publication pill of the cloud's bar, which opens the threads: one pill
  * for each composition that the drawing's bar can show. A branch of a thread
  * reads as the thread's title before the branch. A phone draws the compact
@@ -78,7 +109,7 @@ function SlotPill({
 /**
  * The branch and what the stage shows of it, in the pill that opens the
  * palette's Threads tab. Until the address or a read names the reference, the pill holds
- * no control: the reference is its placeholder, with the SHA beside it once a
+ * no control: the glyph and the reference are placeholders, with the SHA beside it once a
  * read gives one. A name that stands in for a reference no read has reached, such
  * as This build, draws no branch glyph and reads in sans.
  */
@@ -97,10 +128,7 @@ export function BranchSlot({
 }) {
   if (name === undefined)
     return (
-      <Pill waiting>
-        <ReferencePlaceholder />
-        <PillState meta={meta} />
-      </Pill>
+      <WaitingPill viewport={viewport} state={<PillState meta={meta} />} />
     );
   return (
     <SlotPill
@@ -115,23 +143,21 @@ export function BranchSlot({
 /**
  * The publication slot while the route reads the project. The reference and
  * its commit are the project's to tell, so the pill holds no control: the
- * reference is a placeholder in its own frame and the SHA a bar in its own
- * place, both hidden from assistive technology like every placeholder. The pill keeps its frame and its
+ * glyph and the reference are placeholders in their own frames and the SHA a
+ * bar in its own place, both hidden from assistive technology like every placeholder. The pill keeps its frame and its
  * hairline around them.
  */
-export function SlotPlaceholder() {
-  return (
-    <Pill waiting>
-      <ReferencePlaceholder />
-      <span className="fo-top-state" aria-hidden="true">
-        <span className="fo-canvas-pill-rule" />
-        <span className="mono-value">
-          <TextBar width="4em" />
-        </span>
-        <PillChevron />
+export function SlotPlaceholder({ viewport }: { viewport: Viewport }) {
+  const state = (
+    <span className="fo-top-state" aria-hidden="true">
+      <span className="fo-canvas-pill-rule" />
+      <span className="mono-value">
+        <TextBar width="4em" />
       </span>
-    </Pill>
+      <PillChevron />
+    </span>
   );
+  return <WaitingPill viewport={viewport} state={state} />;
 }
 
 /**

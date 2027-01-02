@@ -113,8 +113,9 @@ size, as a reference does; a pull request keeps its number in semibold before
 its title in sans. The Button's name and the pill's tooltip are the whole
 reference and the short SHA, separated by a comma, so they hold every word
 that the pill shows. While a read decides the reference, the pill holds no
-control: a placeholder in the reference's own frame beside a bar in the SHA's
-place, and the pill takes the bar's surface. A name standing in for a reference
+control and takes the bar's surface: it draws the loaded pill of its bar, with
+placeholders in the glyph's and the reference's own frames, a bar in the SHA's
+place on the full bar, and the chevron. A name standing in for a reference
 no read has reached, such as This build, draws no glyph and reads in sans.
 Decision: the whole pill is one Button (decision 39, option B), so it has no
 dead area and can draw the branch in mono; a second control for the branch was
