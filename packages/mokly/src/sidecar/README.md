@@ -252,7 +252,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   regular file, with its resolved file, and the names of the absent
   candidates. Its `PreviewProbe` also keeps the digests of the other present
   candidates and the link targets that the probe saw. `previewModules` gives
-  the selected files. `namePreviews` adds each logical name from the compiler's
+  the selected files, and `previewFiles` the paths that they have in their
+  folders, which a failed evaluation names. `namePreviews` adds each logical name from the compiler's
   entry edges. `recordPreviewInputs` adds every candidate to the
   physical and metadata inputs, and `previewsCurrent` checks the selection
   again before a reuse.
