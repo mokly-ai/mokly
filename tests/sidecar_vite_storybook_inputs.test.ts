@@ -115,6 +115,9 @@ test("a Storybook setup can write, or remove again, a file that it finds", async
     finds("write();"),
     finds("", "write();"),
     finds("fs.rmSync(made);"),
+    finds(`const at = (name) => new URL(name, import.meta.url);
+      fs.mkdirSync(at('copy')); fs.writeFileSync(at('copy/made.json'), '0');
+      fs.cpSync(at('copy'), at('.'), { recursive: true }); write();`),
   ]) {
     const fixture = await storySidecar(context, {
       [`${folder}/main.ts`]: source,

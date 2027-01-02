@@ -12,6 +12,7 @@ import type { StorybookInputs } from "./storybook-inputs.js";
 import type { EnvSelection } from "./vite-base-env.js";
 import type { BundleSources } from "./vite-config-errors.js";
 import { ResolvedFiles } from "./vite-resolved-files.js";
+import { SetupOutputs } from "./vite-setup-outputs.js";
 
 // Storybook's setup replaces these functions of `fs` to record its own reads.
 const { readFileSync, statSync } = fs;
@@ -49,6 +50,7 @@ export class SetupRecord {
   readonly bundles = new Map<string, BundleSources>();
   /** The modules of the loads that have a record of their own, for an error that names one. */
   readonly loaded = new Set<string>();
+  readonly outputs: SetupOutputs;
   /** The files that `require.resolve` found. */
   readonly resolved: ResolvedFiles;
   /**
@@ -68,6 +70,7 @@ export class SetupRecord {
   readonly notes = new Set<string>();
 
   constructor(private readonly paths: ModulePaths) {
+    this.outputs = new SetupOutputs(paths);
     this.resolved = new ResolvedFiles(paths);
   }
 
@@ -88,9 +91,8 @@ export class SetupRecord {
   }
 
   /**
-   * Whether a module of the repository, outside `node_modules`, is a part of the
-   * setup: a loader read it, or a source map names it as the source of generated
-   * code that a loader read.
+   * Whether a module of the repository, outside `node_modules`, is a part of the setup: a loader
+   * read it, or a source map names it as the source of generated code that a loader read.
    */
   authored(file: string, mapped: boolean): boolean {
     return (
@@ -247,8 +249,9 @@ export class SetupRecord {
     value: T | null,
   ): void {
     const prior = reads.get(file);
+    const made = this.outputs.read(file, prior === undefined, prior === value);
     if (prior === undefined) reads.set(file, value);
-    else if (prior !== value)
+    else if (prior !== value && !made)
       this.changed ??= logical(this.paths.sourceRoot, file);
   }
 }

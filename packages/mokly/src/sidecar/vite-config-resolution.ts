@@ -126,7 +126,7 @@ function installHooks(lookup: ViteLookup | undefined): void {
   registerSetupHooks();
   if (!lookup) return;
   answerResolve();
-  if (mappedSide(lookup.paths)) observeWrittenFiles();
+  observeWrittenFiles();
 }
 
 function registerSetupHooks(): void {
