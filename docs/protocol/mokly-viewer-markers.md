@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A marker that waits for a boundary read still shows at the place of its old target, until the pending marker item (`plans/follow-ups/pending-marker-keeps-old-target-placement.md`) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until the instance rejections item (`plans/follow-ups/instance-call-rejections-lack-missing-instance.md`) gives it the code.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A marker that waits for a boundary read still shows at the place of its old target, until the pending marker item (`plans/follow-ups/pending-marker-keeps-old-target-placement.md`) places it.
 
 ## Purpose And Boundary
 

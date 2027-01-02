@@ -226,6 +226,10 @@ error codes.
 | `missing-instance` | No mounted Current frame matches the reference's scope, or no element of the frame matches the reference |
 | `unavailable`      | The frame has no element layers                                                                          |
 
+`highlightInstance`, `highlightInstances`, and `scrollToInstance` reject with
+`missing-instance` when no shown Current frame holds the instance of a
+reference.
+
 Call `startPick("element")` to pick an element.
 `onPickStart` runs after activation. Concurrent calls with the same target
 share one activation. A call with a different target cancels the pending or

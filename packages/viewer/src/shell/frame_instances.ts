@@ -63,6 +63,13 @@ export function frameEntryKeys(session: ShellFrameSession): readonly string[] {
     .map((instance) => instance.key);
 }
 
+/** No frame of a request's scope holds the instance that a reference names. */
+export class AbsentInstanceError extends FrameError {
+  constructor() {
+    super("missing-instance");
+  }
+}
+
 /** Resolve every exact reference before an inspection presentation mutates. */
 export function matchFrameInstances(
   sessions: readonly ShellFrameSession[],
@@ -74,7 +81,7 @@ export function matchFrameInstances(
         matchesFrameInstance(candidate, instance) &&
         frameHasInstance(candidate, instance.key),
     );
-    if (!session) throw new FrameError("missing-instance");
+    if (!session) throw new AbsentInstanceError();
     return { session, key: instance.key };
   });
 }

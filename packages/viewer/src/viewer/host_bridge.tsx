@@ -99,10 +99,8 @@ export function ViewerHostBridge({
       }),
     [failureOwner, registry],
   );
-  const { pickEnds, report, reportElement } = useHostBridgeReports(
-    callbacks,
-    active,
-  );
+  const { pickEnds, report, reportElement, reportInstance } =
+    useHostBridgeReports(callbacks, active);
   const publishPresentation = useCallback(
     (next: ViewerInspectionPresentation | undefined) => {
       presentationRef.current = next;
@@ -246,7 +244,7 @@ export function ViewerHostBridge({
     presentation: presentationRef,
     publishPresentation,
     registry,
-    report,
+    reportInstance,
   });
 
   const highlightElements = useHostBridgeElementHighlight({
@@ -279,6 +277,7 @@ export function ViewerHostBridge({
     registry,
     report,
     reportElement,
+    reportInstance,
     root,
     visibleCurrentSessions,
   });
