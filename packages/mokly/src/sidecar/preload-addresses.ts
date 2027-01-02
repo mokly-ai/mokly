@@ -8,36 +8,59 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { Preload } from "../generated/sidecar/Preload.js";
+import type { PreloadAnswer } from "../generated/sidecar/PreloadAnswer.js";
 import type { PreloadRequest } from "../generated/sidecar/PreloadRequest.js";
 
-/** The address for each module, or `null` when the base process gets the name as it is. */
-export function preloadAddresses(request: PreloadRequest): (string | null)[] {
+/** What the core needs to know about each module, in their order. */
+export function preloadAnswers(request: PreloadRequest): PreloadAnswer[] {
   // On Windows, the core can name a network folder in another form than Node.
   const base = realpathSync.native(request.base);
   const installation = realpathSync.native(request.installation);
-  return request.preloads.map(
-    (preload) => address(base, installation, preload) ?? null,
-  );
+  return request.preloads.map((preload) => {
+    const { address = null, file = null } = answer(base, installation, preload);
+    return { address, file };
+  });
 }
 
-function address(
+/** The address, when the name alone is not enough, and the file when it is one of the repository. */
+function answer(
   base: string,
   installation: string,
   preload: Preload,
-): string | undefined {
-  if (isBuiltin(preload.name)) return;
+): { address?: string; file?: string } {
+  if (isBuiltin(preload.name)) return {};
   const own = found(preload, base);
-  if (own && relativePath(base, own.file) !== undefined) return;
+  if (own && relativePath(base, own.file) !== undefined)
+    return authored(base, own.file) ? { file: own.file } : {};
   const installed = found(preload, installation);
-  if (!installed) return;
+  if (!installed) return {};
+  if (absolute(preload.name))
+    return authored(installation, installed.file)
+      ? { file: installed.file }
+      : {};
   const file = baseFile(installation, base, installed.file);
-  if (file === installed.file) return installed.address;
-  if (!isFile(file)) return;
-  if (preload.kind === "require") return file;
+  if (file === installed.file) return { address: installed.address };
+  if (!isFile(file)) return {};
+  if (preload.kind === "require") return { address: file, file };
   // Node loads a file again for each query of its address.
   const url = pathToFileURL(file);
   ({ search: url.search, hash: url.hash } = new URL(installed.address));
-  return url.href;
+  return { address: url.href, file };
+}
+
+/** A path or an address that gives the same file from each folder. */
+const absolute = (name: string) =>
+  path.isAbsolute(name) || /^[a-z][a-z\d+.-]+:/i.test(name);
+
+/**
+ * Whether a file is one that the repository can hold, and not one of an installed package or the
+ * map of the packages that Yarn writes.
+ */
+function authored(root: string, file: string): boolean {
+  const own = relativePath(root, file)?.split(path.sep);
+  return (
+    !!own && !own.includes("node_modules") && !own.at(-1)!.startsWith(".pnp.")
+  );
 }
 
 /** What Node finds for a name from a folder: its own answer, and the real file. */

@@ -8,11 +8,18 @@ use crate::methods::Call;
 use crate::pool::{Pool, ReturnWake, SidecarPool};
 use crate::pool_bundle_cache::BundleAttempt;
 use crate::pool_claim::CallClaim;
+use crate::pool_options::Launch;
 use crate::pool_recycle::replace;
 use crate::pool_releases::Release;
 use crate::wire::MethodResult;
 
 impl SidecarPool for Pool {
+    fn preloads(&self, source_root: &Path) -> Option<String> {
+        self.factory.preloads(&Launch {
+            repository: source_root.into(),
+            ..self.launch.clone()
+        })
+    }
     fn record_served_render(&self, source_root: &Path, call: Call) {
         self.record_stored_render(source_root, call);
     }

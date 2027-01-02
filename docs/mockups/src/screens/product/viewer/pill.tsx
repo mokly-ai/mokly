@@ -36,10 +36,10 @@ export function pillName(reference: string, meta: PillMeta): string {
  * hairline. Once a read names the reference, the pill holds one quiet
  * registered Button that fills it, so
  * the pill is the control the reader presses, and the frame gives the
- * Button's name as its tooltip. The Button stands on the muted surface, so
- * the frame scopes the theme whose hover and press washes darken that
- * surface, as the application's does; a static drawing draws no hover, so
- * its pill keeps its look at rest. While a read decides the reference, the
+ * Button's name as its tooltip. The frame scopes the theme in which the
+ * Button draws no fill and no focus, as the application's does, and its
+ * stylesheet draws the hover, the press and the focus in the frame's own
+ * shape. While a read decides the reference, the
  * pill holds no control: the reference's placeholder, which takes the muted
  * surface itself, so the pill takes the bar's surface. A desktop drawing
  * draws one pill for each composition, which carries the composition's class.

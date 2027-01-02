@@ -112,6 +112,10 @@ impl SpawnFailure {
 pub trait WorkerFactory: Send + Sync {
     /// Start one sidecar, preserving successful child creation in every failure.
     fn spawn(&self, launch: &Launch) -> std::result::Result<Spawned, SpawnFailure>;
+    /// The digest of the repository files that Node loads before a sidecar of `launch`, if any.
+    fn preloads(&self, _launch: &Launch) -> Option<String> {
+        None
+    }
 }
 
 /// Millisecond monotonic clock used for shared absolute deadlines.

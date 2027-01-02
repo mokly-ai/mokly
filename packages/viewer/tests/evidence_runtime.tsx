@@ -125,10 +125,6 @@ export function EvidenceRuntime({
         onError={() => probe.markerErrors++}
         onMarkerChange={(states) => {
           probe.markerStates = states;
-          probe.markerPlacements = states.map(({ id, status }) => ({
-            id,
-            status,
-          }));
         }}
       />
       <ViewerHostBridge

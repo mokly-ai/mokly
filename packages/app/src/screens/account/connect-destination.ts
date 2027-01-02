@@ -1,4 +1,5 @@
 import type { Workspace } from "../../api/types";
+import { administers } from "../../session/workspace-access";
 
 /**
  * Where the connect situation puts the arriving account: nowhere yet, for a
@@ -12,13 +13,9 @@ export type ConnectDestination =
   | { kind: "fact"; workspace: Workspace }
   | { kind: "select"; workspace: Workspace; options: readonly Workspace[] };
 
-/** Only a workspace the reader administers can take a GitHub account. */
-export function administers(workspace: Workspace): boolean {
-  return workspace.role === "owner" || workspace.role === "admin";
-}
-
 /**
- * Choose the destination from the reader's workspaces, in the API's order,
+ * Only a workspace the reader administers can take a GitHub account. Choose
+ * the destination from the reader's workspaces, in the API's order,
  * the workspace the address names, and the one the reader chose in the
  * select. A named workspace the reader does not administer cannot take the
  * account, so it is read as no name rather than offered.

@@ -2,7 +2,7 @@
 //! `NODE_OPTIONS` names there. This module gives such a process the addresses of these modules.
 
 use std::io::{BufRead, BufReader};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{ChildStdout, Command, Stdio};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -28,7 +28,7 @@ const END: &str = "mokly: end\n";
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PreloadRequest {
-    /// The source folder in which the base process starts.
+    /// The source folder in which a process of the side starts.
     pub(crate) base: String,
     /// The working repository, with the installed packages.
     pub(crate) installation: String,
@@ -36,51 +36,61 @@ pub(crate) struct PreloadRequest {
     pub(crate) preloads: Vec<Preload>,
 }
 
+/// What `dist/sidecar/preload-lookup.js` answers for one module.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+pub(crate) struct PreloadAnswer {
+    /// The address that the base process needs in place of the name.
+    pub(crate) address: Option<String>,
+    /// The path of the file that the side loads, when the repository holds this file.
+    pub(crate) file: Option<PathBuf>,
+}
+
 impl NodeFactory {
     /// The value of `NODE_OPTIONS` for a base process, or `None` when the inherited value stays.
     /// Node then reports each name that it cannot find itself.
-    pub(super) fn base_options(
-        &self,
-        inherited: &str,
-        node: &Path,
-        entry: &Path,
-        base: &Path,
-    ) -> Option<String> {
-        let installation = self.installation.as_deref()?;
-        let installation = dunce::canonicalize(installation).ok()?;
-        if installation == base {
-            return None;
-        }
-        let options = NodeOptions::parse(inherited.to_owned())?;
-        if options.preloads.is_empty() {
-            return None;
-        }
-        let request = serde_json::to_string(&PreloadRequest {
-            base: base.to_str()?.to_owned(),
-            installation: installation.to_str()?.to_owned(),
-            preloads: options.preloads.clone(),
-        })
-        .ok()?;
-        let program = |name| entry.with_file_name("sidecar").join(name);
-        let mut lookup = Command::new(node);
-        lookup
-            .arg("--experimental-import-meta-resolve")
-            .args(&options.lookup)
-            .arg(program("preload-lookup.js"))
-            .arg(request)
-            .env_remove("NODE_OPTIONS");
-        let addresses = self.output(lookup, &installation)?;
-        let addresses: Vec<Option<String>> =
-            serde_json::from_str(addresses.strip_suffix(END)?).ok()?;
-        if addresses.iter().all(Option::is_none) {
+    pub(super) fn base_options(&self, node: &Path, entry: &Path, root: &Path) -> Option<String> {
+        // Also for the working tree, this reads the files of the modules before a process starts.
+        let known = self.known_preloads(node, entry, root)?;
+        let addresses: Vec<_> = known
+            .answers
+            .iter()
+            .map(|answer| answer.address.as_deref())
+            .collect();
+        if known.installation == root || addresses.iter().all(Option::is_none) {
             return None;
         }
         // A hook of an earlier module can know a name, so an inherited value that works stays.
         let mut trial = Command::new(node);
-        trial.arg(program("preload-trial.js"));
+        trial.arg(program(entry, "preload-trial.js"));
         // Without an answer in time, the value of the project stays too.
-        let started = self.output(trial, base)?.ends_with(END);
-        (!started).then(|| options.with_addresses(&addresses))
+        let started = self.output(trial, root)?.ends_with(END);
+        (!started).then(|| known.options.with_addresses(&addresses))
+    }
+
+    /// Ask Node for the modules of `options` as a process that starts in `root` finds them.
+    pub(super) fn preload_answers(
+        &self,
+        options: &NodeOptions,
+        installation: &Path,
+        node: &Path,
+        entry: &Path,
+        root: &Path,
+    ) -> Option<Vec<PreloadAnswer>> {
+        let request = serde_json::to_string(&PreloadRequest {
+            base: root.to_str()?.to_owned(),
+            installation: installation.to_str()?.to_owned(),
+            preloads: options.preloads.clone(),
+        })
+        .ok()?;
+        let mut lookup = Command::new(node);
+        lookup
+            .arg("--experimental-import-meta-resolve")
+            .args(&options.lookup)
+            .arg(program(entry, "preload-lookup.js"))
+            .arg(request)
+            .env_remove("NODE_OPTIONS");
+        let answers = self.output(lookup, installation)?;
+        serde_json::from_str(answers.strip_suffix(END)?).ok()
     }
 
     /// The output of a short Node process that starts in `folder`, to [`END`] or to the end of the
@@ -125,6 +135,10 @@ impl NodeFactory {
         }
         output.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
+}
+
+fn program(entry: &Path, name: &str) -> PathBuf {
+    entry.with_file_name("sidecar").join(name)
 }
 
 fn text(stdout: ChildStdout) -> Option<String> {

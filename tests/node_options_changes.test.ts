@@ -30,6 +30,8 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
   const files = (side: string) => ({
     "src/installed.mockup.ts": page(side, "installed"),
     "src/local.mockup.ts": page(side, "local"),
+    "src/same.mockup.ts": page("both sides", "local"),
+    "src/still.mockup.ts": page("both sides", "installed"),
     "local.mjs": preload(`local ${side}`),
     "resolve.mjs": `import { spawn } from "node:child_process";
       import fs from "node:fs";
@@ -37,7 +39,11 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
       const url = new URL("local.mjs", import.meta.url).href;
       registerHooks({ resolve: (name, context, next) =>
         name === "hooks" ? { url, shortCircuit: true } : next(name, context) });
-      // A module can also write at the end, and start a process that keeps the output open.
+      // A module can also write text, at any time and without an end of the line, and start a
+      // process that keeps the output open.
+      fs.writeSync(1, "start of the module");
+      const write = process.stdout.write.bind(process.stdout);
+      setInterval(() => write("text of the module\\n"), 5).unref();
       process.on("exit", () => fs.writeSync(1, "end of the module\\n"));
       if (process.argv[1]?.includes("sidecar"))
         spawn(process.execPath, ["-e", "require('net').connect(process.env.ALIVE)"], {
@@ -89,11 +95,18 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
     socket.on("error", () => {});
   });
   const ALIVE = String((alive.address() as net.AddressInfo).port);
-  for (const NODE_OPTIONS of [
-    '--import=hooks -r "hooks" --loader hooks/loader --import ./local.mjs --require=@fixture/hooks',
+  for (const [NODE_OPTIONS, same] of [
+    [
+      '--import=hooks -r "hooks" --loader hooks/loader --import ./local.mjs --require=@fixture/hooks',
+      // Only the modules of `NODE_OPTIONS` tell the two renders of these pages apart.
+      [
+        ["same", "changed"],
+        ["still", "unmodified"],
+      ],
+    ],
     // Here the project answers the name itself, and not with its installed package.
-    "--import ./resolve.mjs --import=hooks",
-  ]) {
+    ["--import ./resolve.mjs --import=hooks", []],
+  ] as const) {
     const { index, stderr } = await build(
       root,
       ["--sidecars=1"],
@@ -103,14 +116,13 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
     );
     assert.equal(index.changesStatus, "ready", stderr);
     assert.deepEqual(
-      index.pages.map(({ path, changes }) => [
-        path,
-        changes?.status === "ready" && changes.kind,
-      ]),
-      [
-        ["installed", "unmodified"],
-        ["local", "changed"],
-      ],
+      index.pages
+        .slice(0, same.length + 2)
+        .map(({ path, changes }) => [
+          path,
+          changes?.status === "ready" && changes.kind,
+        ]),
+      [["installed", "unmodified"], ["local", "changed"], ...same],
     );
   }
   assert.ok(started > 0);
@@ -142,7 +154,8 @@ test("an address of a folder does not count as a module of the base", async (con
   const { href } = pathToFileURL(
     path.join(real, "work/node_modules/hooks/i.mjs"),
   );
-  assert.equal(stdout, `${JSON.stringify([href])}mokly: end\n`);
+  const answer = { address: href, file: null };
+  assert.equal(stdout, `${JSON.stringify([answer])}mokly: end\n`);
 });
 
 test("a base loads its own copy of a repository file and the installed file of a package", () => {

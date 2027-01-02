@@ -42,6 +42,8 @@ export function WorkspaceForm({
   /** Save's own write is running. */
   saving: boolean;
 }) {
+  // A reviewer reads the pane and changes nothing in it.
+  const reads = role === "reviewer";
   return (
     <section className="fo-section fo-section-flush">
       <div className="fo-form">
@@ -53,7 +55,7 @@ export function WorkspaceForm({
             ? { waiting: true }
             : {
                 value: sample.workspace,
-                ...(saving ? { disabled: true } : {}),
+                ...(saving || reads ? { disabled: true } : {}),
               })}
         />
         <Facts
@@ -83,14 +85,16 @@ export function WorkspaceForm({
                     "Slug",
                     <span className="review-inline" key="workspace-slug">
                       <code>{workspace.slug}</code>
-                      <Action
-                        label="Change"
-                        to="app/settings/workspace/slug"
-                        tone="quiet"
-                        size="sm"
-                      />
+                      {!reads && (
+                        <Action
+                          label="Change"
+                          to="app/settings/workspace/slug"
+                          tone="quiet"
+                          size="sm"
+                        />
+                      )}
                     </span>,
-                    "control",
+                    reads ? undefined : "control",
                   ],
                   [
                     "GitHub accounts",
@@ -103,25 +107,27 @@ export function WorkspaceForm({
                       role={role}
                       read={accounts}
                     />,
-                    role === "member" && accounts !== "failed"
+                    (role === "member" || reads) && accounts !== "failed"
                       ? undefined
                       : "control",
                   ],
                 ]
           }
         />
-        <div className="review-inline">
-          {scopeLoading ? (
-            <ControlPlaceholder size="md" width={saveWidth} />
-          ) : (
-            <Action
-              label={saving ? "Saving…" : "Save changes"}
-              tone="primary"
-              size="md"
-              busy={saving ? "Saving settings" : undefined}
-            />
-          )}
-        </div>
+        {!reads && (
+          <div className="review-inline">
+            {scopeLoading ? (
+              <ControlPlaceholder size="md" width={saveWidth} />
+            ) : (
+              <Action
+                label={saving ? "Saving…" : "Save changes"}
+                tone="primary"
+                size="md"
+                busy={saving ? "Saving settings" : undefined}
+              />
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

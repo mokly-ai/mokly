@@ -15,6 +15,7 @@ import { Action } from "../components/action";
 import {
   hiddenFrameHeader,
   overlayFrameBody,
+  overlayPanelCap,
   overlaySurface,
 } from "../components/overlay-frame";
 import { useCompact } from "../layout/viewport";
@@ -256,6 +257,7 @@ export function ViewerPanel({
         ]
           .filter(Boolean)
           .join(" ")}
+        style={overlayPanelCap(compact, height?.compact)}
       >
         <div className="fo-viewer-panel-bar">
           <div className="fo-viewer-panel-heading">

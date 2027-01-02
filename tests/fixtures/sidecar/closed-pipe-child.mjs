@@ -7,7 +7,7 @@ const start = (program, args) =>
   once(spawn(program, args, { stdio: "ignore" }), "spawn");
 
 const reply = (id, body) =>
-  process.stdout.write(`${JSON.stringify({ id, ...body })}\n`);
+  process.stdout.write(`\x1e${JSON.stringify({ id, ...body })}\n`);
 
 const started = start(process.execPath, [
   "--eval",

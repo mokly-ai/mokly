@@ -12,6 +12,7 @@ use mokly_model::message_text::MessageText;
 
 use crate::codec::Decoder;
 use crate::error::{Error, InternalError, Result};
+use crate::marked_frames::MarkedFrames;
 use crate::operations::Operation;
 use crate::postcss_phase::PhaseState;
 use crate::wire::{Event, Frame};
@@ -36,8 +37,10 @@ pub(super) fn read_frames(
     stdout: ChildStdout,
     sender: SyncSender<Result<Frame>>,
     discover_memory: Arc<AtomicBool>,
+    diagnostics: Arc<dyn Diagnostics>,
 ) {
-    forward_frames(&mut StdoutInput(stdout), sender, discover_memory.as_ref());
+    let mut input = MarkedFrames::new(Box::new(StdoutInput(stdout)), diagnostics);
+    forward_frames(&mut input, sender, discover_memory.as_ref());
 }
 
 fn forward_frames(

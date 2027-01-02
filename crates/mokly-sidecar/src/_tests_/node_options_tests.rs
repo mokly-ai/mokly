@@ -1,6 +1,6 @@
 //! The names that Node reads from `NODE_OPTIONS`, and the text that replaces them.
 
-use super::{NodeOptions, PreloadKind};
+use super::{NodeOptions, PreloadKind, is_absolute};
 
 fn read(text: &str) -> NodeOptions {
     NodeOptions::parse(text.to_owned()).unwrap()
@@ -9,7 +9,7 @@ fn read(text: &str) -> NodeOptions {
 /// Replace every name with one address, as the base does for a package.
 fn replaced(text: &str, address: &str) -> String {
     let options = read(text);
-    options.with_addresses(&vec![Some(address.to_owned()); options.preloads.len()])
+    options.with_addresses(&vec![Some(address); options.preloads.len()])
 }
 
 #[test]
@@ -19,10 +19,10 @@ fn each_form_of_a_preload_gives_its_name_and_keeps_its_option() {
         ("--import tsx", PreloadKind::Import, "tsx", "--import X"),
         ("--require=a/b", PreloadKind::Require, "a/b", "--require=X"),
         ("-r @a/b", PreloadKind::Require, "@a/b", "-r X"),
-        ("--loader tsx", PreloadKind::Import, "tsx", "--loader X"),
+        ("--loader tsx", PreloadKind::Loader, "tsx", "--loader X"),
         (
             "--experimental_loader=tsx",
-            PreloadKind::Import,
+            PreloadKind::Loader,
             "tsx",
             "--experimental_loader=X",
         ),
@@ -75,7 +75,7 @@ fn a_name_without_an_address_and_every_other_option_keep_their_text() {
     let text =
         " --title \"a  b\" -r one  --import=\"two\" --max-old-space-size=900 -C x --import three ";
     let options = read(text);
-    let addresses = [Some("/1".to_owned()), None, Some("file:///3".to_owned())];
+    let addresses = [Some("/1"), None, Some("file:///3")];
     assert_eq!(
         options.with_addresses(&addresses),
         " --title \"a  b\" -r /1  --import=\"two\" --max-old-space-size=900 -C x --import file:///3 "
@@ -108,17 +108,20 @@ fn an_address_keeps_its_spaces_quotes_and_windows_separators() {
 }
 
 #[test]
-fn a_name_that_is_the_same_in_each_folder_needs_no_lookup() {
-    for name in [
-        "/repo/a.cjs",
-        r"C:\repo\a.cjs",
-        "C:/repo/a.cjs",
-        r"\\server\repo\a.cjs",
-        "file:///repo/a.mjs",
-        "data:text/javascript,1",
-        "node:fs",
+fn an_absolute_name_gives_the_same_module_in_each_folder() {
+    for (name, expected) in [
+        ("/repo/a.cjs", true),
+        (r"C:\repo\a.cjs", true),
+        ("C:/repo/a.cjs", true),
+        (r"\\server\repo\a.cjs", true),
+        ("file:///repo/a.mjs", true),
+        ("data:text/javascript,1", true),
+        ("node:fs", true),
+        ("./a.cjs", false),
+        ("a", false),
+        ("@a/b", false),
     ] {
-        assert_eq!(read(&format!("--import={name}")).preloads, [], "{name}");
+        assert_eq!(is_absolute(name), expected, "{name}");
     }
 }
 
