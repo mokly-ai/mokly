@@ -201,8 +201,9 @@ pub trait RenderGeneration: GeneratedResources {
     ) {
         capture_window::sequential(task, consumer);
     }
-    /// Run every indexed task once and finish before returning. Tasks own their
-    /// bounded result slots, errors, and generation cancellation checks.
+    /// Run every indexed task at most once and finish before returning. Tasks own
+    /// their bounded result slots and errors. An index that a cancelled command
+    /// skips leaves no result.
     fn schedule_comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         for index in 0..count {
             task.run(index);

@@ -16,10 +16,9 @@ use mokly_model::projection;
 use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
 
-use crate::error::{Error, InternalError, Result};
+use crate::error::{InternalError, Result};
 use crate::identity;
 use crate::stage_writer::StageWriter;
-use crate::transaction::Cancellation;
 
 /// The output path of one current family detail file.
 pub(crate) fn file_path(path: &str) -> String {
@@ -55,7 +54,6 @@ pub(crate) fn write(
             })
         })
         .collect::<Result<Vec<_>>>()?;
-    let cancellation = writer.cancellation();
     let encodings = Encodings {
         slots: families
             .into_iter()
@@ -64,7 +62,6 @@ pub(crate) fn write(
                 state: Mutex::new(State::Waiting(family)),
             })
             .collect(),
-        cancellation: cancellation.as_ref(),
     };
     let mut writes = Writes {
         encodings: &encodings,
@@ -88,10 +85,9 @@ struct Family<'a> {
 }
 
 /// Worker side: each task encodes one family and owns only its slot.
-/// A task that has not started skips after the command is cancelled.
+/// The scheduler skips a task that has not started after the command is cancelled.
 struct Encodings<'a> {
     slots: Vec<Slot<'a>>,
-    cancellation: &'a dyn Cancellation,
 }
 
 impl ComparisonTask for Encodings<'_> {
@@ -103,10 +99,6 @@ impl ComparisonTask for Encodings<'_> {
         let State::Waiting(family) = mem::replace(&mut *state, State::Taken) else {
             return;
         };
-        if self.cancellation.requested() {
-            *state = State::Cancelled;
-            return;
-        }
         let warning = Cell::new(None);
         let encoded = tracing::info_span!("detail.build").in_scope(|| {
             detail_encoding::family(&family.entries, FamilyOutput::Build, &|parent| {
@@ -130,12 +122,10 @@ impl<'a> Slot<'a> {
 }
 
 enum State<'a> {
-    /// The family before its task encodes it.
+    /// The family before its task encodes it, or after the scheduler skipped the task.
     Waiting(Family<'a>),
     /// The encoded file and any size warning, or the encoding error, for the writer.
     Encoded(std::result::Result<(EncodedDetail, Option<Warning>), EncodeError>),
-    /// The command was cancelled before this family's task started.
-    Cancelled,
     /// The task took the family, or this thread took the encoding.
     Taken,
 }
@@ -180,8 +170,11 @@ impl Writes<'_, '_, '_> {
                 Ok(encoded) => encoded,
                 Err(source) => return identity::encoded_detail(Err(source)).map(|_| ()),
             },
-            State::Cancelled => return Err(Error::Cancelled),
-            State::Waiting(_) | State::Taken => return Err(InternalError::IncompleteDetails.into()),
+            State::Waiting(_) => {
+                self.writer.checkpoint()?;
+                return Err(InternalError::IncompleteDetails.into());
+            }
+            State::Taken => return Err(InternalError::IncompleteDetails.into()),
         };
         if let Some(warning) = warning {
             (self.warnings)(warning);

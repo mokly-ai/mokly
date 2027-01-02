@@ -33,7 +33,6 @@ pub(crate) fn project(
             details: details.iter().collect(),
             slots: &slots,
             failed: AtomicUsize::new(usize::MAX),
-            cancellation,
         };
         result
             .after
@@ -42,7 +41,7 @@ pub(crate) fn project(
     for (detail, slot) in details.values_mut().zip(slots) {
         detail.workspace = match slot.into_state() {
             State::Projected(outcome) => compare(outcome)?,
-            State::Cancelled => return Err(Error::Cancelled),
+            State::Waiting(_) if cancellation.requested() => return Err(Error::Cancelled),
             State::Waiting(_) => return Err(InternalError::IncompleteProjections.into()),
         };
     }
@@ -55,7 +54,6 @@ struct Projections<'a> {
     details: Vec<(&'a String, &'a EntryDetail)>,
     slots: &'a [Slot],
     failed: AtomicUsize,
-    cancellation: &'a dyn Cancellation,
 }
 
 impl ComparisonTask for Projections<'_> {
@@ -67,10 +65,6 @@ impl ComparisonTask for Projections<'_> {
         else {
             return;
         };
-        if self.cancellation.requested() {
-            *slot.lock() = State::Cancelled;
-            return;
-        }
         let State::Waiting(workspace) = mem::replace(&mut *slot.lock(), State::Waiting(None))
         else {
             return;
@@ -99,12 +93,11 @@ impl Slot {
 }
 
 enum State {
-    /// The workspace that the detail held before its projection.
+    /// The workspace that the detail held before its projection. The scheduler skips a
+    /// projection that has not started after the command is cancelled.
     Waiting(Option<Workspace>),
     /// The projected workspace, or the error of the projection.
     Projected(mokly_compare::error::Result<Option<Workspace>>),
-    /// The command was cancelled before this projection started.
-    Cancelled,
 }
 
 #[cfg(test)]

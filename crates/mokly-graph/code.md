@@ -66,7 +66,8 @@ The [crate README](./README.md) describes the public entry points and usage.
   job. Its `stylesheets` method runs one `StylesheetWorker` job for
   each stylesheet root, keeps the root order, and returns the first failure in
   root order. Its `comparison_tasks` method runs every index of a
-  `ComparisonTask` once and returns when all of them have run. Its
+  `ComparisonTask` once and returns when all of them have run. A
+  [cancelled command](./workers.md#cancelled-commands) skips the queued ones. Its
   `comparison_stream` method runs a `ComparisonTask` as an ordered stream, with
   at most twice the pool size started and not yet consumed. Its `background`
   method runs one `BackgroundWorker` lookup on the pool. Its `capture_window`

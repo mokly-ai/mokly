@@ -63,6 +63,18 @@ fn reversed(admitted: Arc<AtomicUsize>) -> Schedule {
     })
 }
 
+/// Admit and consume every index, but skip its task, as a cancelled scheduler does.
+fn skipped() -> Schedule {
+    Arc::new(|_, consumer| {
+        let count = (0..).take_while(|index| consumer.admit(*index)).count();
+        for index in 0..count {
+            if !consumer.consume(index) {
+                break;
+            }
+        }
+    })
+}
+
 /// Record the thread on which each span starts, for every thread that carries
 /// this dispatcher, as the render workers do.
 #[derive(Clone, Default)]
@@ -179,9 +191,9 @@ fn the_first_failed_detail_write_stops_every_later_write() {
 }
 
 #[test]
-fn a_cancelled_command_encodes_no_detail_and_returns_cancelled() {
+fn a_detail_that_a_cancelled_command_skips_returns_cancelled() {
     let (mut index, details) = catalogue();
-    let generation = generation(reversed(Arc::new(AtomicUsize::new(0))));
+    let generation = generation(skipped());
     let cancelled = Unimock::new(
         CancellationMock::requested
             .each_call(matching!())
@@ -197,6 +209,20 @@ fn a_cancelled_command_encodes_no_detail_and_returns_cancelled() {
         .map(|detail| detail.detail_id.as_str())
         .collect();
     assert_eq!(ids, ["", "", ""]);
+}
+
+#[test]
+fn a_detail_that_an_active_command_skips_is_incomplete() {
+    let (mut index, details) = catalogue();
+    let generation = generation(skipped());
+    let mut stage = writer_without_files(active());
+
+    let error = finalize(&mut index, &details, &mut stage, &generation, &|_| {}).unwrap_err();
+
+    assert!(
+        matches!(&error, Error::Internal(InternalError::IncompleteDetails)),
+        "{error:?}"
+    );
 }
 
 #[test]

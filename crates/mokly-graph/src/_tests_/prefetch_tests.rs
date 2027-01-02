@@ -13,7 +13,7 @@ use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::error::GraphError;
 use crate::types::RenderGeneration;
-use crate::workers::{RenderWorkers, RenderWorkersMock, ThreadWorkers};
+use crate::workers::{ComparisonTask, RenderWorkers, RenderWorkersMock, ThreadWorkers};
 
 use super::collection_support;
 
@@ -94,6 +94,20 @@ fn known_misses_start_before_capture_and_share_their_inflight_result() {
     assert!(probe.session.state.prefetch.lock().unwrap().is_none());
 }
 
+/// The cancellation check of the command's scheduler.
+struct Skipping<'a> {
+    cancelled: &'a AtomicBool,
+    task: &'a dyn ComparisonTask,
+}
+
+impl ComparisonTask for Skipping<'_> {
+    fn run(&self, index: usize) {
+        if !self.cancelled.load(Ordering::SeqCst) {
+            self.task.run(index);
+        }
+    }
+}
+
 fn controlled(
     count: usize,
     cached: usize,
@@ -135,6 +149,7 @@ fn controlled(
     let workers: Arc<dyn RenderWorkers> =
         Arc::new(ThreadWorkers::new(if cached > 0 { 2 } else { 1 }).unwrap());
     let cancelled = probe.cancelled.clone();
+    let skipped = probe.cancelled.clone();
     let prefetch = workers.clone();
     state.workers = if cached > 0 {
         Arc::new(Unimock::new((
@@ -160,7 +175,11 @@ fn controlled(
             RenderWorkersMock::prefetch_tasks
                 .each_call(matching!(_, _))
                 .answers_arc(Arc::new(move |_, count, task| {
-                    prefetch.prefetch_tasks(count, task)
+                    let skipping = Skipping {
+                        cancelled: &skipped,
+                        task,
+                    };
+                    prefetch.prefetch_tasks(count, &skipping)
                 })),
         )))
     };
@@ -208,7 +227,7 @@ fn dropping_early_work_stops_queued_misses_and_joins_before_the_generation_is_ke
 }
 
 #[test]
-fn classification_cancellation_stops_early_misses_before_another_render() {
+fn an_early_miss_that_a_cancelled_classification_skips_never_blocks_its_reader() {
     let (probe, started, release) = controlled(4, 0, "page-000");
     let guard = probe.session.prefetch_comparison().unwrap();
     assert!(guard.is_some());
@@ -223,7 +242,8 @@ fn classification_cancellation_stops_early_misses_before_another_render() {
         .unwrap();
     probe.cancelled.store(true, Ordering::SeqCst);
     release.send(()).unwrap();
-    flights.wait_for_completion("page-001/index.html");
+    flights.wait_for_completion("page-000/index.html");
+    assert!(flights.read("page-001/index.html").is_none());
     {
         let _guard = guard;
     }

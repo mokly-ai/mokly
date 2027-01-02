@@ -16,10 +16,7 @@ use super::{collection_support, persistent_session_tests};
 
 fn completed_prefetch(probe: &mut collection_support::Probe) -> mpsc::Receiver<()> {
     let (completed, receive) = mpsc::channel();
-    Arc::get_mut(&mut probe.session.state).unwrap().workers = Arc::new(Unimock::new((
-        RenderWorkersMock::cancelled
-            .each_call(matching!())
-            .returns(false),
+    Arc::get_mut(&mut probe.session.state).unwrap().workers = Arc::new(Unimock::new(
         RenderWorkersMock::prefetch_tasks
             .some_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, count, task| {
@@ -28,7 +25,7 @@ fn completed_prefetch(probe: &mut collection_support::Probe) -> mpsc::Receiver<(
                 }
                 completed.send(()).unwrap();
             })),
-    )));
+    ));
     receive
 }
 

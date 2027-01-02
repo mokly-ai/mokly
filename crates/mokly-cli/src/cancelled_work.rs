@@ -141,12 +141,21 @@ impl SourceTree for CancellableTree {
     }
 }
 
-/// Scheduler wrapper checks each queued document before it starts.
+/// Scheduler wrapper checks each queued job before it starts.
 pub struct CancellableWorkers {
     /// Normal preparation scheduler.
     pub inner: Arc<dyn RenderWorkers>,
     /// Command cancellation state.
     pub cancellation: Arc<dyn Cancellation>,
+}
+
+impl CancellableWorkers {
+    fn checked<'a>(&'a self, task: &'a dyn ComparisonTask) -> IndexedJobs<'a> {
+        IndexedJobs {
+            cancellation: self.cancellation.as_ref(),
+            inner: task,
+        }
+    }
 }
 
 fn check(cancellation: &dyn Cancellation) -> Result<()> {
@@ -163,6 +172,9 @@ impl RenderWorkers for CancellableWorkers {
     fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
         self.inner.capture_observer()
     }
+    /// Forward without a check. A consumer frees the slot of an index only after it
+    /// takes the result of that index, so a skipped index would keep its slot and the
+    /// window would wait for ever. A task that must stop makes its own check.
     fn capture_window(
         &self,
         limit: usize,
@@ -175,18 +187,17 @@ impl RenderWorkers for CancellableWorkers {
         self.inner.capture_parallelism()
     }
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
-        self.inner.prefetch_tasks(count, task);
+        self.inner.prefetch_tasks(count, &self.checked(task));
     }
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {
         check(self.cancellation.as_ref())?;
         self.inner.background(route, worker)
     }
-    /// The supplied task checks both generations and stores their own errors.
     fn comparison_stream(&self, task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
-        self.inner.comparison_stream(task, consumer);
+        self.inner.comparison_stream(&self.checked(task), consumer);
     }
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
-        self.inner.comparison_tasks(count, task);
+        self.inner.comparison_tasks(count, &self.checked(task));
     }
     fn comparison_parallelism(&self) -> usize {
         self.inner.comparison_parallelism()
@@ -226,6 +237,20 @@ impl RenderWorkers for CancellableWorkers {
     }
 }
 
+/// A skipped index leaves no result, and the caller reports the cancellation.
+struct IndexedJobs<'a> {
+    cancellation: &'a dyn Cancellation,
+    inner: &'a dyn ComparisonTask,
+}
+
+impl ComparisonTask for IndexedJobs<'_> {
+    fn run(&self, index: usize) {
+        if !self.cancellation.requested() {
+            self.inner.run(index);
+        }
+    }
+}
+
 struct Jobs<'a> {
     cancellation: &'a dyn Cancellation,
     inner: &'a dyn DocumentWorker,
@@ -253,6 +278,10 @@ impl DocumentWorker for Jobs<'_> {
 #[cfg(test)]
 #[path = "_tests_/comparison_cancellation_tests.rs"]
 mod comparison_cancellation_tests;
+
+#[cfg(test)]
+#[path = "_tests_/indexed_cancellation_tests.rs"]
+mod indexed_cancellation_tests;
 
 #[cfg(test)]
 #[path = "_tests_/stylesheet_cancellation_tests.rs"]

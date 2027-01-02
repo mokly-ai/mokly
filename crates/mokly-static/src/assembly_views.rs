@@ -16,7 +16,6 @@ use mokly_model::usage::CatalogueUsage;
 use crate::error::{Error, InternalError, Result};
 use crate::frame_probe;
 use crate::stage_writer::StageWriter;
-use crate::transaction::Cancellation;
 
 type Rendered = mokly_graph::error::Result<Arc<Artifact>>;
 
@@ -32,7 +31,6 @@ pub(crate) fn write(
         plans: generation.plans().values().collect(),
         results: Mutex::new(BTreeMap::new()),
         stopped: AtomicBool::new(false),
-        cancellation: writer.cancellation(),
     };
     let mut writes = Writes {
         reads: &reads,
@@ -51,13 +49,13 @@ pub(crate) fn write(
 }
 
 /// Worker side: one render result for each admitted index until it is written.
-/// A read that has not started skips after a failed write or a cancelled command.
+/// A read that has not started skips after a failed write. The scheduler skips it after
+/// a cancelled command.
 struct Reads<'a> {
     generation: &'a dyn RenderGeneration,
     plans: Vec<&'a DocumentPlan>,
     results: Mutex<BTreeMap<usize, Rendered>>,
     stopped: AtomicBool,
-    cancellation: Arc<dyn Cancellation>,
 }
 
 impl Reads<'_> {
@@ -79,7 +77,7 @@ impl Reads<'_> {
 
 impl ComparisonTask for Reads<'_> {
     fn run(&self, index: usize) {
-        if self.stopped.load(Ordering::Acquire) || self.cancellation.requested() {
+        if self.stopped.load(Ordering::Acquire) {
             return;
         }
         let Some(plan) = self.plans.get(index) else {

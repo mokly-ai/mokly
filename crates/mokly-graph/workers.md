@@ -9,7 +9,8 @@ workers, the completion of a miss, and the shared finish.
 ## Comparison tasks and streams
 
 `schedule_comparison_tasks` runs a caller's `ComparisonTask` once for every
-index on the generation's render workers. It returns when every index has run.
+index on the generation's render workers. It returns when every index has run,
+or was skipped after a [cancellation](#cancelled-commands).
 The workers run at most `comparison_parallelism` indexes at once, so one call
 can pass every index. Each task bounds what it keeps for its index.
 
@@ -27,13 +28,43 @@ consumption. The call still waits for every admitted task, and a task panic
 then reaches the caller. A stream that starts on a worker of the same pool
 prepares and consumes one index at a time.
 
-In both operations, the caller keeps the results, the errors, and the
-cancellation checks. `ThreadWorkers` carries the caller's tracing span,
+In both operations, the caller keeps the results and the errors.
+`ThreadWorkers` carries the caller's tracing span,
 subscriber, and `RenderClass` through one shared context for all worker
 methods. So a background render keeps its class in every worker job, and
 Serve can order the sidecar calls of that render. The trait
 defaults have a capacity of one. They run the indexes in order on the caller,
 and the stream default prepares and consumes one index at a time.
+
+## Cancelled commands
+
+The scheduler checks for a cancelled command, so a task repeats no check of the
+same signal. `CancellableWorkers` of `mokly-cli` checks the signal before each
+index of `comparison_stream`, `comparison_tasks`, and `prefetch_tasks`. After a
+cancellation, an index that has not started is skipped: its task does not run,
+and it leaves no result. The stream still passes each admitted index to
+`consume`. So a caller that finds no result for an index checks the
+cancellation, and returns the cancelled error when it is set. A skipped
+render-key job leaves its module on the whole-bundle key, which is correct but
+changes with every module. Graph preparation then checks the cancellation before
+its first entry.
+
+Two kinds of queued work have no such skip:
+
+- `capture_window` runs every admitted index after a cancellation. Its consumer
+  frees the slot of an index only after it takes the result of that index. A
+  skipped index would keep its slot, and the window would wait for ever. The
+  task that captures documents keeps its own check. The task that captures
+  stylesheets and assets has no check, so each read that is left still runs.
+- A failed write, or any other `false` from `consume`, stops admission only.
+  Each index that the stream already admitted still runs, unless its task has
+  its own stop flag.
+
+A task keeps a check that the scheduler does not make. The view pass runs on its
+own `ThreadWorkers`, without `CancellableWorkers`, so its reads and its
+comparison slots check both generations. In Serve, the slots also check the
+cancellation of the classification, which can end while the workers of a kept
+base go on.
 
 ## Wrapper forwards
 

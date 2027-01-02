@@ -89,6 +89,21 @@ fn a_prepared_generation_exposes_worker_cancellation_without_rendering() {
     assert_cancelled(generation.check_cancelled().unwrap_err());
 }
 
+/// A cancel skips queued render-key jobs, so no document may use the partial keys.
+#[test]
+fn preparation_plans_no_document_after_a_cancel() {
+    let graph = graph(Unimock::new(
+        RenderWorkersMock::cancelled
+            .each_call(matching!())
+            .returns(true),
+    ));
+    let error = graph
+        .prepare(config(), catalogue(&["first"]), None)
+        .err()
+        .unwrap();
+    assert_cancelled(error);
+}
+
 #[test]
 fn planning_checks_each_entry_even_when_exports_share_a_source() {
     let graph = graph(Unimock::new((

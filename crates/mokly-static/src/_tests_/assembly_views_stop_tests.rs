@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use mokly_model::namespace;
 use unimock::{MockFn, Unimock, matching};
 
-use super::assembly_views_support::{ROUTES, Schedule, generation, reversed, windowed};
+use super::assembly_views_support::{ROUTES, Schedule, generation, skipped, windowed};
 use crate::assembly_views::write;
 use crate::error::Error;
 use crate::stage_support::{active, writer, writer_without_files};
@@ -15,7 +15,7 @@ use crate::transaction::Cancellation;
 
 #[test]
 fn a_cancelled_command_renders_and_writes_no_document() {
-    let graph = generation(&[], &[], Arc::new(reversed));
+    let graph = generation(&[], &[], Arc::new(skipped));
     let cancelled = Unimock::new(
         crate::transaction::CancellationMock::requested
             .each_call(matching!())
@@ -35,22 +35,20 @@ impl Cancellation for Signal {
 }
 
 #[test]
-fn an_interrupt_after_admission_stops_reads_that_have_not_started() {
+fn an_interrupt_after_admission_writes_no_document_and_returns_cancelled() {
     let interrupted = Arc::new(AtomicBool::new(false));
     let signal = Arc::clone(&interrupted);
     let schedule: Schedule = Arc::new(move |task, consumer| {
         let admitted = (0..).take_while(|index| consumer.admit(*index)).count();
+        task.run(0);
         signal.store(true, Ordering::Release);
-        for index in 0..admitted {
-            task.run(index);
-        }
         for index in 0..admitted {
             if !consumer.consume(index) {
                 break;
             }
         }
     });
-    let graph = generation(&[], &[], schedule);
+    let graph = generation(&ROUTES[..1], &[], schedule);
     let stage = writer_without_files(Signal(interrupted));
     let error = write(&graph, &mut BTreeMap::new(), &stage).unwrap_err();
     assert!(matches!(error, Error::Cancelled), "{error:?}");
