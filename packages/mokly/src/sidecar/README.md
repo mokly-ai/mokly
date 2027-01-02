@@ -360,8 +360,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node's own `require` for such a module, which has no such fault. The hook
   applies it to each module whose source it reads, and on Node 22 to every
   load. The Vite hooks of `vite-node-peers.ts` and `vite-config-resolution.ts`
-  apply it in the other affected releases, and on a base in every release. The
-  hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
+  apply it in the other affected releases only, so the two sides run the same
+  loaders of a project. The hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
   Node's own `require` skips the asynchronous loaders of a project, so no other
   load gets it. It also needs a file, so a module that only a hook knows stays
   as it is. The guard changes no environment value, so presets and stories read
