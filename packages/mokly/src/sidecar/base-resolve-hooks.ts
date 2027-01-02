@@ -159,6 +159,9 @@ function resolveConditions(): string[] | undefined {
   }
 }
 
+/** Whether a hook serves a base now. */
+export const servesBase = (): boolean => activeBases().length > 0;
+
 function activeBases(from: readonly SideHook[] = hooks): ActiveBase[] {
   return from.flatMap(({ side, ...hook }) => {
     const paths = side()?.base;

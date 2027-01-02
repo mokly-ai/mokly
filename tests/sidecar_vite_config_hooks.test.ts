@@ -182,6 +182,38 @@ test("each lookup of a base config takes the package of the installation", async
   await shutdown();
 });
 
+test("a module of a base config finds its packages when a later hook of the config gives its source", async (context) => {
+  const edit = (from: string, to: string) => `
+    if (!url.endsWith("/${late}")) return loaded;
+    const source = String(loaded.source ?? fs.readFileSync(new URL(url), "utf8"));
+    return { format: "commonjs", source: source.replace("${from}", "${to}"), shortCircuit: true };`;
+  const { dependencies, compile, render, shutdown } = await lateModules(
+    context,
+    {
+      "vite.config.mjs": `import { register, registerHooks } from "node:module";
+        ${config(
+          transform("color"),
+          `register("./tools/loader.mjs", import.meta.url);
+           registerHooks({ load(url, context, next) {
+             const loaded = next(url, context); ${edit("sync", "navy")} } });
+           const { color } = await import(["./${late}"][0]);`,
+        )}`,
+      "tools/loader.mjs": `import fs from "node:fs";
+        export async function load(url, context, next) {
+          const loaded = await next(url, context); ${edit("async", "green")} }`,
+      [late]: 'exports.color = "sync async " + require("copied").color;',
+    },
+    "base",
+  );
+  await installPackage(context, dependencies, "copied", {
+    "package.json": "{}",
+    "index.js": navy,
+  });
+  const { html } = await render(await compile());
+  assert.match(html!, /<body>navy green navy</);
+  await shutdown();
+});
+
 test("each answer of a hook that a config uses while it loads is an input of the setup", async (context) => {
   const required = "tools/required.cjs";
   const answer = `new URL(name === "virtual-required" ? "./${required}" : "./${late}", import.meta.url).href`;
