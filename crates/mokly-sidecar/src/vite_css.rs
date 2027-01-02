@@ -67,6 +67,11 @@ pub struct ViteCss {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub late_inputs: Vec<String>,
+    /// The repository files of a base that the process of the transform wrote. The setup of the
+    /// base can write a file of its commit, and the transform can then use the new text.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub written_inputs: Vec<String>,
     /// The state at the end of the request of each file that changed while it ran and that Vite
     /// or a plugin can keep in memory, such as a workspace layout file.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

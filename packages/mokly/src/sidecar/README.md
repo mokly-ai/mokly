@@ -1277,12 +1277,29 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   query that `tsx` adds to file names. When Node cannot load it, the file requires it again
   with the query, because this `require` compiles only files with its query. An error that
   the package throws itself goes to the file at once.
+  [`vite-config-targets.ts`](./vite-config-targets.ts) selects a package for an import
+  of a config. A module hook of the project can answer that request, also with a module
+  that has no file, and its answer counts. Each hook gets the name that the author wrote,
+  and first the importer of the author. For a `require`,
+  [`vite-require-search.ts`](./vite-require-search.ts) puts the lookup of Mokly where Node
+  looks for the file after the hooks. So a hook runs one time on each release of Node, and
+  Mokly can still look from the installation and the package roots. For an `import`, Node
+  has no such place, so a hook that runs before the one of Mokly also gets those importers
+  when the first lookup gives no package of the side. When a hook answers without the hook
+  of Mokly, `recordAnswer` of [`vite-hook-answers.ts`](./vite-hook-answers.ts) puts its file
+  in the setup record.
+  [`vite-config-hook-imports.ts`](./vite-config-hook-imports.ts) keeps a name without a path
+  that the bundle cannot find, because a config can register a hook while it runs. A static
+  import of an ES module stays only when a hook answers it before the config runs.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each
   bundled file and sets each script's values for `__dirname`, `__filename`, and
   `import.meta`.
   [`vite-config-context.ts`](./vite-config-context.ts) resolves dynamic `require`
   and `import()` from their own module and binds `import.meta.resolve` to that
-  module's URL. [`vite-config-errors.ts`](./vite-config-errors.ts)
+  module's URL. Node gets each such `import()` under a name of Mokly that holds the name and
+  the importer of the author. The observer of `vite-late-loads.ts` gives both to the hooks
+  of the project. An `import.meta.resolve` keeps its name there, as in Vite.
+  [`vite-config-errors.ts`](./vite-config-errors.ts)
   finds a failing module of the setup from the id or the location of the error,
   its stack, or its esbuild location. It reads the stack once, in its order. A
   frame of a config bundle gives the import that the source map of the bundle
@@ -1410,8 +1427,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   keeps it. A module without a file, which only a hook of the project knows,
   stays as it is. So does a file that the base lacks and that this process wrote,
   because an installed package can make a module and load it.
-  [`vite-written-files.ts`](./vite-written-files.ts) keeps the names of the files
-  that the `fs` calls of a base process write.
+  [`vite-written-files.ts`](./vite-written-files.ts) keeps the files that the
+  `fs` calls of a base process write, with the state after the write.
+  [`vite-written-inputs.ts`](./vite-written-inputs.ts) names those
+  that a stylesheet uses with the written text in `writtenInputs` of its result, and
+  the core then does not compare them with the base commit.
   `moduleUrl` gives the URL of each answer of `require.resolve`,
   because a resolver of the project can answer with the name of a builtin module,
   or with another name without a file. The hook of

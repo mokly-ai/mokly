@@ -69,6 +69,7 @@ impl Folder {
             metadata_inputs: BTreeMap::new(),
             late_inputs: Vec::new(),
             limited_places: Default::default(),
+            written_inputs: Vec::new(),
             metadata_directories: BTreeMap::new(),
             changed_directories: BTreeMap::new(),
             storybook_setups: BTreeMap::from([(".storybook".into(), target)]),

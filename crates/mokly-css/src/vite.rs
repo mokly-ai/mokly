@@ -32,7 +32,8 @@ pub struct Stylesheet {
     /// Vite setup files and resolution candidates, separate from the closure.
     pub metadata: BTreeMap<String, Option<String>>,
     /// Files that a plugin loaded through the runtime, and that no lookup of Mokly read. A
-    /// plugin can report such a file too, and then `dependencies` also holds it.
+    /// plugin can report such a file too, and then `dependencies` also holds it. On a base, also
+    /// the files that the process of the transform wrote.
     pub loaded: BTreeSet<String>,
 }
 

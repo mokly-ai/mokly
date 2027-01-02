@@ -1,7 +1,8 @@
 import type { ResolveHookContext } from "node:module";
 import { getCallSites } from "node:util";
 
-const namespace = "vite-module-runner:import-meta-resolve/v1/";
+/** The start of each name that Mokly gives Node in place of the one of an author. */
+export const namespace = "vite-module-runner:import-meta-resolve/v1/";
 
 /** An import of a config as its author wrote it. */
 interface AuthoredImport {
@@ -13,14 +14,16 @@ interface AuthoredImport {
 
 /**
  * Pass the author's parent URL to Node with the original import conditions. `lookup` marks an
- * `import.meta.resolve`.
+ * `import.meta.resolve`. The result of an earlier call stays as it is.
  */
 export function viteConfigSpecifier(
   specifier: string,
   parent: string,
   lookup = false,
 ): string {
-  return namespace + JSON.stringify([specifier, parent, lookup]);
+  return specifier.startsWith(namespace)
+    ? specifier
+    : namespace + JSON.stringify([specifier, parent, lookup]);
 }
 
 /** The import that `viteConfigSpecifier` passed to Node, or the import itself. */
