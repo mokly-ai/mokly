@@ -136,6 +136,11 @@ impl NodeOptions {
         })
     }
 
+    /// The inherited value.
+    pub(crate) fn text(&self) -> &str {
+        &self.text
+    }
+
     /// The value with one change for each module.
     pub(crate) fn with_changes(&self, changes: &[Change<'_>]) -> String {
         let mut text = self.text.clone();

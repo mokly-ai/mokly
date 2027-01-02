@@ -96,7 +96,7 @@ inputs changes, and only then:
   resolution file outside all of these directories, such as the React
   manifest, moves every key;
 - the bundle settings, the selected dependency installation, the
-  [repository files that `NODE_OPTIONS` names](./mokly-sidecar-preloads.md#render-keys), or the
+  [files that the modules of `NODE_OPTIONS` load](./mokly-sidecar-preloads.md#render-keys), or the
   resolved path of a package that the sidecar loads at render time, such as
   React. These move every key. Such a package other than React counts
   through its path only, and its manifest only on a closure module's

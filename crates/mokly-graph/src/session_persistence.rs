@@ -63,6 +63,9 @@ impl Session {
     }
 
     pub(crate) fn stored_keys(&self, route: &str) -> Option<StoredKeys> {
+        if !self.state.cache.holds() {
+            return None;
+        }
         let persistence = self.state.inputs.persistence.as_ref()?;
         let native = persistence.store.identity()?;
         let plan = &self.state.plans[route];
@@ -99,7 +102,8 @@ impl Session {
             .fresh
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .remove(&document.0);
+            .remove(&document.0)
+            .filter(|_| self.state.cache.holds());
         if let (Some(key), Some(persistence)) = (key, &self.state.inputs.persistence) {
             persistence
                 .store

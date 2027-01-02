@@ -6,6 +6,7 @@ const METADATA = ["package.json", "LICENSE", "README.md"];
 const PRELOADS = [
   "dist/sidecar/base-preload.cjs",
   "dist/sidecar/postcss-preload.cjs",
+  "dist/sidecar/preload-record.cjs",
 ];
 export function validateNativeReport(report, name) {
   const { executable, hasThirdPartyNotices } = nativeTarget(name);
@@ -74,6 +75,7 @@ export function validateCliReport(report) {
     "dist/sidecar.js",
     "dist/sidecar/postcss-worker.js",
     "dist/sidecar/base-preload-loader.js",
+    "dist/sidecar/preload-record-loader.js",
     ...PRELOADS,
     "dist/runtime.mjs",
     "dist/shim.mjs",

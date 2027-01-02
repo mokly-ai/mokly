@@ -2,6 +2,7 @@ import path from "node:path";
 
 import type { Generation } from "./bundle.js";
 import { detail, SidecarError } from "./errors.js";
+import { lateLoads } from "./late-preload-loads.js";
 import type { ModulePaths } from "./module-paths.js";
 import { partOfFile } from "./part-renderers.js";
 import {
@@ -55,22 +56,23 @@ function renderLoads(
   handle: string,
   complete: boolean,
 ): Record<string, string> {
+  const late = lateLoads(generation.params.sourceRoot);
   const since = generation.compiled.vite && loadsSince();
-  if (!since) return {};
+  if (!since) return late;
   let known = renders.get(generation);
   if (!known) renders.set(generation, (known = new Map()));
   const file = handle.slice(0, handle.lastIndexOf("#"));
   const roots = rootNames(generation, handle, file);
   const key = JSON.stringify([generation.entryGraphs.get(file), roots]);
   const loads = known.get(key);
-  if (loads?.since === since) return loads.files;
+  if (loads?.since === since) return { ...late, ...loads.files };
   const paths = sidePaths(generation);
   const graph = graphOf(generation, file);
   const files = loadedFiles(paths, moduleFiles(paths, graph, roots), (file) =>
     graph.imports.has(paths.name(file)),
   );
   if (complete) known.set(key, { since, files });
-  return files;
+  return { ...late, ...files };
 }
 
 /**
@@ -122,6 +124,7 @@ export function failReplay(generation: Generation): (error: unknown) => never {
     const files = [...installed.values()];
     const known = () => false;
     throw withLoads(error, {
+      ...lateLoads(generation.params.sourceRoot),
       ...replacedLoads(paths, files, known),
       ...loadedFiles(paths, files, known),
     });

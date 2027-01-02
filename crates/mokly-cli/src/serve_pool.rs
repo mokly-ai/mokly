@@ -13,6 +13,7 @@ use mokly_sidecar::error::Result;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::{ReturnWake, SidecarPool};
 use mokly_sidecar::pool_admission::PoolCapacity;
+use mokly_sidecar::preload_key::PreloadKey;
 use mokly_sidecar::wire::MethodResult;
 
 use crate::diagnostic_lines::DiagnosticLines;
@@ -163,7 +164,7 @@ struct ScheduledPool {
 }
 
 impl SidecarPool for ScheduledPool {
-    fn preloads(&self, source_root: &Path) -> Option<String> {
+    fn preloads(&self, source_root: &Path) -> Option<PreloadKey> {
         self.inner.preloads(source_root)
     }
     fn record_served_render(&self, source_root: &Path, call: Call) {

@@ -6,13 +6,23 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mokly_graph::base_files::BaseFiles;
-use mokly_graph::cache_handle::RenderCacheHandle;
+use mokly_graph::cache_handle::{ProcessInputs, RenderCacheHandle};
+use mokly_sidecar::preload_key::PreloadKey;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::runtime::Runtime;
 use crate::side::BaseSide;
 
 static BASES: AtomicU64 = AtomicU64::new(1);
+
+/// The modules of `NODE_OPTIONS` that the processes of a side loaded.
+pub(crate) struct LoadedPreloads(pub(crate) PreloadKey);
+
+impl ProcessInputs for LoadedPreloads {
+    fn hold(&self) -> bool {
+        self.0.holds()
+    }
+}
 
 impl Runtime {
     /// This side's access to the render cache. A base reads head renders under equal keys and

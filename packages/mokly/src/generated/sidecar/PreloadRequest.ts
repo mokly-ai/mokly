@@ -15,4 +15,8 @@ installation: string,
 /**
  * The modules of `NODE_OPTIONS`, in their order.
  */
-preloads: Array<Preload>, };
+preloads: Array<Preload>,
+/**
+ * The repository files that the modules load in the working repository, for a base.
+ */
+loaded: Array<string>, };

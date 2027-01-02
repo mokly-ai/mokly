@@ -343,13 +343,16 @@ another source root then gets addresses in `NODE_OPTIONS` in place of the module
 names, by the
 [preload rules](../../docs/protocol/mokly-sidecar-preloads.md). When a name can
 give a file of the repository or needs an address, `NodeFactory` runs
-`dist/sidecar/preload-lookup.js` before the first process of a source root, and
-keeps the answer and the digest of the files for this root. When the answer has a
-change for a base, it tries values of `NODE_OPTIONS` with
-`dist/sidecar/preload-trial.js` in the base sources. A value with the addresses also
-holds the options of the answer, which load `dist/sidecar/base-preload.cjs` first.
-Each run ends after at most 30 seconds. `SidecarPool::preloads` gives this digest for the
-render keys, or a digest of this run only after an edit. The source directory
+`dist/sidecar/preload-lookup.js` before the first process of a source root. It then
+tries values of `NODE_OPTIONS` with `dist/sidecar/preload-trial.js` in that root: the
+inherited value for the working tree, and for a base also values with the addresses,
+which hold the options of the answer that load `dist/sidecar/base-preload.cjs` first.
+When a name gives a file of the repository, `dist/sidecar/preload-record.cjs` tells
+the loaded files in this trial. `NodeFactory` keeps the value and the files for the
+root. Each run ends after at most 30 seconds. `SidecarPool::preloads` gives a
+`PreloadKey` with the digest for the render keys, which is a digest of this run only
+after an edit, and `PreloadKey::holds` tells whether the digest is still the one of the
+root. `MOKLY_LATE_PRELOADS` asks a sidecar for the files that Node loads later. The source directory
 uses `dunce::canonicalize` for Windows path compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent
 launch thread for Linux parent-death signals. The Node watchdog observes
@@ -663,9 +666,15 @@ spawn the built sidecar and render a component, screen, story, and page. The
 - [`src/node_options.rs`](./src/node_options.rs) holds the pure `NodeOptions`,
   which reads `NODE_OPTIONS` as Node does and puts addresses in the place of
   module names. [`src/base_preloads.rs`](./src/base_preloads.rs) runs the
-  lookup of these addresses and the trials for a base process.
-  [`src/preload_digest.rs`](./src/preload_digest.rs) gives the digest of the
-  repository files among these modules.
+  lookup of these addresses and chooses the value of a base process.
+  [`src/preload_trial.rs`](./src/preload_trial.rs) runs the short processes and
+  reads the files that a trial tells.
+  [`src/preload_files.rs`](./src/preload_files.rs) sorts these files into the
+  repository and its packages.
+  [`src/preload_digest.rs`](./src/preload_digest.rs) keeps both for each source
+  root and gives their digest.
+- [`src/preload_key.rs`](./src/preload_key.rs) defines `PreloadKey`, the digest that
+  the keys of a generation hold, and its injected `PreloadState`.
 - [`src/workers.rs`](./src/workers.rs) defines the injected `WorkerFactory`,
   `Worker`, `Clock`, and `Diagnostics` traits. It also defines `SpawnFailure`,
   the factory error that says whether a child process started.

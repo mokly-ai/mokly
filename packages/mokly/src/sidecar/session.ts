@@ -13,6 +13,7 @@ import { bundleResult, restore, reuse, restoredResult } from "./compiled.js";
 import { describe } from "./describe.js";
 import { SidecarError, detail, protocol } from "./errors.js";
 import { KeptContext } from "./kept-context.js";
+import { endLateLoads } from "./late-preload-loads.js";
 import { watchMainFolders } from "./load-storybook-main.js";
 import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
@@ -94,6 +95,7 @@ export class Session {
         (request.method === "restoreGeneration" &&
           request.params.compiled.vite) ||
         generation?.compiled.vite;
+      if (usesVite) endLateLoads();
       return await (usesVite ? withViteRequestEnvironment(run) : run());
     } catch (error) {
       if (error instanceof SidecarError) throw error;

@@ -13,4 +13,8 @@ absent: boolean,
 /**
  * The path of the file that the side loads, when the repository holds this file.
  */
-file: string | null, };
+file: string | null,
+/**
+ * The path of the file, when the repository does not hold it.
+ */
+tool: string | null, };

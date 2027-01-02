@@ -1,30 +1,16 @@
 //! A base process starts outside the installation, so Node cannot find each module that
 //! `NODE_OPTIONS` names there. This module gives such a process the addresses of these modules.
 
-use std::io::{BufRead, BufReader};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdout, Command, Stdio};
-use std::sync::atomic::Ordering;
-use std::sync::mpsc;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::process::Command;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::node_options::{Change, NodeOptions, Preload, is_absolute, quoted};
-use crate::preload_digest::Preloads;
-use crate::process_environment;
+use crate::node_options::{Change, NodeOptions, Preload, is_absolute};
+use crate::preload_trial::{END, Trial, TrialSide, program, with_options};
 use crate::process_factory::NodeFactory;
-use crate::process_reaper::{Reaper, retire_unattached};
-use crate::process_startup::StartupTiming;
-
-/// The bound of each short process. The lookup runs no project code, and the trial runs the
-/// modules that the base process loads first.
-const DEADLINE_MS: u64 = 30_000;
-
-/// The last text of each short process. A module of `NODE_OPTIONS` can write more before and after
-/// it, and a process that it starts can keep the output open.
-const END: &str = "mokly: end\n";
 
 /// The argument of `dist/sidecar/preload-lookup.js`.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -36,6 +22,8 @@ pub(crate) struct PreloadRequest {
     pub(crate) installation: String,
     /// The modules of `NODE_OPTIONS`, in their order.
     pub(crate) preloads: Vec<Preload>,
+    /// The repository files that the modules load in the working repository, for a base.
+    pub(crate) loaded: Vec<PathBuf>,
 }
 
 /// The answer of `dist/sidecar/preload-lookup.js`.
@@ -45,6 +33,10 @@ pub(crate) struct PreloadAnswers {
     pub(crate) modules: Vec<PreloadAnswer>,
     /// The options that a base process needs in front of the modules, to find their imports.
     pub(crate) options: Vec<String>,
+    /// The options that a trial needs in front of the modules, to tell the files that they load.
+    pub(crate) record: Vec<String>,
+    /// The files of `loaded` that no commit has, because Git ignores them.
+    pub(crate) ignored: Vec<PathBuf>,
 }
 
 /// What a side loads for one module.
@@ -56,6 +48,8 @@ pub(crate) struct PreloadAnswer {
     pub(crate) absent: bool,
     /// The path of the file that the side loads, when the repository holds this file.
     pub(crate) file: Option<PathBuf>,
+    /// The path of the file, when the repository does not hold it.
+    pub(crate) tool: Option<PathBuf>,
 }
 
 impl PreloadAnswer {
@@ -68,28 +62,32 @@ impl PreloadAnswer {
     }
 }
 
+/// What the processes of a side get.
+pub(super) struct SideValue {
+    /// The value of `NODE_OPTIONS`, or `None` for the inherited one.
+    pub(super) text: Option<String>,
+    /// The files that the modules load with it, or `None` when nobody knows all of them.
+    pub(super) loads: Option<BTreeSet<PathBuf>>,
+}
+
+impl SideValue {
+    fn new(text: String, loads: Option<BTreeSet<PathBuf>>) -> Self {
+        let text = Some(text);
+        Self { text, loads }
+    }
+}
+
 impl NodeFactory {
-    /// Give a base process `command` the modules of its side. The inherited value of `NODE_OPTIONS`
-    /// stays when it loads them, and Node then reports each name that it cannot find itself. The value
-    /// of the project also stays when Node gives no answer in time.
-    pub(super) fn base_options(
+    /// The `NODE_OPTIONS` with which a base process gets the modules of its side. It is `None` when
+    /// Node gives no answer in time. The inherited value then stays, and Node reports each name that
+    /// it cannot find itself.
+    pub(super) fn base_value(
         &self,
-        command: &mut Command,
-        node: &Path,
-        entry: &Path,
-        root: &Path,
-    ) -> Option<()> {
-        // Also for the working tree, this reads the files of the modules before a process starts.
-        let known = self.known_preloads(node, entry, root)?;
-        if known.installation == root {
-            return None;
-        }
-        let (options, modules) = (&known.options, &known.answers.modules);
-        let changes: Vec<_> = modules.iter().map(PreloadAnswer::change).collect();
-        let authored = modules.iter().any(|module| module.file.is_some());
-        if !authored && changes.iter().all(|change| *change == Change::Keep) {
-            return None;
-        }
+        side: TrialSide<'_>,
+        options: &NodeOptions,
+        answers: &PreloadAnswers,
+    ) -> Option<SideValue> {
+        let changes: Vec<_> = answers.modules.iter().map(PreloadAnswer::change).collect();
         // An absolute name works on each side, and it gives the file of the working tree.
         let fixed: Vec<_> = (options.preloads.iter())
             .map(|preload| is_absolute(&preload.name))
@@ -102,129 +100,69 @@ impl NodeFactory {
                 })
                 .collect()
         };
+        let authored = answers.modules.iter().any(|module| module.file.is_some());
+        // The modules of packages load the same files on both sides.
+        let record: &[String] = if authored { &answers.record } else { &[] };
+        let loads = |trial: Trial| {
+            if authored {
+                trial.loads
+            } else {
+                Some(BTreeSet::new())
+            }
+        };
         // A hook of an earlier module can know a name, so an inherited name that works stays.
         let only_fixed = of(&|fixed, _| fixed);
-        let mut value = options.with_changes(&only_fixed);
-        if !self.starts(&value, &known, node, entry, root)? {
-            let start: String = (known.answers.options.iter())
-                .map(|option| quoted(option) + " ")
-                .collect();
-            value = start.clone() + &options.with_changes(&changes);
-            // The file of the base can need a package that the installation no longer has.
-            if only_fixed.iter().any(|change| *change != Change::Keep)
-                && !self.starts(&value, &known, node, entry, root)?
-            {
-                known.unknown.store(true, Ordering::Relaxed);
-                value =
-                    options.with_changes(&of(&|fixed, change| fixed && change == Change::Remove));
-                if !self.starts(&value, &known, node, entry, root)? {
-                    let rest = of(&|fixed, change| !fixed || change == Change::Remove);
-                    value = start + &options.with_changes(&rest);
-                }
-            }
+        let text = options.with_changes(&only_fixed);
+        let trial = self.trial(side, &[], record, &text)?;
+        if trial.starts {
+            return Some(SideValue::new(text, loads(trial)));
         }
-        command.env("NODE_OPTIONS", value);
-        Some(())
+        let start = &answers.options;
+        let text = options.with_changes(&changes);
+        let needed = only_fixed.iter().any(|change| *change != Change::Keep);
+        if !needed && !authored {
+            let text = with_options(&[start], &text);
+            return Some(SideValue::new(text, Some(BTreeSet::new())));
+        }
+        let trial = self.trial(side, start, record, &text);
+        // The file of the base can need a package that the installation no longer has.
+        if !needed || trial.as_ref()?.starts {
+            let text = with_options(&[start], &text);
+            return Some(SideValue::new(text, trial.and_then(loads)));
+        }
+        let text = options.with_changes(&of(&|fixed, change| fixed && change == Change::Remove));
+        let text = if self.trial(side, &[], &[], &text)?.starts {
+            text
+        } else {
+            let rest = of(&|fixed, change| !fixed || change == Change::Remove);
+            with_options(&[start], &options.with_changes(&rest))
+        };
+        Some(SideValue::new(text, None))
     }
 
-    /// Whether Node loads each module of a value in the base sources, or `None` without an answer
-    /// in time. The value of the project then stays, so nobody knows which files the base loads.
-    fn starts(
-        &self,
-        value: &str,
-        known: &Preloads,
-        node: &Path,
-        entry: &Path,
-        root: &Path,
-    ) -> Option<bool> {
-        let mut trial = Command::new(node);
-        trial
-            .arg(program(entry, "preload-trial.js"))
-            .env("NODE_OPTIONS", value);
-        let output = self.output(trial, root);
-        if output.is_none() {
-            known.unknown.store(true, Ordering::Relaxed);
-        }
-        Some(output?.ends_with(END))
-    }
-
-    /// Ask Node for the modules of `options` as a process that starts in `root` finds them.
+    /// Ask Node for the modules of `options` as a process that starts in the side finds them.
     pub(super) fn preload_answers(
         &self,
+        side: TrialSide<'_>,
         options: &NodeOptions,
         installation: &Path,
-        node: &Path,
-        entry: &Path,
-        root: &Path,
+        loaded: Vec<PathBuf>,
     ) -> Option<PreloadAnswers> {
         let request = serde_json::to_string(&PreloadRequest {
-            base: root.to_str()?.to_owned(),
+            base: side.root.to_str()?.to_owned(),
             installation: installation.to_str()?.to_owned(),
             preloads: options.preloads.clone(),
+            loaded,
         })
         .ok()?;
-        let mut lookup = Command::new(node);
+        let mut lookup = Command::new(side.node);
         lookup
             .arg("--experimental-import-meta-resolve")
             .args(&options.lookup)
-            .arg(program(entry, "preload-lookup.js"))
+            .arg(program(side.entry, "preload-lookup.js"))
             .arg(request)
             .env_remove("NODE_OPTIONS");
         let answers = self.output(lookup, installation)?;
         serde_json::from_str(answers.strip_suffix(END)?).ok()
     }
-
-    /// The output of a short Node process that starts in `folder`, to [`END`] or to the end of the
-    /// output. It is `None` when the process does not start, or when the time runs out. The
-    /// process and each one that it started stop before this call returns.
-    fn output(&self, mut command: Command, folder: &Path) -> Option<String> {
-        command
-            .current_dir(folder)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null());
-        process_environment::apply(
-            &mut command,
-            std::env::vars_os().map(|(name, _)| name),
-            folder,
-            cfg!(windows),
-            false,
-        );
-        self.groups.configure(&mut command).ok()?;
-        let mut process = self.parent.spawn(command).ok()?;
-        let stdout = process.stdout.take();
-        let timing = Arc::new(StartupTiming::default());
-        let _process = match self.groups.attach(process) {
-            Ok(tree) => Reaper::new(Arc::new(tree), timing, Arc::clone(&self.groups)),
-            Err(failure) => {
-                retire_unattached(failure, &timing, self.groups.as_ref());
-                return None;
-            }
-        };
-        let output = Arc::new(Mutex::new(None));
-        let (ended, end) = mpsc::sync_channel(1);
-        let result = Arc::clone(&output);
-        let read = Box::new(move || {
-            *result.lock().unwrap_or_else(PoisonError::into_inner) = stdout.and_then(text);
-            let _ = ended.send(());
-        });
-        self.threads.spawn(read).ok()?;
-        let deadline = self.clock.now_ms().saturating_add(DEADLINE_MS);
-        if !self.clock.exited(&end, deadline) {
-            tracing::warn!("a check of the NODE_OPTIONS modules of a base timed out");
-            return None;
-        }
-        output.lock().unwrap_or_else(PoisonError::into_inner).take()
-    }
-}
-
-fn program(entry: &Path, name: &str) -> PathBuf {
-    entry.with_file_name("sidecar").join(name)
-}
-
-fn text(stdout: ChildStdout) -> Option<String> {
-    let mut stdout = BufReader::new(stdout);
-    let mut text = Vec::new();
-    while !text.ends_with(END.as_bytes()) && stdout.read_until(b'\n', &mut text).ok()? > 0 {}
-    Some(String::from_utf8_lossy(&text).into_owned())
 }

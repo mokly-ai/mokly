@@ -18,6 +18,7 @@ use crate::error::{Error, InternalError, Result};
 use crate::pool_options::Launch;
 use crate::postcss_phase::PhaseState;
 use crate::preload_digest::KnownPreloads;
+use crate::preload_key::PreloadKey;
 use crate::process_clock::Wait;
 use crate::process_completion::{ProcessCompletion, complete};
 use crate::process_control::ProcessControl;
@@ -145,7 +146,7 @@ impl NodeFactory {
             cfg!(windows),
             self.limit_heap_growth,
         );
-        self.base_options(&mut command, &node, &launch.entry, &repository);
+        self.preload_options(&mut command, &node, &launch.entry, &repository);
         if let Err(source) = self.groups.configure(&mut command) {
             return Err(InternalError::Platform { source }.into());
         }
@@ -272,8 +273,8 @@ impl NodeFactory {
 }
 
 impl WorkerFactory for NodeFactory {
-    fn preloads(&self, launch: &Launch) -> Option<String> {
-        self.repository_preloads(launch)
+    fn preloads(&self, launch: &Launch) -> Option<PreloadKey> {
+        self.preload_key(launch)
     }
 
     fn spawn(&self, launch: &Launch) -> std::result::Result<Spawned, SpawnFailure> {

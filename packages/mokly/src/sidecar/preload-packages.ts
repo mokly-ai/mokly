@@ -4,7 +4,8 @@
  * installation. It follows only these modules and the files of the base that they load, so each other
  * lookup keeps the answer of Node.
  */
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import type { ResolveFnOutput } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -75,10 +76,12 @@ export class PreloadPackages {
   }
 
   /**
-   * The answer for a file of the repository that the base has as `own`. `self` is what Node finds for
-   * the same request from there, because a package can name itself by the `exports` of its commit.
+   * The answer to `request` for a file of the repository that the base has as `own`. `self` is what
+   * Node finds for the same request from there, because a package can name itself by the `exports` of
+   * its commit.
    */
   sideAnswer(
+    request: string,
     answer: ResolveFnOutput,
     own: string,
     self: Lookup,
@@ -87,11 +90,33 @@ export class PreloadPackages {
       if (!missing(self.error)) return undefined;
     } else if (this.inBase(addressFile(self.found.url) ?? ""))
       return self.found;
-    if (!isFile(own)) return undefined;
-    const url = pathToFileURL(own);
+    const file = this.main(request, own) ?? own;
+    if (!isFile(file)) return undefined;
+    const url = pathToFileURL(file);
     ({ search: url.search, hash: url.hash } = new URL(answer.url));
     // Node reads the format from the package of the base.
     return { url: url.href, importAttributes: answer.importAttributes };
+  }
+
+  /** The main file that the package `name` of the base has, when `own` is a file of this package. */
+  private main(name: string, own: string): string | undefined {
+    const require = createRequire(own);
+    for (
+      let folder = path.dirname(own);
+      this.inBase(folder);
+      folder = path.dirname(folder)
+    )
+      try {
+        const text = readFileSync(path.join(folder, "package.json"), "utf8");
+        const manifest = JSON.parse(text) as Record<string, unknown>;
+        if (manifest["name"] !== name) continue;
+        return manifest["exports"] == null
+          ? require.resolve(folder)
+          : undefined;
+      } catch {
+        continue;
+      }
+    return undefined;
   }
 
   /** Follow a file that a followed file loads. A tool can also load files for the project. */

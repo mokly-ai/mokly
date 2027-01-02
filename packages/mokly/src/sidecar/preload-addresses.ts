@@ -22,16 +22,25 @@ export function preloadAnswers(request: PreloadRequest): PreloadAnswers {
     sideModule(base, installation, preload),
   );
   const modules = found.map(
-    ({ address = null, absent = false, file = null }) => ({
+    ({ address = null, absent = false, file = null, tool = null }) => ({
       address,
       absent,
       file,
+      tool,
     }),
   );
   const files = found.flatMap(({ file, tool }) => file ?? tool ?? []);
+  const ignored = request.loaded.filter(
+    (file) =>
+      !isFile(baseFile(installation, base, file)) &&
+      uncommittable(installation, file),
+  );
   const side: PreloadSide = { base, installation, files };
   const text = sideMark + encodeURIComponent(JSON.stringify(side));
   const program = (name: string) => new URL(name, import.meta.url);
+  const record = [
+    `--require=${fileURLToPath(program("./preload-record.cjs"))}`,
+  ];
   const options = [
     `--require=${fileURLToPath(program("./base-preload.cjs"))}`,
     `--disable-warning=${text}`,
@@ -40,8 +49,9 @@ export function preloadAnswers(request: PreloadRequest): PreloadAnswers {
     const loader = program("./base-preload-loader.js");
     loader.search = text;
     options.push(`--loader=${loader.href}`);
+    record.push(`--loader=${program("./preload-record-loader.js").href}`);
   }
-  return { modules, options };
+  return { modules, options, record, ignored };
 }
 
 /**

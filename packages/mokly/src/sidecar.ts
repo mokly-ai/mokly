@@ -6,6 +6,7 @@ import { performance } from "node:perf_hooks";
 import type { Request } from "./generated/sidecar/Request.js";
 import { SidecarError, detail } from "./sidecar/errors.js";
 import { configureHeapGrowth } from "./sidecar/heap_growth.js";
+import { observeLateLoads } from "./sidecar/late-preload-loads.js";
 import { parentInput } from "./sidecar/parent-input.js";
 import { guardParentOutput } from "./sidecar/parent-output.js";
 import { drained, endIdleProcess } from "./sidecar/process-end.js";
@@ -14,6 +15,7 @@ import { timingOutput } from "./sidecar/timing-output.js";
 import { Timings } from "./sidecar/timings.js";
 import { encodeFrame, encodeResponse, frames } from "./sidecar/transport.js";
 
+observeLateLoads();
 configureHeapGrowth(process.env.MOKLY_HEAP_GROWTH_PERCENT);
 const { observeMainLoads } = await import("./sidecar/load-storybook-main.js");
 const { Session } = await import("./sidecar/session.js");

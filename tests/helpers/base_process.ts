@@ -49,7 +49,7 @@ export async function start(
     const lookup = await run(process.execPath, [
       "--experimental-import-meta-resolve",
       path.resolve("packages/mokly/dist/sidecar/preload-lookup.js"),
-      JSON.stringify({ base, installation, preloads: [preload] }),
+      JSON.stringify({ base, installation, preloads: [preload], loaded: [] }),
     ]);
     const { modules, options } = JSON.parse(
       lookup.stdout.slice(0, -"mokly: end\n".length),

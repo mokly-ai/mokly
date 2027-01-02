@@ -174,7 +174,7 @@ impl StoredMetadata {
     }
     pub(crate) fn new(value: &EncodedView) -> Option<Self> {
         let metadata = value.metadata.document.as_ref()?;
-        // A Vite compilation has no build identity, so no stored document has these files.
+        // No key holds the files that Node loaded late, so no later run can take this document.
         if !metadata.repository_loads.is_empty()
             || metadata
                 .warnings

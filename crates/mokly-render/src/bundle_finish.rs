@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::preload_key::PreloadKey;
 use mokly_sidecar::results;
 
 use crate::bundle::BundleState;
@@ -36,9 +37,10 @@ pub(crate) fn finish(
     let inputs = inputs.filter_map(|input| Some((&input.name, input.digest.as_ref()?)));
     repository_loads::observe(inputs, tree)?;
     let mut environment = bundle.render.environment.clone();
-    if let Some(preloads) = runtime.pool.preloads(&side.source_root) {
+    let preloads = runtime.pool.preloads(&side.source_root);
+    if let Some(digest) = preloads.as_ref().and_then(PreloadKey::digest) {
         environment.push(':');
-        environment.push_str(&preloads);
+        environment.push_str(digest);
     }
     let watch = bundle_watch::inputs(runtime, &side, &bundle, result)?;
     bundle_repairs::keep(runtime, &side, &bundle, &watch);
@@ -47,6 +49,7 @@ pub(crate) fn finish(
         side,
         compiler,
         context,
+        preloads,
     });
     let mut prepared = runtime.prepared.lock().unwrap_or_else(|e| e.into_inner());
     prepared.retain(|_, value| value.strong_count() > 0);

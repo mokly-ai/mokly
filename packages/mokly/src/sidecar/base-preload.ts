@@ -46,7 +46,7 @@ function answerRequires(packages: PreloadPackages): void {
       if (!place) throw error;
       const { paths, ...rest } = options ?? {};
       const folders = paths?.map((folder) => packages.installed(folder));
-      const answer = answerFrom(packages, place, (file) => {
+      const answer = answerFrom(packages, request, place, (file) => {
         // A package that names itself does not use the folders. A hook can choose the conditions.
         const searched = folders && file === place ? { paths: folders } : {};
         const from = [request, moduleAt(file), main, { ...rest, ...searched }];
@@ -83,7 +83,7 @@ function answerImports(packages: PreloadPackages): void {
       } catch (error) {
         const place = packages.place(specifier, importer, error);
         if (!place || final.has(error as object)) throw error;
-        found = answerFrom(packages, place, (file) =>
+        found = answerFrom(packages, specifier, place, (file) =>
           next(specifier, { ...context, parentURL: pathToFileURL(file).href }),
         );
         if (!found) throw error;
@@ -100,6 +100,7 @@ function answerImports(packages: PreloadPackages): void {
  */
 function answerFrom(
   packages: PreloadPackages,
+  request: string,
   place: string,
   find: (file: string) => ResolveFnOutput,
 ): ResolveFnOutput | undefined {
@@ -115,7 +116,7 @@ function answerFrom(
   const own = packages.own(answer.found);
   return own === undefined
     ? answer.found
-    : packages.sideAnswer(answer.found, own, from(own));
+    : packages.sideAnswer(request, answer.found, own, from(own));
 }
 
 /** Node looks up an asynchronous loader in the thread of the loaders, which has no hook of this file. */

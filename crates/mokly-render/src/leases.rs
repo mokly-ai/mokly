@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, Weak};
 use mokly_catalogue::render_sources::GenerationLease;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
+use mokly_sidecar::preload_key::PreloadKey;
 
 use crate::bundle::BundleState;
 use crate::side::SideInputs;
@@ -170,6 +171,8 @@ pub(crate) struct PreparedLease {
     pub(crate) compiler: Arc<dyn StylesheetPreparation>,
     /// Context ownership through description and complete graph preparation.
     pub(crate) context: Option<Arc<ContextLease>>,
+    /// The modules of `NODE_OPTIONS` that the keys of the generation hold.
+    pub(crate) preloads: Option<PreloadKey>,
 }
 
 /// Keep an unused preparation alive through every configured and imported graph stylesheet.

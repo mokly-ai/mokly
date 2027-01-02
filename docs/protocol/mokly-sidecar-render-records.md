@@ -71,6 +71,10 @@ base that throws can also have `repositoryLoads`. It maps each repository file t
 Node loaded for the modules of the render to the SHA-256 digest of its bytes, under
 the rules for
 [loads during a render](./mokly-vite-adapter-installed-packages.md#loads-during-a-render).
+When a module of `NODE_OPTIONS` is a file of the repository, it also maps each
+repository file that Node loaded
+[after the start](./mokly-sidecar-preloads.md#render-keys) of the process, and under
+the Vite adapter before the start of Vite.
 On a base, it also holds the [files that decide](./mokly-base-repository-files.md#evidence)
 about a load. A failed story and an error of a base map each file in whose place the
 base got its own code, or an error, to an empty digest.
