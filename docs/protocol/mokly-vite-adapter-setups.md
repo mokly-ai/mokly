@@ -52,9 +52,9 @@ one part.
 
 ## The App Setup
 
-The app setup of a folder uses the first Vite config file in that folder in
-Vite's file name order. Vite's defaults apply when there is no file. Mokly
-loads the same ES module and CommonJS config files as Vite's default loader.
+The app setup of a folder uses the first Vite config file in that folder in Vite's file name order.
+Vite's defaults apply when there is no file. Mokly loads the same ES module and CommonJS config files as
+Vite's default loader. As in Vite, a module hook of the project can answer each import of a config.
 
 ## Command, Mode, And Root
 
