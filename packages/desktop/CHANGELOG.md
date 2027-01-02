@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.14.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.13.0...desktop-v0.14.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cloud:** let agents create threads with their own permission ([#481](https://github.com/mokly-ai/mokly/issues/481))
+
+### Features
+
+* **app:** say that GitHub or billing opens soon before a press ([#562](https://github.com/mokly-ai/mokly/issues/562)) ([af05846](https://github.com/mokly-ai/mokly/commit/af058461d460aa091c2371e4c9fd5651a8a69529))
+* **cloud:** let agents create threads with their own permission ([#481](https://github.com/mokly-ai/mokly/issues/481)) ([ee3ba41](https://github.com/mokly-ai/mokly/commit/ee3ba41287fe671f6753613847c69024ecba54fa))
+* **cloud:** let outside AI agents read catalogues and comments over MCP ([#144](https://github.com/mokly-ai/mokly/issues/144)) ([b311c0c](https://github.com/mokly-ai/mokly/commit/b311c0cfc82d18e8c6f73ef46f44cff8fb532733))
+* **viewer:** show every selected view of a use case's steps ([#455](https://github.com/mokly-ai/mokly/issues/455)) ([0ad9b16](https://github.com/mokly-ai/mokly/commit/0ad9b16a996584c0b4a22194aeb887ff9315f58f))
+
+
+### Bug Fixes
+
+* **app:** end a running Try again when the reader presses Stop ([#495](https://github.com/mokly-ai/mokly/issues/495)) ([6c79ff2](https://github.com/mokly-ai/mokly/commit/6c79ff23d7199f1c6a4a0e6c8bfc492b0dad76e0))
+* **app:** end a Try again at a Stop from another window ([#499](https://github.com/mokly-ai/mokly/issues/499)) ([27a402e](https://github.com/mokly-ai/mokly/commit/27a402e3bafd8c0ff57b554fccb9c4aa01ffaad7))
+* **app:** end a Try again at a Stop that a lost answer hid ([#504](https://github.com/mokly-ai/mokly/issues/504)) ([1a7ce2f](https://github.com/mokly-ai/mokly/commit/1a7ce2fecc8f14a0211b44898953996e72f95ef0))
+* **app:** keep a refused message's cause for each Agent session ([#482](https://github.com/mokly-ai/mokly/issues/482)) ([04f4e04](https://github.com/mokly-ai/mokly/commit/04f4e046a2060c61ad83c1fa9ed7462de521b346))
+* **app:** keep the page's address exact when a viewer overlay opens or closes ([#551](https://github.com/mokly-ai/mokly/issues/551)) ([43e8980](https://github.com/mokly-ai/mokly/commit/43e8980210297853216c1df4d49378fd2fc584d3))
+* **app:** keep the reader's tab when a message of an earlier visit goes ([#487](https://github.com/mokly-ai/mokly/issues/487)) ([2d4e701](https://github.com/mokly-ai/mokly/commit/2d4e7014345c009cd9b533a4dee0751304ab3c5b))
+* **app:** keep the rest of a retry when the reader leaves the branch ([#489](https://github.com/mokly-ai/mokly/issues/489)) ([2a0a5f2](https://github.com/mokly-ai/mokly/commit/2a0a5f2c7a33676489009e07cf689c00963d9d83))
+* **app:** keep the stage on a press of the active thread ([#476](https://github.com/mokly-ai/mokly/issues/476)) ([d34f780](https://github.com/mokly-ai/mokly/commit/d34f780a630a98a543de96c785a70607880cd415))
+* **app:** let every panel and settings question scroll on a phone ([#564](https://github.com/mokly-ai/mokly/issues/564)) ([3e15a60](https://github.com/mokly-ai/mokly/commit/3e15a602dbc713c8ca8464fb272bc06b953484d5))
+* **app:** repair four small faults of the viewer bar and its menus ([#554](https://github.com/mokly-ai/mokly/issues/554)) ([61ff707](https://github.com/mokly-ai/mokly/commit/61ff707e2348a61e6819a2a49efd69e4a731f08d))
+* **app:** repair three small faults of the cloud settings ([#555](https://github.com/mokly-ai/mokly/issues/555)) ([8b06501](https://github.com/mokly-ai/mokly/commit/8b0650180a83c9af98820c30e735438f8f46fdee))
+* **app:** send the files of a message that waited for a day ([#456](https://github.com/mokly-ai/mokly/issues/456)) ([77dc21a](https://github.com/mokly-ai/mokly/commit/77dc21a4f8ab25d975f4a7ab91ca277fddc31890))
+* **billing:** read from the API whether overage reached the limit ([#561](https://github.com/mokly-ai/mokly/issues/561)) ([09ab15e](https://github.com/mokly-ai/mokly/commit/09ab15e7e17a18f0a276bcb8d181496c4ebd3365))
+* **frame:** clip and scroll at the client area of transformed boxes ([#508](https://github.com/mokly-ai/mokly/issues/508)) ([80e007a](https://github.com/mokly-ai/mokly/commit/80e007ac9d2307f41f6c3306cdf6ffdd5b3542f2))
+* **frame:** scroll exactly in fractional containers and report changes after errors ([#516](https://github.com/mokly-ai/mokly/issues/516)) ([ebad252](https://github.com/mokly-ai/mokly/commit/ebad2528e71b366ee313d40ba9f2726b57c4bb42))
+* **frame:** show the near end of a target larger than its container ([#511](https://github.com/mokly-ai/mokly/issues/511)) ([87b957b](https://github.com/mokly-ai/mokly/commit/87b957b5b9e61edd81545a3118a036182a5a9e6d))
+* **ui:** draw no focus outline around the main region ([#477](https://github.com/mokly-ai/mokly/issues/477)) ([8909dcb](https://github.com/mokly-ai/mokly/commit/8909dcbb9ec8b6b846e3319512293edea937059b))
+* **viewer:** ask a host detail source once under StrictMode ([#558](https://github.com/mokly-ai/mokly/issues/558)) ([eb803d7](https://github.com/mokly-ai/mokly/commit/eb803d7d06579def17d6b4700af9d6ea3357894b))
+* **viewer:** end an element scroll at a newer call between its steps ([#488](https://github.com/mokly-ai/mokly/issues/488)) ([17da394](https://github.com/mokly-ai/mokly/commit/17da394bcdb957fa3a184374ad65ef55a831530a))
+* **viewer:** hide a retargeted marker until it is placed, and draw the pill's press in its frame ([#559](https://github.com/mokly-ai/mokly/issues/559)) ([864ac0b](https://github.com/mokly-ai/mokly/commit/864ac0bcdd2e1ca90d7fb2be7695eb0873859c4f))
+* **viewer:** reject an element scroll with its own failed list ([#483](https://github.com/mokly-ai/mokly/issues/483)) ([2cfd657](https://github.com/mokly-ai/mokly/commit/2cfd6570d199e2fd95183b6cdbce069e48deb6e1))
+* **viewer:** repair four small faults of the viewer ([#550](https://github.com/mokly-ai/mokly/issues/550)) ([db3b187](https://github.com/mokly-ai/mokly/commit/db3b1879d1b64aec41f09bc17f02d33a63b5aa0c))
+
 ## [0.13.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.12.0...desktop-v0.13.0) (2026-12-30)
 
 
