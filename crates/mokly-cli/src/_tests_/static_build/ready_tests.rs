@@ -80,6 +80,7 @@ fn accepted_warnings_follow_ready_changes_and_output_installation() {
             "changes",
             "assemble",
             "verify",
+            "verify-base",
             "signals",
             "cancelled",
             "stop",
@@ -87,6 +88,35 @@ fn accepted_warnings_follow_ready_changes_and_output_installation() {
             "warnings"
         ]
     );
+}
+
+#[test]
+fn a_base_change_after_ready_changes_installs_nothing() {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let (builder, mut transaction) = mocks(
+        Case {
+            ready: true,
+            fail: "verify-base",
+            ..Default::default()
+        },
+        events.clone(),
+    );
+    let config = config();
+    let mut options = options();
+    options.no_changes = false;
+    let result = builder.build(
+        Request {
+            cwd: Path::new("/repo"),
+            config: &config,
+            options: &options,
+            viewer: vec![],
+            publication: None,
+        },
+        &mut transaction,
+    );
+    assert!(result.is_err());
+    let events = events.lock().unwrap();
+    assert!(events.ends_with(&["verify-base", "signals", "cancelled", "stop", "abandon"]));
 }
 
 #[test]

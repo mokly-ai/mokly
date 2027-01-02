@@ -74,7 +74,7 @@ How the Rust core and the sidecar turn sources into documents: the sidecar proto
 
 How two commits are compared: tree comparison, CSS attribution, component evidence, moves, removed entries, and the comparison routes.
 
-- [Base Source And Dependency Preparation](./mokly-base-preparation.md)
+- [Base Source And Dependency Preparation](./mokly-base-preparation.md), with its [Changed Base Files](./mokly-base-file-changes.md)
 - [Base Dependency Installation](./mokly-base-dependencies.md)
 - [Base Manager Configuration](./mokly-base-manager-configuration.md)
 - [Base Install Processes](./mokly-base-install-processes.md)

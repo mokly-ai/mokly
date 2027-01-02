@@ -95,6 +95,9 @@ impl Assembler for CatalogueAssembler {
         views: ViewOutput,
         changes: PassChanges<'_>,
     ) -> Result<Artifact> {
+        if let PassChanges::Unavailable(_) = changes {
+            views.discard_generation()?;
+        }
         let (writer, WrittenViews { usage, before }) = views.finish();
         let (base, comparison) = match changes {
             PassChanges::Ready(result) => (

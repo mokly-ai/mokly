@@ -185,11 +185,14 @@ fn inspect(root: &Path) {
         inputs: None,
         changes: changes_runtime::service(
             &services,
-            Arc::new(Unimock::new(
+            Arc::new(Unimock::new((
                 InputTreeMock::verify
                     .each_call(matching!())
                     .answers(&|_| Ok(())),
-            )),
+                InputTreeMock::verify_base
+                    .each_call(matching!())
+                    .answers(&|_| Ok(())),
+            ))),
             cancellation.clone(),
             changes_runtime::pin(
                 &config,

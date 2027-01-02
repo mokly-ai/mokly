@@ -53,7 +53,12 @@ fn build_mocks(
         && case.fail != "assemble"
         && case.assembly != AssemblyCase::TooLarge
         && !(case.strict && (case.warnings || case.assembly == AssemblyCase::Warn));
-    let finished = verifies && case.fail != "verify";
+    let checks_base = verifies
+        && case.ready
+        && case.fail != "verify"
+        && !case.final_fingerprint_fails
+        && !case.input_changes;
+    let finished = verifies && !matches!(case.fail, "verify" | "verify-base");
     let installs = finished
         && !case.cancelled
         && !case.stop_fails
@@ -129,7 +134,14 @@ fn build_mocks(
         Unimock::new(begin)
     } else {
         let events = events.clone();
-        Unimock::new((
+        let base_events = events.clone();
+        let verify_base = InputTreeMock::verify_base
+            .some_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                record(&base_events, "verify-base");
+                step(case, "verify-base")
+            }));
+        let verify = (
             begin,
             InputTreeMock::verify
                 .some_call(matching!())
@@ -148,7 +160,12 @@ fn build_mocks(
                     }
                     Ok(())
                 })),
-        ))
+        );
+        if checks_base {
+            Unimock::new((verify, verify_base))
+        } else {
+            Unimock::new(verify)
+        }
     };
     let drain = {
         let drained = events.clone();

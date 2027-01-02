@@ -59,7 +59,8 @@ pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
         | Error::Ownership { .. }
         | Error::Unexpected { .. }
         | Error::Replaced { .. }
-        | Error::InputsChanged { .. } => escaped(error),
+        | Error::InputsChanged { .. }
+        | Error::BaseChanged { .. } => escaped(error),
         Error::Reserved { .. } => Message::new().in_place_of(
             &tag_prefixes::without_leading_tag(&error.text()),
             fixed!(
