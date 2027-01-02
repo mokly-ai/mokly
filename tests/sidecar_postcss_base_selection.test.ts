@@ -126,6 +126,8 @@ test("a PostCSS base takes no file from the working tree that a commit can have"
         await write(path.join(checkout, "own.cjs"), 'module.exports = "own";');
         for (const folder of [checkout, path.join(head, "nested")]) {
           await git(folder, "init", "-q");
+          await git(folder, "config", "user.name", "Mokly Test");
+          await git(folder, "config", "user.email", "test@example.com");
           await git(folder, "add", ".");
           await git(folder, "commit", "-qm", "nested");
         }
