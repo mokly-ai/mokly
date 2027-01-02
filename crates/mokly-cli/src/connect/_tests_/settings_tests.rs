@@ -1,5 +1,8 @@
 //! Check validation, option precedence, and label cleaning.
 
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+
 use mokly_publish::redaction::Secret;
 use unimock::{MockFn, Unimock, matching};
 
@@ -15,7 +18,13 @@ fn connect_prefers_options_and_cuts_a_clean_label_at_a_utf8_boundary() {
     options.code = Some(Secret::new("-code_1"));
     options.name = Some(format!("{}\u{7}é€", "a".repeat(97)));
     let mock = Unimock::new(());
-    let settings = Settings::new(&options, Some("no URL"), Some("bad code"), &mock).unwrap();
+    let settings = Settings::new(
+        &options,
+        Some(OsStr::new("no URL")),
+        Some("bad code"),
+        &mock,
+    )
+    .unwrap();
     assert_eq!(
         settings.endpoint.as_url().as_str(),
         "https://host.example/exchange?q=a=b"
@@ -30,7 +39,7 @@ fn connect_prefers_options_and_cuts_a_clean_label_at_a_utf8_boundary() {
     );
     let settings = Settings::new(
         &blank_options(),
-        Some("http://localhost:4023/"),
+        Some(OsStr::new("http://localhost:4023/")),
         Some("one-use"),
         &host,
     )
@@ -44,12 +53,41 @@ fn connect_prefers_options_and_cuts_a_clean_label_at_a_utf8_boundary() {
 }
 
 #[test]
+fn connect_defaults_to_the_mokly_cloud_exchange() {
+    let mut options = blank_options();
+    options.name = Some("build-box".into());
+    let mock = Unimock::new(());
+    let settings = Settings::new(&options, None, Some("one-use"), &mock).unwrap();
+    assert_eq!(
+        settings.endpoint.as_url().as_str(),
+        "https://api.mokly.ai/v1/connect/exchange"
+    );
+}
+
+#[test]
+fn connect_refuses_an_endpoint_variable_that_is_not_unicode() {
+    let mut options = blank_options();
+    let mock = Unimock::new(());
+    let variable = OsStr::from_bytes(b"https://host.example/\xff");
+    assert!(matches!(
+        Settings::new(&options, Some(variable), Some("code"), &mock),
+        Err(Failure::ConnectEndpointInvalid)
+    ));
+    options.endpoint = Some("https://host.example/exchange".into());
+    options.name = Some("build-box".into());
+    let settings = Settings::new(&options, Some(variable), Some("code"), &mock).unwrap();
+    assert_eq!(
+        settings.endpoint.as_url().as_str(),
+        "https://host.example/exchange"
+    );
+}
+
+#[test]
 fn connect_reports_the_first_invalid_setting() {
     let mut options = blank_options();
     let mock = Unimock::new(());
     for (endpoint, code, expected) in [
-        (None, None, Failure::ConnectEndpointRequired),
-        (Some(""), None, Failure::ConnectEndpointRequired),
+        (Some(""), None, Failure::ConnectEndpointEmpty),
         (
             Some("http://remote.example"),
             None,
@@ -71,6 +109,7 @@ fn connect_reports_the_first_invalid_setting() {
             Failure::ConnectCodeInvalid,
         ),
     ] {
+        let endpoint = endpoint.map(OsStr::new);
         let failure = Settings::new(&options, endpoint, code, &mock).unwrap_err();
         assert_eq!(
             std::mem::discriminant(&failure),
@@ -80,13 +119,23 @@ fn connect_reports_the_first_invalid_setting() {
 
     options.name = Some("\u{1b}\n".into());
     assert!(matches!(
-        Settings::new(&options, Some("https://host.example"), Some("code"), &mock),
+        Settings::new(
+            &options,
+            Some(OsStr::new("https://host.example")),
+            Some("code"),
+            &mock
+        ),
         Err(Failure::ConnectNameInvalid)
     ));
     options.name = None;
     let host = Unimock::new(HostNameMock::read.some_call(matching!()).returns(None));
     assert!(matches!(
-        Settings::new(&options, Some("https://host.example"), Some("code"), &host),
+        Settings::new(
+            &options,
+            Some(OsStr::new("https://host.example")),
+            Some("code"),
+            &host
+        ),
         Err(Failure::ConnectHostName)
     ));
 }
