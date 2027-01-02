@@ -132,7 +132,8 @@ left, with History's branch beside it in mono, and a compact quiet Close on the
 right. The palette draws its search field in the bar in place of the visible
 title, up to Close, and the title stays the document's heading for assistive
 technology; the field is disabled, and fades, until there is something to
-search. On desktop only, a key strip on `surfaceMuted` under a hairline ends the
+search. On desktop only, and only where an input can hover, as a mouse or a trackpad
+does, a key strip on `surfaceMuted` under a hairline ends the
 palette below its body, and its hints, `↑` `↓` Move, `↵` Open and `esc` Close,
 set each key in an 18px mono cap before the action in muted `uiSmall` text.
 The body scrolls, padded 16px above and 20px at the sides and below,

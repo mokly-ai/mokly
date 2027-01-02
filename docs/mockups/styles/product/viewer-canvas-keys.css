@@ -6,7 +6,8 @@
    `viewer-canvas-panels.css` imports this sheet. Every rule is scoped to the
    element that carries `data-color-scheme` and to `.fo-canvas-panel`, the
    main landmark of an open viewer panel. A touch reader has no keys, so a
-   phone's bottom sheet, below the shared breakpoint, names none. */
+   phone's bottom sheet, below the shared breakpoint, names none, and nor does
+   a wider screen where no input can hover, such as a tablet's. */
 
 [data-color-scheme] .fo-canvas-panel .fo-panel-keys {
   display: flex;
@@ -43,7 +44,7 @@
   line-height: 1;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (any-hover: none) {
   [data-color-scheme] .fo-canvas-panel .fo-panel-keys {
     display: none;
   }
