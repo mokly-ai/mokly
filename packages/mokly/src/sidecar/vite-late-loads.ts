@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
+import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
   hasFile,
@@ -87,14 +88,19 @@ export function observeSelections(): void {
       selection = own;
       let url: string | undefined;
       try {
-        const result = nextResolve(specifier, context);
+        // No hook of the project gets the name that Mokly gives Node for an import of a config. Vite
+        // gives Node such a name for an `import.meta.resolve` too.
+        const result =
+          authored.specifier === specifier || authored.lookup
+            ? nextResolve(specifier, context)
+            : nextResolve(authored.specifier, { ...authored.context });
         ({ url } = result);
         return result;
       } finally {
         selection = outer;
         // A hook can return the file that it looked up.
         if (outer) for (const way of own.ways) keepWay(outer, ...way);
-        if (!authored.lookup) endSelection(own, authored.context, url);
+        if (!authored.lookup) endSelection(own, authored, url);
       }
     },
   });
@@ -106,18 +112,20 @@ export function observeSelections(): void {
  */
 function endSelection(
   own: Selection,
-  { parentURL, conditions }: ResolveHookContext,
+  { specifier, context }: Lookup,
   url: string | undefined,
 ): void {
   const { outer, failed, ways } = own;
-  if (!required(conditions)) {
-    // Mokly sees no lookup for an answer that a hook of the project gives itself.
-    const answered = url !== undefined && !ways.has(selectedFile(url) ?? "");
+  // Mokly sees no lookup for an answer that a hook of the project gives itself.
+  const answered = url !== undefined && !ways.has(selectedFile(url) ?? "");
+  if (!required(context.conditions)) {
     if (answered && resolvesAddress()) return;
-    use(parentURL, one(selectedTarget(own, url)), true);
+    if (answered) recordAnswer(specifier, context, url);
+    use(context.parentURL, one(selectedTarget(own, url)), true);
   } else if (outer) {
     if (url === undefined) outer.failed.push(...failed);
   } else if (running && running.target?.url === undefined) {
+    if (answered) recordAnswer(specifier, context, url);
     // `tsx` tries more names after a failure. A lookup after a result is one of the module.
     const target = selectedTarget(own, url);
     target.failed.unshift(...(url ? [] : (running.target?.failed ?? [])));
@@ -147,15 +155,6 @@ function keepWay({ ways }: Selection, file: string, way: Way): void {
     lookups: [...(known?.lookups ?? []), ...way.lookups],
     paths: known?.paths ?? way.paths,
   });
-}
-
-/** The file of a module. A hook of the project can also give an address that names no path. */
-function selectedFile(url: string | undefined): string | undefined {
-  try {
-    return nodeFile(url);
-  } catch {
-    return undefined;
-  }
 }
 
 /**

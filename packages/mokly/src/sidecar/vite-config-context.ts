@@ -6,6 +6,7 @@ import {
   withViteConfigResolution,
 } from "./vite-config-resolution.js";
 import { viteConfigSpecifier } from "./vite-config-specifier.js";
+import { observeSelections } from "./vite-late-loads.js";
 
 export function context(file: string, format: "esm" | "cjs") {
   const native = createRequire(file);
@@ -39,9 +40,11 @@ export function context(file: string, format: "esm" | "cjs") {
       );
     },
     import(value: unknown, options?: ImportCallOptions) {
-      return inSide(
-        () => import(viteConfigSpecifier(String(value), parent), options),
-      );
+      return inSide(() => {
+        // The observer gives each hook of the project the name and the importer of the author.
+        observeSelections();
+        return import(viteConfigSpecifier(String(value), parent), options);
+      });
     },
   };
 }
