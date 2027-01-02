@@ -32,7 +32,7 @@ function address(
   if (!installed) return;
   const file = baseFile(installation, base, installed.file);
   if (file === installed.file) return installed.address;
-  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return;
+  if (!isFile(file)) return;
   if (preload.kind === "require") return file;
   // Node loads a file again for each query of its address.
   const url = pathToFileURL(file);
@@ -47,15 +47,22 @@ function found(
 ): { address: string; file: string } | undefined {
   const importer = path.join(folder, "preload.js");
   try {
-    if (kind === "require") {
-      const address = createRequire(importer).resolve(name);
-      return { address, file: realpathSync.native(address) };
-    }
-    const address = import.meta.resolve(name, pathToFileURL(importer).href);
-    return { address, file: realpathSync.native(fileURLToPath(address)) };
+    const address =
+      kind === "require"
+        ? createRequire(importer).resolve(name)
+        : import.meta.resolve(name, pathToFileURL(importer).href);
+    const file = realpathSync.native(
+      kind === "require" ? address : fileURLToPath(address),
+    );
+    // An `import` can give the address of a folder, which Node then refuses to load.
+    return isFile(file) ? { address, file } : undefined;
   } catch {
     return undefined;
   }
+}
+
+function isFile(file: string): boolean {
+  return !!statSync(file, { throwIfNoEntry: false })?.isFile();
 }
 
 /**

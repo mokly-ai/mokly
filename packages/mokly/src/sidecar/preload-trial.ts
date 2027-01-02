@@ -4,5 +4,5 @@
  */
 import { writeSync } from "node:fs";
 
-writeSync(1, "\nmokly: started");
+writeSync(1, "\nmokly: end\n");
 process.exit(0);

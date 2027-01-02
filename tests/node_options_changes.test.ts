@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs/promises";
+import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 import { baseFile } from "../packages/mokly/dist/sidecar/preload-addresses.js";
 
@@ -25,10 +31,19 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
     "src/installed.mockup.ts": page(side, "installed"),
     "src/local.mockup.ts": page(side, "local"),
     "local.mjs": preload(`local ${side}`),
-    "resolve.mjs": `import { registerHooks } from "node:module";
+    "resolve.mjs": `import { spawn } from "node:child_process";
+      import fs from "node:fs";
+      import { registerHooks } from "node:module";
       const url = new URL("local.mjs", import.meta.url).href;
       registerHooks({ resolve: (name, context, next) =>
-        name === "hooks" ? { url, shortCircuit: true } : next(name, context) });`,
+        name === "hooks" ? { url, shortCircuit: true } : next(name, context) });
+      // A module can also write at the end, and start a process that keeps the output open.
+      process.on("exit", () => fs.writeSync(1, "end of the module\\n"));
+      if (process.argv[1]?.includes("sidecar"))
+        spawn(process.execPath, ["-e", "require('net').connect(process.env.ALIVE)"], {
+          env: { ...process.env, NODE_OPTIONS: "" },
+          stdio: ["ignore", "inherit", "ignore"],
+        }).unref();`,
     "packages/hooks/package.json": '{"name":"@fixture/hooks","main":"i.cjs"}',
     "packages/hooks/i.cjs": preload(`local package ${side}`),
   });
@@ -66,6 +81,14 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
     await fs.mkdir(path.dirname(link), { recursive: true });
     await fs.symlink(target, link, "junction");
   }
+  const alive = net.createServer().listen(0, "127.0.0.1");
+  await once(alive, "listening");
+  let started = 0;
+  alive.on("connection", (socket) => {
+    started += 1;
+    socket.on("error", () => {});
+  });
+  const ALIVE = String((alive.address() as net.AddressInfo).port);
   for (const NODE_OPTIONS of [
     '--import=hooks -r "hooks" --loader hooks/loader --import ./local.mjs --require=@fixture/hooks',
     // Here the project answers the name itself, and not with its installed package.
@@ -76,7 +99,7 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
       ["--sidecars=1"],
       "rich",
       undefined,
-      { NODE_OPTIONS },
+      { NODE_OPTIONS, ALIVE },
     );
     assert.equal(index.changesStatus, "ready", stderr);
     assert.deepEqual(
@@ -90,6 +113,36 @@ test("Changes compares a project whose NODE_OPTIONS names packages and repositor
       ],
     );
   }
+  assert.ok(started > 0);
+  // The server closes when each process that a module started has stopped.
+  alive.close();
+  await once(alive, "close");
+});
+
+test("an address of a folder does not count as a module of the base", async (context) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-preloads-"));
+  context.after(() => fs.rm(root, { recursive: true, force: true }));
+  for (const [file, text] of [
+    ["base/node_modules/hooks/package.json", '{"exports":"./dist"}'],
+    ["base/node_modules/hooks/dist/i.mjs", ""],
+    ["work/node_modules/hooks/package.json", '{"exports":"./i.mjs"}'],
+    ["work/node_modules/hooks/i.mjs", ""],
+  ] as const)
+    await write(root, file, text);
+  const real = await fs.realpath(root);
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    "--experimental-import-meta-resolve",
+    path.resolve("packages/mokly/dist/sidecar/preload-lookup.js"),
+    JSON.stringify({
+      base: path.join(real, "base"),
+      installation: path.join(real, "work"),
+      preloads: [{ kind: "import", name: "hooks" }],
+    }),
+  ]);
+  const { href } = pathToFileURL(
+    path.join(real, "work/node_modules/hooks/i.mjs"),
+  );
+  assert.equal(stdout, `${JSON.stringify([href])}mokly: end\n`);
 });
 
 test("a base loads its own copy of a repository file and the installed file of a package", () => {

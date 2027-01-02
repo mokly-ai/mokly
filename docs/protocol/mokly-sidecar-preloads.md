@@ -43,7 +43,9 @@ working tree. Rejected: no preloads in a base process, because a configuration
 can need them, for example to load TypeScript.
 
 Decision: a value that works in the base sources stays. To know this, Mokly
-starts Node there once with the value, which runs the modules one more time.
+starts Node there once with the value, which runs the modules one more time. It
+then stops this process and each process that the modules started there. The value
+also stays when Node gives no answer in 30 seconds.
 Rejected: to change each name that Node alone does not find, because a hook of
 an earlier module can answer it with another file.
 

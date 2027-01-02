@@ -125,13 +125,14 @@ fn a_name_that_is_the_same_in_each_folder_needs_no_lookup() {
 #[test]
 fn only_the_options_that_change_a_lookup_go_to_it() {
     assert_eq!(
-        read("--conditions=a -C b --conditions c --preserve-symlinks --no-require-module --inspect --import=x").lookup,
+        read("--conditions=a -C b --conditions c --preserve-symlinks --no-require-module --no-global-search-paths --inspect --import=x").lookup,
         [
             "--conditions=a",
             "--conditions=b",
             "--conditions=c",
             "--preserve-symlinks",
             "--no-require-module",
+            "--no-global-search-paths",
         ]
     );
 }

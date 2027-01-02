@@ -7,4 +7,6 @@ import type { PreloadRequest } from "../generated/sidecar/PreloadRequest.js";
 import { preloadAddresses } from "./preload-addresses.js";
 
 const request = JSON.parse(process.argv[2]!) as PreloadRequest;
-process.stdout.write(JSON.stringify(preloadAddresses(request)));
+process.stdout.write(
+  `${JSON.stringify(preloadAddresses(request))}mokly: end\n`,
+);

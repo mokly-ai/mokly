@@ -49,11 +49,12 @@ struct Token {
 }
 
 /// The options that change which file a name gives, without a value.
-const LOOKUP_FLAGS: [&str; 4] = [
+const LOOKUP_FLAGS: [&str; 5] = [
     "preserve-symlinks",
     "require-module",
     "experimental-require-module",
     "addons",
+    "global-search-paths",
 ];
 
 impl NodeOptions {

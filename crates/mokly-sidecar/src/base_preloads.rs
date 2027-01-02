@@ -1,7 +1,7 @@
 //! A base process starts outside the installation, so Node cannot find each module that
 //! `NODE_OPTIONS` names there. This module gives such a process the addresses of these modules.
 
-use std::io::Read;
+use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{ChildStdout, Command, Stdio};
 use std::sync::mpsc;
@@ -20,8 +20,9 @@ use crate::process_startup::StartupTiming;
 /// modules that the base process loads first.
 const DEADLINE_MS: u64 = 30_000;
 
-/// What `dist/sidecar/preload-trial.js` writes last.
-const STARTED: &str = "\nmokly: started";
+/// The last text of each short process. A module of `NODE_OPTIONS` can write more before and after
+/// it, and a process that it starts can keep the output open.
+const END: &str = "mokly: end\n";
 
 /// The argument of `dist/sidecar/preload-lookup.js`.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -68,22 +69,23 @@ impl NodeFactory {
             .arg(program("preload-lookup.js"))
             .arg(request)
             .env_remove("NODE_OPTIONS");
+        let addresses = self.output(lookup, &installation)?;
         let addresses: Vec<Option<String>> =
-            serde_json::from_str(&self.output(lookup, &installation)?).ok()?;
+            serde_json::from_str(addresses.strip_suffix(END)?).ok()?;
         if addresses.iter().all(Option::is_none) {
             return None;
         }
         // A hook of an earlier module can know a name, so an inherited value that works stays.
         let mut trial = Command::new(node);
         trial.arg(program("preload-trial.js"));
-        let started = self
-            .output(trial, base)
-            .is_some_and(|output| output.ends_with(STARTED));
+        // Without an answer in time, the value of the project stays too.
+        let started = self.output(trial, base)?.ends_with(END);
         (!started).then(|| options.with_addresses(&addresses))
     }
 
-    /// The output of a short Node process that starts in `folder`, or `None` when it fails to
-    /// start or to end. Its tree never outlives this call.
+    /// The output of a short Node process that starts in `folder`, to [`END`] or to the end of the
+    /// output. It is `None` when the process does not start, or when the time runs out. The
+    /// process and each one that it started stop before this call returns.
     fn output(&self, mut command: Command, folder: &Path) -> Option<String> {
         command
             .current_dir(folder)
@@ -101,7 +103,7 @@ impl NodeFactory {
         let mut process = self.parent.spawn(command).ok()?;
         let stdout = process.stdout.take();
         let timing = Arc::new(StartupTiming::default());
-        let mut process = match self.groups.attach(process) {
+        let _process = match self.groups.attach(process) {
             Ok(tree) => Reaper::new(Arc::new(tree), timing, Arc::clone(&self.groups)),
             Err(failure) => {
                 retire_unattached(failure, &timing, self.groups.as_ref());
@@ -121,14 +123,13 @@ impl NodeFactory {
             tracing::warn!("a check of the NODE_OPTIONS modules of a base timed out");
             return None;
         }
-        // The process closed its output, so only its root is left to end.
-        process.started();
         output.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
 
-fn text(mut stdout: ChildStdout) -> Option<String> {
-    let mut text = String::new();
-    stdout.read_to_string(&mut text).ok()?;
-    Some(text)
+fn text(stdout: ChildStdout) -> Option<String> {
+    let mut stdout = BufReader::new(stdout);
+    let mut text = Vec::new();
+    while !text.ends_with(END.as_bytes()) && stdout.read_until(b'\n', &mut text).ok()? > 0 {}
+    Some(String::from_utf8_lossy(&text).into_owned())
 }
