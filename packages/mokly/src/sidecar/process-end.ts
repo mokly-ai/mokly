@@ -9,7 +9,9 @@ const interval = 100;
  * such a port open, for example to its module hooks, and the process would
  * then wait for the kill of the pool. Work that the consumer still runs, such
  * as a file write, a timer, or a child process, keeps the process, and a
- * process that nothing keeps ends before this does. `own` names the resources
+ * process that nothing keeps ends before this does. Node does not report work
+ * in a worker thread or in its thread pool, which an open port then does not
+ * protect. `own` names the resources
  * of the sidecar's own streams, and `drain` waits until they are written.
  */
 export async function endIdleProcess(

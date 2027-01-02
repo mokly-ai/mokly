@@ -29,7 +29,7 @@ owns catalogue decisions, caching, invalidation, comparison, and output.
   descendants, and in Serve also after 500 renders, under the
   [memory sampling](./mokly-sidecar-memory.md) rules. Finish in-flight work
   before recycling. Reload generations on demand.
-- `shutdown` drains in-flight work. The sidecar then ends when nothing keeps it, or ends itself after half a second in which only open message ports, such as those of a module hook, kept it. The binary kills survivors after two seconds.
+- `shutdown` drains in-flight work. The sidecar then ends when nothing keeps it, or ends itself after half a second in which only open message ports, such as those of a module hook, kept it. Node does not report work in a worker thread or in its thread pool, so beside an open port such work gets only that half second. The binary kills survivors after two seconds.
 
 A sidecar never outlives its binary, on every platform. Pipe closure or parent
 death terminates even a blocked render. PostCSS children use the same

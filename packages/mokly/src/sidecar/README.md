@@ -22,7 +22,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which `src/sidecar.ts` calls when its request loop is over. It ends the
   process after half a second in which only message ports kept it alive, and
   leaves it alone while a file, a timer, a socket or a child of the consumer
-  is active. `drained` waits until a stream is written.
+  is active. Node does not report work in a worker thread or in its thread
+  pool, so that work does not hold the end back. `drained` waits until a stream is written.
 - [`src/sidecar/heap_growth.ts`](./heap_growth.ts) holds
   `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
   `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
