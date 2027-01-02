@@ -78,6 +78,7 @@ function Highlight({
     },
     comparisonActive: false,
     data: DATA,
+    delivery: { status: "ready" },
     highlightRef,
     invalidSelection: false,
     views: VIEWS,

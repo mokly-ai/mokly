@@ -3,6 +3,7 @@
  * that decides which usage of a session the viewer's rules read.
  */
 
+import type { MountedFrame } from "@mokly/frame";
 import { FrameError, frameUsage } from "@mokly/frame/internal";
 import type { CatalogueUsage, ComponentRangeRecord } from "@mokly/model";
 
@@ -63,6 +64,13 @@ export function frameEntryKeys(session: ShellFrameSession): readonly string[] {
     .map((instance) => instance.key);
 }
 
+/** No usable frame of a request's scope holds the instance that it names. */
+export class AbsentInstanceError extends FrameError {
+  constructor() {
+    super("missing-instance");
+  }
+}
+
 /** Resolve every exact reference before an inspection presentation mutates. */
 export function matchFrameInstances(
   sessions: readonly ShellFrameSession[],
@@ -74,7 +82,7 @@ export function matchFrameInstances(
         matchesFrameInstance(candidate, instance) &&
         frameHasInstance(candidate, instance.key),
     );
-    if (!session) throw new FrameError("missing-instance");
+    if (!session) throw new AbsentInstanceError();
     return { session, key: instance.key };
   });
 }
@@ -225,4 +233,17 @@ export function currentFrameCapture(
     session.usageRevision === capture.usageRevision &&
     registry.values().includes(session)
   );
+}
+
+/** The mount of a matched frame. A frame that failed holds no instance. */
+export async function loadedFrame(
+  registry: ShellFrameRegistry,
+  capture: ShellFrameCapture,
+): Promise<MountedFrame> {
+  try {
+    return await capture.session.ready;
+  } catch (error) {
+    if (currentFrameCapture(registry, capture)) throw new AbsentInstanceError();
+    throw error;
+  }
 }

@@ -132,7 +132,7 @@ test("a highlight that comes back asks again for a mode that the frame did not c
   const third = frame(registry, "third");
   third.session.ready = Promise.reject(new FrameError("limit"));
   delete first.answers.highlight;
-  assert.equal(await outcomeOf(third.highlight()), "limit");
+  assert.equal(await outcomeOf(third.highlight()), "missing-instance");
   held.reject(new FrameError("limit"));
   await outcome;
   assert.equal(inspection.current(claim), true);

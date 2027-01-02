@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from "react";
 
 import type { FrameEvent } from "@mokly/frame";
 
+import type { DetailDelivery } from "./data_requests.js";
 import type { ShellFrameGeometryController } from "./frame_geometry_controller.js";
 import type { ShellInspectionClaim } from "./frame_inspection_types.js";
 import {
@@ -25,10 +26,13 @@ import type { InspectedEntry, InspectedView } from "./workspace_data.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
 export const WAITING_REASON = "Waiting for the component preview.";
+const FAILED_REASON = "This preview could not be loaded.";
 
 export interface WorkspaceInspectionContext {
   comparisonActive: boolean;
   data: InspectedEntry;
+  /** The delivery of the route's details; absent when the route has none. */
+  delivery: DetailDelivery | undefined;
   invalidSelection: boolean;
   views: readonly InspectedView[];
 }
@@ -69,6 +73,8 @@ export interface WorkspaceInspectionResult {
 export interface InspectionAvailability {
   available: boolean;
   reason?: string;
+  /** The preview has not arrived yet, which keeps a highlight that is on. */
+  undelivered?: true;
 }
 
 interface PresentationInput {
@@ -78,6 +84,38 @@ interface PresentationInput {
   focus?: HighlightFocus | undefined;
   registry: ShellFrameRegistry;
   sessions: readonly ShellFrameSession[];
+}
+
+/**
+ * Explain a preview that has not arrived. Only a view that lacks its details
+ * names their state: after a failed refresh, a held view still loads its frame.
+ */
+function undelivered({
+  data,
+  delivery,
+}: WorkspaceInspectionContext): InspectionAvailability {
+  return {
+    available: false,
+    reason: undeliveredReason(
+      data.viewUsagePending ? delivery?.status : undefined,
+    ),
+    undelivered: true,
+  };
+}
+
+function undeliveredReason(
+  status: DetailDelivery["status"] | undefined,
+): string {
+  switch (status) {
+    case "failed":
+      return FAILED_REASON;
+    case "checking":
+    case "loading":
+    case "ready":
+    case "replaced":
+    case undefined:
+      return WAITING_REASON;
+  }
 }
 
 /** Explain the exact reason the current visible workspace cannot inspect. */
@@ -98,7 +136,7 @@ export function inspectionAvailability(
       reason: "Component inspection is unavailable for this view.",
     };
   if (sessions.some((session) => session.status === "error"))
-    return { available: false, reason: "This preview could not be loaded." };
+    return { available: false, reason: FAILED_REASON };
   if (
     sessions.length !== input.views.length ||
     sessions.some(
@@ -108,17 +146,17 @@ export function inspectionAvailability(
         session.usage.status === "pending",
     )
   )
-    return { available: false, reason: WAITING_REASON };
+    return undelivered(input);
   if (
     input.views.some((view) => !view.usage) ||
     sessions.some((session) => !validFrameUsage(session))
   )
-    return {
-      available: false,
-      reason: input.data.viewUsagePending
-        ? WAITING_REASON
-        : "Component inspection is unavailable for this view.",
-    };
+    return input.data.viewUsagePending
+      ? undelivered(input)
+      : {
+          available: false,
+          reason: "Component inspection is unavailable for this view.",
+        };
   if (
     !sessions.some(
       (session) =>
@@ -134,10 +172,10 @@ export function inspectionAvailability(
 
 /**
  * An unavailable inspection, also in a shown compare mode, ends the
- * highlight, unless the preview is still loading.
+ * highlight, unless the preview has not arrived yet.
  */
 export function endsHighlight(availability: InspectionAvailability): boolean {
-  return !availability.available && availability.reason !== WAITING_REASON;
+  return !availability.available && !availability.undelivered;
 }
 
 /**
