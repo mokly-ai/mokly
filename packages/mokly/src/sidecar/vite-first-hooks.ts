@@ -12,8 +12,10 @@ let placed: ModuleHooks | undefined;
  */
 export function placeFirst(hooks: RegisterHooksOptions): void {
   if (!first) {
+    // A package that Vite loads can have replaced the function before.
+    const active = nodeModule.registerHooks;
     nodeModule.registerHooks = (options) => {
-      const registered = register(options);
+      const registered = active(options);
       place();
       return registered;
     };
