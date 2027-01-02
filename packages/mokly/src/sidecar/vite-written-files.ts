@@ -19,9 +19,10 @@ const writers = {
 
 /**
  * The state of each file after the last call of this process that wrote it, by the real path.
- * A descriptor can still write, so a file that a call opened has no state.
+ * A descriptor can still write, so a file that a call opened has no state. The state of a file
+ * that nobody can read, such as a link that leads back to itself, is `null`.
  */
-const written = new Map<string, string | undefined>();
+const written = new Map<string, string | null | undefined>();
 const realPath = fs.realpathSync.native;
 const { statSync } = fs;
 let observed = false;
@@ -37,9 +38,9 @@ export function wroteFile(file: string): boolean {
 
 /** Whether `file`, a real path, still has the text that this process wrote. */
 export function madeFile(file: string): boolean {
-  if (!written.has(file)) return false;
   const state = written.get(file);
-  return state === undefined || state === fileState(file);
+  if (state === undefined) return written.has(file);
+  return state !== null && state === fileState(file);
 }
 
 /** Whether the code of this process wrote a file. */
@@ -91,9 +92,13 @@ function observe(target: object, name: string, place: number): void {
   Reflect.set(target, name, observed);
 }
 
-function fileState(file: string): string | undefined {
-  const stat = statSync(file, { bigint: true, throwIfNoEntry: false });
-  return stat && [stat.ino, stat.size, stat.mtimeNs].join(" ");
+function fileState(file: string): string | null {
+  try {
+    const { ino, size, mtimeNs } = statSync(file, { bigint: true });
+    return [ino, size, mtimeNs].join(" ");
+  } catch {
+    return null;
+  }
 }
 
 /** Keep `file`, or each file below this folder that the call took from `source`. */
