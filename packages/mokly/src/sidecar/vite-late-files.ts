@@ -4,6 +4,7 @@ import path from "node:path";
 import { layoutDigest } from "./layout-facts.js";
 import { linkedPaths } from "./link-routes.js";
 import type { ModulePaths } from "./module-paths.js";
+import { withNativeFiles } from "./storybook-vite-files.js";
 import {
   choiceFiles,
   failedPlaces,
@@ -56,7 +57,7 @@ const chosen = new Map<string, { changed: number; used: number }>();
 
 /** Keep the change time and the bytes of a file when Node first selects it. */
 export function keepFirst(file: string): void {
-  for (const { real } of firstReads(file))
+  for (const { real } of withNativeFiles(() => firstReads(file)))
     if (!loaded.has(real)) loaded.set(real, changeTime(real));
 }
 
@@ -80,8 +81,9 @@ export function keepChoices(
   lookups: readonly Lookup[],
   file: string,
 ): string[] {
-  const files = lookups.flatMap((lookup) =>
-    keepStates(choiceFiles(paths, lookup, file)),
+  // A Storybook setup can write what it finds, so these reads are not its own.
+  const files = withNativeFiles(() =>
+    lookups.flatMap((lookup) => keepStates(choiceFiles(paths, lookup, file))),
   );
   files.forEach(keepChosen);
   return [...new Set(files)];
