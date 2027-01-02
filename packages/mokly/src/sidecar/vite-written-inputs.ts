@@ -20,13 +20,17 @@ export async function writtenInputs(
     if (
       inside(paths.sourceRoot, file) &&
       paths.repositoryOwned(file) &&
-      (await made(file, digest))
+      (await wroteDigest(file, digest))
     )
       names.add(paths.name(file));
   return names.size ? { writtenInputs: [...names].sort() } : {};
 }
 
-async function made(file: string, digest: string | null): Promise<boolean> {
+/** Whether this process wrote the text with this digest that `file` has now. */
+export async function wroteDigest(
+  file: string,
+  digest: string | null,
+): Promise<boolean> {
   try {
     const real = fs.realpathSync.native(file);
     return madeFile(real) && (await fileDigest(real)) === digest;

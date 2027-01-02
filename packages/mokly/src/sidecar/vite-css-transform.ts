@@ -14,10 +14,9 @@ import { shareLateLoads } from "./vite-late-loads.js";
 import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
-import { recordNestedInputs } from "./vite-nested-inputs.js";
+import { keepFailedReports, recordNestedInputs } from "./vite-nested-inputs.js";
 import type { CheckedSetup } from "./vite-nested-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
-import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { RequestWrites } from "./vite-request-writes.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
@@ -180,7 +179,7 @@ export class ViteCssTransform {
       try {
         await environment.transformRequest(`/@fs/${active.id}`);
       } catch (error) {
-        keepViteReports(setup.pluginReports, input, environment, active.id);
+        await keepFailedReports(setup, input, environment, active.id);
         throw error;
       }
       const dependencies: ViteCssResult["dependencies"] = {};

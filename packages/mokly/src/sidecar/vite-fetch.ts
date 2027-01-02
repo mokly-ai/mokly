@@ -18,8 +18,8 @@ import {
   resolveViteJsxSource,
   resolveViteLibrary,
 } from "./vite-module-resolve.js";
+import { keepFailedReports, keepViteReports } from "./vite-nested-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
-import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { ViteStylesheetValues } from "./vite-stylesheet-values.js";
@@ -197,6 +197,7 @@ export function createViteFetch(
           }),
         });
         for (const read of reads) retain(read);
+        reports.nested.bundled.add(result.id);
         keepViteReports(reports, input, environment, result.id, reads);
         for (const lookups of reports.lookups(environment, result.id))
           keepViteLookups(input.paths, lookups);
@@ -216,7 +217,13 @@ export function createViteFetch(
       // Vite adds no id to a load error, so a module that it resolved gives its own.
       // An import that Vite did not resolve keeps its written specifier as id.
       const id = environment.moduleGraph.urlToModuleMap.get(viteId(url))?.id;
-      if (id) keepViteReports(reports, input, environment, id);
+      if (id)
+        await keepFailedReports(
+          { pluginReports: reports },
+          input,
+          environment,
+          id,
+        );
       const file = id ? viteFile(id) : undefined;
       const resolved = file
         ? fs.existsSync(file)

@@ -130,46 +130,46 @@ move of a person.
 ## Changes During A Vite Request
 
 Vite and its plugins keep four kinds of file in memory: a file that a plugin transforms with
-`transformRequest`, a file whose compiler options an imported workspace package uses, a [file
-that a plugin loads through Node](./mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node),
-and a [file that a setup finds](./mokly-vite-adapter-setups.md#files-that-a-setup-finds-with-requireresolve).
-Such a file can change while a `bundle` or `transformViteCss` request runs. A person can save it,
-or a plugin can write it each time. Mokly cannot see who did, so the earlier requests decide.
+`transformRequest`, with the files that the plugins report for it, a file whose compiler options
+an imported workspace package uses, a [file that a plugin loads through
+Node](./mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node), and a [file that a
+setup finds](./mokly-vite-adapter-setups.md#files-that-a-setup-finds-with-requireresolve). Such a
+file can change while a `bundle` or `transformViteCss` request runs. A person can save it, or a
+plugin can write it each time. Mokly cannot see who did it, so the earlier requests decide.
 
-- The first change counts as an edit. The request reports the state that it read, so
-  Serve builds again. A sidecar process that keeps the earlier state does not answer
-  the next request, and a new process answers it.
-- A change is an expected write when the last `bundle` request, or the last request for
-  the same stylesheet, also changed the file. It is one too when the last request of
-  another kind made an expected write to the file. The file then takes its state at the
-  end of the request. No rebuild follows, and the process stays. Vite reads a file of
-  `transformRequest` again for the next request. Another process that keeps an earlier
-  state takes the state that the write left. When a module of the last bundle also uses
-  the file, a write in a stylesheet request changes an input of that bundle. So Serve
-  builds again in a new process.
-- Two requests of one build can each make an expected write to one file. The kept result
-  of a stylesheet that makes such writes then takes the state that a later expected write
-  left, and the stylesheet does not compile again. After any other change to the file, such
-  as a save, it compiles again. So does a stylesheet that only reads the file.
-- A failed request follows the same rule. An expected write starts no next attempt,
-  because each attempt would write the file and fail again.
+- The first change counts as an edit. The request reports the state that it read, so Serve builds
+  again. A new process answers the next request in place of one that keeps the earlier state.
+- A change is an expected write when the last `bundle` request, or the last request for the same
+  stylesheet, also changed the file. It is one too when the last request of another kind made an
+  expected write to the file. The file then takes its state at the end of the request. No rebuild
+  follows, and the process stays. Vite reads a file of `transformRequest` again for the next
+  request. Another process that keeps an earlier state takes the state that the write left. When a
+  module of the last bundle also uses the file, a write in a stylesheet request changes an input
+  of that bundle. So Serve builds again in a new process.
+- Two requests of one build can each make an expected write to one file. The kept result of a
+  stylesheet that makes such writes then takes the state that a later expected write left, and the
+  stylesheet does not compile again. After any other change to the file, such as a save, it
+  compiles again. So does a stylesheet that only reads the file.
+- A failed request follows the same rule. An expected write starts no next attempt, because each
+  attempt would write the file and fail again.
+- A plugin's own write to a file that it reported before for a module of `transformRequest` is no
+  edit. The request leaves the file out of its inputs, and no rebuild starts.
 
-The [`expectedWrites`](../../packages/mokly/src/generated/sidecar/ExpectedWrites.ts) field
-of a request names these files, and `changedLayouts` of its reply gives each changed file
-with its state at the end. A side that Serve does not watch sends no `expectedWrites`,
-and each file takes its state at the end, because no rebuild follows.
+The [`expectedWrites`](../../packages/mokly/src/generated/sidecar/ExpectedWrites.ts) field of a
+request names these files, and `changedLayouts` of its reply gives each changed file with its
+state at the end. A side that Serve does not watch sends no `expectedWrites`, and each file takes
+its state at the end, because no rebuild follows.
 
-The second save of a person who saves the same file during two equal requests in a row
-counts as an expected write too. For a file of `transformRequest`, the save shows with
-the next edit of the stylesheet, and Serve sees no later save of the file until then. For
-a compiler option, Vite keeps the earlier option until the next save of its file. For
-another file that decides the layout of a workspace package, each stylesheet that writes
-the file shows the save with its next edit. A plugin that keeps text in its own memory can
-also show the earlier text after an expected write.
+The second save of a person who saves the same file during two equal requests in a row counts as
+an expected write too. For a file of `transformRequest`, the save shows with the next edit of the
+stylesheet, and Serve sees no later save of the file until then. For a compiler option, Vite keeps
+the earlier option until the next save of its file. For another file that decides the layout of a
+workspace package, each stylesheet that writes the file shows the save with its next edit. A
+plugin that keeps text in memory can also show the earlier text then.
 
-Decision: the earlier requests decide. Rejected: each change counts as an edit, because a
-plugin that writes the file then starts a new process and a rebuild without end. Rejected:
-each change counts as a write of a plugin, because Serve then does not show a save.
+Decision: the earlier requests decide. Rejected: each change counts as an edit, because a plugin
+that writes the file then starts a new process and a rebuild without end. Rejected: each change
+counts as a write of a plugin, because Serve then does not show a save.
 
 ## Configuration Changes
 

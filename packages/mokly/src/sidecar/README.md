@@ -1611,6 +1611,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   expected write changed. `reported` keeps these states, and `nestedInputsChanged`
   compares them before the next request. After a failure, `keepLoadedInputs` keeps the
   states of the files that the request loaded first.
+  The plugins can report more files for such a module, with `this.addWatchFile` or
+  `this.load`. `VitePluginReports.ofModules` gives the maps with these reports, and the
+  maps keep the states. `recordNestedInputs` adds these files to a stylesheet.
+  `recordBundleReports` adds those of every bundle so far to a bundle, after its last
+  graph compiled, so that it sees each expected write. `keepFailedReports` gives them to
+  a failed request, because such a file can be the cause. `wroteReport` leaves out a file
+  that this process wrote after its report, so that such a plugin starts no rebuild.
 - [`vite-late-loads.ts`](./vite-late-loads.ts) records the repository
   [files that a plugin loads through Node](../../../../docs/protocol/mokly-vite-adapter-setups.md#files-that-a-plugin-loads-through-node).
   Node runs no resolve hook for a `require` that it answered before. So `startRequire`

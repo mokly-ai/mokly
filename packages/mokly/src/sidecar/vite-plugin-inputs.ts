@@ -35,7 +35,7 @@ function hookReports(): HookReports {
 export class VitePluginReports {
   readonly nested = new ViteNestedTransforms();
   private readonly skipped = new Set<string>();
-  private readonly environments = new WeakMap<
+  private readonly environments = new Map<
     Environment,
     Map<string, ModuleReports>
   >();
@@ -121,6 +121,13 @@ export class VitePluginReports {
       for (const [file, digest] of files)
         if (!collected.has(file)) collected.set(file, digest);
     return collected;
+  }
+
+  /** The reports of each of these modules, in the maps that keep their states. */
+  *ofModules(ids: Iterable<string>): Generator<Reports> {
+    for (const environment of this.environments.keys())
+      for (const id of ids)
+        for (const { files } of this.reachable(environment, id)) yield files;
   }
 
   /** The lookups behind the transform of a module, which later requests reuse. */
@@ -229,19 +236,6 @@ export class VitePluginReports {
       return loaded;
     };
   }
-}
-
-/** Give the request each reported file of a module, except the files that it read itself. */
-export function keepViteReports(
-  reports: VitePluginReports,
-  { pluginInputs }: ViteInputs,
-  environment: Environment,
-  id: string,
-  reads: readonly string[] = [],
-): void {
-  for (const [file, digest] of reports.forModule(environment, id))
-    if (!reads.includes(file) && !pluginInputs.has(file))
-      pluginInputs.set(file, digest);
 }
 
 function reportFile(input: ViteInputs, file: string): string | undefined {

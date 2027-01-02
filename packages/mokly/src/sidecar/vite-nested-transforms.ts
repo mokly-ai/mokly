@@ -14,9 +14,16 @@ import { viteFile } from "./vite-urls.js";
 export class ViteNestedTransforms {
   /** The modules whose hooks run now, from the outer to the inner one. */
   private readonly hook = new AsyncLocalStorage<readonly string[]>();
-  private readonly ids = new Set<string>();
+  /** The module that each running `transformRequest` loads, also when it fails. */
+  private readonly request = new AsyncLocalStorage<{
+    id: string | undefined;
+  }>();
+  /** The modules that a plugin hook transformed. */
+  readonly ids = new Set<string>();
   /** The state of each file that a stylesheet request reported, after the last one. */
   readonly reported = new Map<string, string | null>();
+  /** The modules of each bundle so far. */
+  readonly bundled = new Set<string>();
   /** The stylesheets that a request transformed. */
   private readonly stylesheets = new Set<string>();
   /** The modules that the hooks of a module ever transformed, by its id. */
@@ -31,22 +38,36 @@ export class ViteNestedTransforms {
     const transform = container.transform.bind(container);
     const resolveId = container.resolveId.bind(container);
     const request = environment.transformRequest.bind(environment);
-    container.load = (...args) => run(args[0], () => load(...args));
+    container.load = (...args) => {
+      const request = this.request.getStore();
+      if (request) request.id ??= args[0];
+      return run(args[0], () => load(...args));
+    };
     container.transform = (...args) => run(args[1], () => transform(...args));
     container.resolveId = (...args) => run(args[1], () => resolveId(...args));
     environment.transformRequest = async (url, ...rest) => {
-      const result = await request(url, ...rest);
       const callers = hook.getStore();
-      if (!callers) return result;
-      const module = await environment.moduleGraph.getModuleByUrl(url);
-      if (!module?.id) return result;
-      this.ids.add(module.id);
-      for (const caller of callers) {
-        const requested = this.requested.get(caller) ?? new Set();
-        this.requested.set(caller, requested.add(module.id));
+      if (!callers) return request(url, ...rest);
+      const loaded: { id: string | undefined } = { id: undefined };
+      try {
+        const result = await this.request.run(loaded, () =>
+          request(url, ...rest),
+        );
+        loaded.id =
+          (await environment.moduleGraph.getModuleByUrl(url))?.id ?? loaded.id;
+        return result;
+      } finally {
+        if (loaded.id) this.note(loaded.id, callers);
       }
-      return result;
     };
+  }
+
+  private note(id: string, callers: readonly string[]): void {
+    this.ids.add(id);
+    for (const caller of callers) {
+      const requested = this.requested.get(caller) ?? new Set();
+      this.requested.set(caller, requested.add(id));
+    }
   }
 
   /** Let Vite read each of these modules again. A plugin can still keep its text. */
@@ -65,21 +86,27 @@ export class ViteNestedTransforms {
   }
 
   /**
-   * The files of the modules that the hooks of a stylesheet transformed, for each
-   * stylesheet request so far and for the one of `stylesheet`. A plugin can keep
-   * their text for a later stylesheet.
+   * The modules that the hooks of a stylesheet transformed, for each stylesheet
+   * request so far and for the one of `stylesheet`. A plugin can keep their text for a
+   * later stylesheet.
    */
-  stylesheetFiles(
-    stylesheet: string,
-    values: ViteStylesheetValues,
-  ): Set<string> {
+  ofStylesheets(stylesheet: string): Set<string> {
+    return this.requestedBy(this.stylesheets.add(stylesheet));
+  }
+
+  /** The modules that the hooks of the bundles so far transformed. */
+  ofBundles(): Set<string> {
+    return this.requestedBy(this.bundled);
+  }
+
+  private requestedBy(modules: ReadonlySet<string>): Set<string> {
     const ids = new Set<string>();
-    const callers = new Set(this.stylesheets.add(stylesheet));
+    const callers = new Set(modules);
     for (const caller of callers)
       for (const id of this.requested.get(caller) ?? []) {
         ids.add(id);
         callers.add(id);
       }
-    return this.files(values, ids);
+    return ids;
   }
 }

@@ -14,6 +14,7 @@ import { recordBundleInputs, startLateLoads } from "./vite-late-inputs.js";
 import { settleLayouts } from "./vite-layout-inputs.js";
 import type { ChangedLayout } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
+import { recordBundleReports } from "./vite-nested-inputs.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteInputs } from "./vite-plugin.js";
@@ -146,6 +147,7 @@ export class ViteContexts {
       // A plugin of this graph can keep what another graph loaded, and a module of the graph
       // that a plugin loads is an input of other modules too.
       recordBundleInputs(compile);
+      await recordBundleReports(open, compile, writes);
       const { snapshot } = open.setup;
       if (!snapshot) continue;
       const { directories, layouts, inputs } = compile.metadata;
