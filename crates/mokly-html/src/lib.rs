@@ -95,6 +95,9 @@ mod control_tests;
 #[path = "_tests_/control_tier_sweep_tests.rs"]
 mod control_tier_sweep_tests;
 #[cfg(test)]
+#[path = "_tests_/failed_loads_tests.rs"]
+mod failed_loads_tests;
+#[cfg(test)]
 #[path = "_tests_/foreign_plaintext_tests.rs"]
 mod foreign_plaintext_tests;
 #[cfg(test)]

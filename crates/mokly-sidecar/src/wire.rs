@@ -66,6 +66,15 @@ pub struct RemoteError {
     )]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub changed_layouts: BTreeMap<String, Option<String>>,
+    /// The repository files that Node loaded for a failed render of a base, as a failed story gives
+    /// them.
+    #[serde(
+        rename = "repositoryLoads",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub repository_loads: BTreeMap<String, String>,
 }
 
 /// Exactly one response outcome; raw JSON is decoded using the pending method.
@@ -188,6 +197,7 @@ impl Response {
                 message: error.message,
                 lookups: error.lookups,
                 changed_layouts: error.changed_layouts,
+                repository_loads: error.repository_loads,
             }),
             Self::Success { result, .. } => Ok(result),
         }

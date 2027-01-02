@@ -64,13 +64,19 @@ export function workingInputs(paths: ModulePaths): ViteEnvInput[] {
   }));
 }
 
-/** The names of the files in whose place the base got another file or an error for `importers`. */
-export function replacedFiles(importers: Iterable<string>): string[] {
-  return replaced.size
-    ? [...importers].flatMap((file) => [
-        ...(replaced.get(realFile(file)) ?? []),
-      ])
-    : [];
+/**
+ * The names of the files in whose place the base got another file or an error for `importers`, and
+ * for each importer that is `callerless`.
+ */
+export function replacedFiles(
+  importers: Iterable<string>,
+  callerless: (importer: string) => boolean,
+): string[] {
+  if (!replaced.size) return [];
+  const known = new Set([...importers].map(realFile));
+  return [...replaced]
+    .filter(([importer]) => known.has(importer) || callerless(importer))
+    .flatMap(([, names]) => [...names]);
 }
 
 /** The private name of a repository file of the installation, as the core writes it. */

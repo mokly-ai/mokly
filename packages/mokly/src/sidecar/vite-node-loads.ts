@@ -206,18 +206,25 @@ export function loadedFiles(
   known: (file: string) => boolean,
 ): Record<string, string> {
   const loads: Record<string, string> = {};
-  const callerless = [...unloaded]
-    .filter(
-      ([parent]) =>
-        paths.repositoryOwned(parent) && !sources.has(parent) && !known(parent),
-    )
+  const unknown = callerless(paths, known);
+  const others = [...unloaded]
+    .filter(([parent]) => unknown(parent))
     .flatMap(([, files]) => [...files]);
-  const files = reached([...starts, ...callerless]);
+  const files = reached([...starts, ...others]);
   for (const file of files)
     for (const { real, digest } of sources.get(file) ?? [])
       if (paths.repositoryOwned(real) && (loaded.has(file) || present(real)))
         loads[paths.name(real)] = digest;
   return { ...loads, ...workingLoads(paths, files) };
+}
+
+/** Whether a file is in the place of a caller that nothing tells, as a `createRequire` can name. */
+export function callerless(
+  paths: ModulePaths,
+  known: (file: string) => boolean,
+): (file: string) => boolean {
+  return (file) =>
+    paths.repositoryOwned(file) && !sources.has(file) && !known(file);
 }
 
 /** Whether a file is there now. A module can remove a file that it only resolved. */
