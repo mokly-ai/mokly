@@ -163,3 +163,34 @@ test("a Storybook setup cannot write a file that it read or loaded", async (cont
     );
   }
 });
+
+test("a Storybook setup can write what selects a module that `tsx` loads for it", async (context) => {
+  const main = (name: string, manifest: string) => `import fs from 'node:fs';
+    import { require as load } from 'tsx/cjs/api';
+    load('./tool/${name}', import.meta.url);
+    const manifest = new URL('./tool/${manifest}', import.meta.url);
+    fs.appendFileSync(manifest, ' '.repeat(1 + (Date.now() % 50)));
+    export default { framework: '@storybook/react-vite' };`;
+  for (const [name, manifest] of [
+    ["lib", "lib/package.json"],
+    ["folder.cts", "lib/package.json"],
+    ["name.cts", "package.json"],
+  ] as const) {
+    const fixture = await storySidecar(context, {
+      [`${folder}/main.ts`]: main(name, manifest),
+      [`${folder}/tool/folder.cts`]: "module.exports = require('./lib');",
+      [`${folder}/tool/name.cts`]: "module.exports = require('#lib');",
+      [`${folder}/tool/package.json`]: '{"imports":{"#lib":"./lib/one.cjs"}}',
+      [`${folder}/tool/lib/package.json`]: '{"main":"./one.cjs"}',
+      [`${folder}/tool/lib/one.cjs`]: "module.exports = 1;",
+      [story]: storySource('"story"'),
+    });
+    const result = await fixture.compile();
+    assert.equal(
+      await renderStory(fixture.worker.sidecar, result),
+      "<output>story</output>",
+      name,
+    );
+    await fixture.worker.sidecar.call("shutdown");
+  }
+});
