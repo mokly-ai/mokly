@@ -7,6 +7,7 @@ import type {
 } from "node:module";
 import { fileURLToPath } from "node:url";
 
+import { resolveBaseFile } from "./base-modules.js";
 import { answerResolve, registerSideHooks } from "./base-resolve-hooks.js";
 import { hookResolves } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -23,7 +24,6 @@ import {
   mappedSide,
   nativeRequire,
   required,
-  resolveNodeFile,
   sideModule,
 } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
@@ -230,12 +230,11 @@ function selectModule(
       resolveConfigModule(specifier, context, nextResolve, query);
     if (!paths) return next(specifier, context);
     // Node keeps these modules, so a page gets the instance that the setup loaded.
-    return specifier.startsWith("#")
-      ? resolveNodeFile(paths, specifier, context, {
-          next,
-          native: (run) => active.exit(run),
-        })
-      : sideModule(paths, specifier, context, next(specifier, context));
+    const native: NodeResolve["native"] = (run) => active.exit(run);
+    return resolveBaseFile(
+      { paths, ...authoredImport(specifier, context), next, native },
+      specifier.startsWith("#") ? undefined : () => next(specifier, context),
+    );
   });
 }
 

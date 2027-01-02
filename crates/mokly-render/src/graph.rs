@@ -202,6 +202,7 @@ impl JavaScriptGraph {
                     pool: self.runtime.pool.clone(),
                     generation: generation.id.clone(),
                     source_root: side.source_root.clone(),
+                    tree: assets.clone(),
                     _lease: generation.lease.clone(),
                 }),
                 cache.clone(),

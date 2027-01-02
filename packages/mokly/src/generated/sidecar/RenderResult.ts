@@ -33,6 +33,7 @@ instances: Array<InstanceDraft>,
 slots: Array<SlotDraft>,
 /**
  * The repository files that Node loaded for the modules of this render, with the digest of
- * the bytes that it loaded. A base takes a head render only when its files are equal.
+ * the bytes that it loaded. A base takes a head render only when its files are equal. A base
+ * also gives the files of the working tree that decided its loads, by their private names.
  */
 repositoryLoads?: { [key in string]: string }, };

@@ -10,19 +10,16 @@ defines which repository files an installed package gets on each
 
 Under the Vite adapter, Node loads each
 [external dependency](./mokly-vite-adapter.md#module-graph) and its imports.
-On the base, the repository mapping also applies to these imports. When Node
-selects a file of another repository root, it loads the file with the same
-relative path in the base sources. This covers `import`, `import()`, `require`,
-`require.resolve`, and a computed name, also when the Vite setup loads the
-package first. So the base also loads a PostCSS plugin that the config names as
-text, which Vite looks up with `require.resolve`.
+On the base, the [rule for repository files](./mokly-base-repository-files.md)
+gives the files of these imports, also when the Vite setup loads the package
+first. So the base also loads a PostCSS plugin that the config names as text,
+which Vite looks up with `require.resolve`. These rules apply too:
 
 - A package import of a file in the base sources uses a result inside these
   sources first. Otherwise, it starts at the matching folder of the selected
   installation. The base manifest gives the target of a `#` import.
-- [Step 4 of the source rule](./mokly-comparison-packages.md#workspace-package-sources)
-  gives the file. When the base lacks the build, Node loads the source as it
-  is. A `.tsx` or `.jsx` source, or a TypeScript source in a Node release
+- When the base loads the source of a build that it lacks, Node loads the source
+  as it is. A `.tsx` or `.jsx` source, or a TypeScript source in a Node release
   without type stripping, fails with
   `module {path} has no build in this side, and Node cannot load its source {source}`.
   A source that the project loads with the `require` of `tsx` does not fail,
@@ -33,16 +30,9 @@ text, which Vite looks up with `require.resolve`.
   For a folder of the base sources, the matching folder of the selected
   installation counts too. It comes after the base sources themselves, and before
   the next folder of the caller.
-- The base never loads the file of the working tree in place of a missing one.
-  The one exception is a file that code in the process of the base wrote with
-  `node:fs`. An installed package can write a module into the working tree and
-  then load it, and no commit has that module. A build that another process
-  writes, such as a compiler in watch mode, stays missing, also when it is newer
-  than the package that loads it. So does a file that a child process or native
-  code wrote.
-- Before Node 24.15, a `require.resolve` of an installed package still gives the
-  path of the working tree when the base has no file at that path. Later releases
-  fail the lookup.
+- Before Node 24.15, a `require.resolve` of an installed package gives the path of
+  the working tree when the base has no file at that path, also for a changed
+  package. Later releases follow the rule.
 
 ## React In A Package Of The Setup
 
@@ -73,9 +63,10 @@ their installed module. The files are no imports of the module graph, so a
 stylesheet among them links to no document. The head keys do not hold them, and
 the comparison renders both sides of such a document.
 
-Only a file that the base commit has is such an input. A module can write a file
-while it runs, and find it with `require.resolve`. That file is an output, and its
-bytes can differ in each run.
+Only a file that the base commit has, and a file of the working tree that
+[decides a load](./mokly-base-repository-files.md#evidence), is such an input. A
+module can write a file while it runs, and find it with `require.resolve`. That
+file is an output, and its bytes can differ in each run.
 
 ## Loads During A Render
 
@@ -99,7 +90,9 @@ takes it, also under an equal key.
 
 The base sources can lack such a file, for example a build that Git ignores.
 Then the base also renders the item itself. When that render fails, or when it
-gives a failed story, the base takes the head render.
+gives a failed story, the base takes the head render. It does not do so when the
+base got its own code, or an error, in place of a file that the head loaded. That
+failure is a result of the base.
 
 The record holds no failed lookup. So a file that only the base has, and for
 which the head render looked without success, causes no base render.

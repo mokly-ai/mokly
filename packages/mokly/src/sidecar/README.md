@@ -1413,11 +1413,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   request through `reportMainLoad`.
   [`install-state-files.ts`](./install-state-files.ts) lists the files and tells which parts of
   them do not depend on the folder of the checkout.
-  On a base, the same hook uses `resolveNodeFile` of
-  [`vite-node-files.ts`](./vite-node-files.ts) for the other imports of installed
-  packages and of the repository files that Node loads. It maps a file of the
-  working tree or of the base installation to the base sources, and starts a
-  package import of a mapped file at its folder in the installation. `loaderQuery`
+  On a base, the same hook uses `resolveBaseFile` of
+  [`base-modules.ts`](./base-modules.ts) for the other imports of installed
+  packages and of the repository files that Node loads. It applies the
+  [rule for repository files](../../../../docs/protocol/mokly-base-repository-files.md),
+  which the PostCSS process shares. `selectNodeFile` of
+  [`vite-node-files.ts`](./vite-node-files.ts) starts a package import of a mapped
+  file at its folder in the installation, and `sideModule` maps the file that Node
+  selects to the base sources. `loaderQuery`
   gives the query that `tsx` adds to the name of a file, and each mapped name
   keeps it. A module without a file, which only a hook of the project knows,
   stays as it is. So does a file that the base lacks and that this process wrote,
@@ -2117,19 +2120,34 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the working tree for a base.
 - [`src/sidecar/postcss-base-loads.ts`](./postcss-base-loads.ts) holds
   `mapBaseLoads`, the module hooks that give a base its own
-  [repository files](../../../../docs/protocol/mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base)
-  when Node loads them. It uses the mapping of
-  [`vite-node-files.ts`](./vite-node-files.ts). Only a base loads this module.
+  [repository files](../../../../docs/protocol/mokly-base-repository-files.md)
+  when Node loads them. Only a base loads this module.
   [`postcss-own-lookups.ts`](./postcss-own-lookups.ts) marks the lookups of
   Mokly itself, which move their result to the side without the hooks.
-  [`postcss-working-files.ts`](./postcss-working-files.ts) decides when the base
-  takes an ignored file or an unchanged build from the working tree. It reads
-  each file that decides this with `fs`, so that the read evidence has it.
-  [`postcss-ignored-files.ts`](./postcss-ignored-files.ts) asks Git whether a
-  commit can have a file.
-  [`postcss-base-packages.ts`](./postcss-base-packages.ts) selects the file of a
+- [`src/sidecar/base-modules.ts`](./base-modules.ts) holds the
+  [rule for repository files](../../../../docs/protocol/mokly-base-repository-files.md)
+  of a base for the PostCSS process and the Vite process. `resolveBaseFile` asks Node, and
+  it looks on the other side for a path that names no file on the side where Node looks.
+  [`base-packages.ts`](./base-packages.ts) selects the file of a
   workspace package when its manifest on the base has other `exports` or another
-  `main`.
+  `main`. `namedRequest` gives the package that a `#` name stands for, and
+  `missingModule` gives a refused load the code of Node.
+  [`working-tree-files.ts`](./working-tree-files.ts) decides when the base
+  takes an ignored file or an unchanged build from the working tree. `setupFile` gives
+  the same answer to a lookup of a Vite setup, which asks without a module hook.
+  [`working-tree-packages.ts`](./working-tree-packages.ts) finds the workspace package
+  that a request names, also through a build with a manifest of its own.
+  [`ignored-files.ts`](./ignored-files.ts) asks Git whether a commit can have a file.
+  [`working-tree-reads.ts`](./working-tree-reads.ts) keeps the first bytes of each file
+  that decides. It reads them with `fs`, so that the read evidence of PostCSS has them.
+  `requireCurrentReads` of the Vite process asks for a fresh worker when one of them
+  changed, because Node keeps what it loaded.
+  [`working-tree-evidence.ts`](./working-tree-evidence.ts) names these files for the
+  results of the Vite process. `workingLoads` gives those behind a module, and
+  `workingInputs` gives all of them, absent ones too. The files that refused a load
+  belong to the module that asked. `replacedFiles` gives the files in
+  whose place a module on the base got its own code or an error, so that the core takes
+  no head render for a failed one of the base.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
