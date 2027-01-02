@@ -159,6 +159,19 @@ fn a_middle_link_that_moves_during_each_good_build_starts_one_more_build() {
 }
 
 #[test]
+fn a_middle_link_that_becomes_a_folder_during_a_good_build_starts_one_more_build() {
+    let project = linked("nowhere", REPORTED);
+    begin(&project);
+    fs::remove_file(project.at(MIDDLE)).unwrap();
+    fs::create_dir(project.at(MIDDLE)).unwrap();
+    adopt(&project, REPORTED);
+    assert_eq!(middle(&project), Some(Action::Rebuild));
+    begin(&project);
+    adopt(&project, REPORTED);
+    assert_eq!(middle(&project), None);
+}
+
+#[test]
 fn after_a_failed_first_report_a_moved_middle_link_starts_a_rebuild() {
     let project = linked("nowhere", "v1");
     begin(&project);

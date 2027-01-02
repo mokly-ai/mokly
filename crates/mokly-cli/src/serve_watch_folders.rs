@@ -26,20 +26,33 @@ pub(super) fn ways<'d>(
     repository: &Path,
     files: &dyn Observers,
 ) -> TemplateWays {
+    let mut ways = present_ways(folders, repository, files);
+    ways.retain(|written, way| linked(written, way));
+    ways
+}
+
+fn present_ways<'d>(
+    folders: impl IntoIterator<Item = &'d DirectoryDependency>,
+    repository: &Path,
+    files: &dyn Observers,
+) -> TemplateWays {
     let folders: BTreeSet<_> = folders.into_iter().map(|folder| &folder.path).collect();
-    let ways = folders.into_iter().filter_map(|folder| {
+    let ways = folders.into_iter().map(|folder| {
         let written = repository.join(folder);
         let way = present(&written, Limit::Shared, files);
-        let between = |place: &PathBuf| !written.starts_with(place);
-        let linked = way.places.keys().any(between);
-        linked.then_some((written, way))
+        (written, way)
     });
     ways.collect()
 }
 
+fn linked(written: &Path, way: &TemplateWay) -> bool {
+    let mut places = way.places.keys();
+    places.any(|place| !written.starts_with(place))
+}
+
 /// The inputs of the plan of `prepared`. A plugin can read its folder before a link on the way gets
-/// another target in the same build. So the way from the begin of the build counts as the one of the
-/// build, until a change of it during a build started a rebuild.
+/// another target, or becomes a folder, in the same build. So the way from the begin of the build counts
+/// as the one of the build, until a change of it during a build started a rebuild.
 pub(super) fn inputs<'p>(
     prepared: &'p PreparedServe,
     state: &Mutex<State>,
@@ -47,17 +60,21 @@ pub(super) fn inputs<'p>(
 ) -> PlanInputs<'p> {
     let links = serve_watch_rules::links(&prepared.config, files);
     let mut inputs = PlanInputs::of(prepared, links, files);
-    let ways = ways(inputs.directories.iter(), &prepared.config.repo_root, files);
+    let repository = &prepared.config.repo_root;
+    let ways = present_ways(inputs.directories.iter(), repository, files);
     let state = lock(state);
-    for (written, now) in ways {
+    for (written, mut way) in ways {
         let before = state.begun.get(&written).filter(|before| {
             before.limit == Limit::Shared
-                && **before != now
+                && **before != way
                 && !state.moves.counted(Way::Template, &written)
         });
-        let way = before.map(|before| moved_since(before.clone(), &now));
-        let inputs = inputs.template_ways.entry(written);
-        inputs.or_insert_with(|| way.unwrap_or(now));
+        if let Some(before) = before {
+            way = moved_since(before.clone(), &way);
+        }
+        if linked(&written, &way) {
+            inputs.template_ways.entry(written).or_insert(way);
+        }
     }
     inputs
 }
