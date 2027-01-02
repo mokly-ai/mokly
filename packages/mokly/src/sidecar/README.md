@@ -2064,6 +2064,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [path request](../../../../docs/protocol/mokly-imported-styles-postcss.md#path-requests-of-synchronous-requires)
   after Node misses it. `absentCandidates` gives the candidates without a
   file for the read evidence of each result.
+- [`src/sidecar/postcss-import-address.ts`](./postcss-import-address.ts) holds
+  `importAddress`, which answers `import.meta.resolve` of a PostCSS module. It
+  asks Node with the module as the importer, and then moves the address to the
+  side of the module. `observeModulePaths` reads that importer in its resolve
+  hook.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the

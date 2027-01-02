@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { build, transformSync } from "esbuild";
+import { build } from "esbuild";
 
 import { detail } from "./errors.js";
 import { importPath } from "./importer-resolution.js";
@@ -11,10 +11,10 @@ import { ModulePaths } from "./module-paths.js";
 import type { ModuleSources } from "./module-paths.js";
 import { commonJsNames, importedNames } from "./postcss-common-js.js";
 import { moduleBytes } from "./postcss-evidence.js";
+import { importAddress } from "./postcss-import-address.js";
 import { localModule } from "./postcss-local-imports.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
 import { postcssRequireTarget } from "./postcss-require-target.js";
-import { postcssScriptLoaders } from "./postcss-source.js";
 import { resolutionOptions } from "./resolution.js";
 import { bareSpecifier } from "./specifier.js";
 
@@ -119,19 +119,13 @@ function requireLocal(file: string): unknown {
   commonJs.set(file, module);
   dynamicFiles.add(file);
   try {
-    const code = transformSync(moduleBytes(file).toString(), {
-      loader: postcssScriptLoaders[path.extname(file)] ?? "js",
-      format: "cjs",
-      sourcefile: file,
-      define: {
-        "import.meta.url": JSON.stringify(pathToFileURL(file).href),
-        "import.meta.dirname": JSON.stringify(path.dirname(file)),
-        "import.meta.filename": JSON.stringify(file),
-      },
-    }).code;
-    localModule(code, (name, options, missing) =>
-      importProject(file, name, options, missing),
-    )(module, module.exports, context(file).require, path.dirname(file), file);
+    const { require, resolve } = context(file);
+    localModule(
+      moduleBytes(file).toString(),
+      file,
+      (name, options, missing) => importProject(file, name, options, missing),
+      resolve,
+    )(module, module.exports, require, path.dirname(file), file);
     return module.exports;
   } catch (error) {
     commonJs.delete(file);
@@ -216,6 +210,8 @@ export function context(file: string) {
   );
   return {
     require,
+    resolve: (name: unknown, parent?: unknown) =>
+      importAddress(sources, name, file, parent),
     async import(value: unknown, options?: ImportCallOptions) {
       const name = String(value);
       const resolved = name.startsWith("file:")

@@ -39,7 +39,10 @@ and externalizes it, so plugin packages and native bindings run unbundled from t
 `node_modules`; a record-form package name resolves the same way from the
 module's directory. `import.meta.url`, `import.meta.dirname`, and
 `import.meta.filename` of each bundled local source are rewritten to that
-source's real location. CommonJS modules and local `.cts` helpers use
+source's real location. `import.meta.resolve` of each local source gives the
+address that Node gives there, with Node's `import` conditions only. On the
+base side, an address of a repository file or a selected dependency is one of
+that side. A workspace package without a build gives its source. CommonJS modules and local `.cts` helpers use
 `require` conditions, keep Node built-ins, and receive `require`,
 `__dirname`, and `__filename` rooted at the real module path. The module's
 local imports are private, watched stylesheet inputs in the source
