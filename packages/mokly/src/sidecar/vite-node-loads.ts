@@ -30,6 +30,8 @@ const modules = createRequire(import.meta.url);
 const readTimes = new Map<string, number>();
 /** The modules whose own `require` ran. An ES module has none, so each of them is CommonJS. */
 const callers = new WeakSet<NodeJS.Module>();
+/** The first bytes of each manifest that selects a source. Node can keep what it read then. */
+const manifests = new Map<string, { digest: string; read: number }>();
 /** The addresses and files whose bytes Node loaded. A lookup alone gives a file without a load. */
 const loaded = new Set<string>();
 /**
@@ -134,11 +136,14 @@ function recordSource(file: string): void {
     const real = fs.realpathSync.native(file);
     if (installed(real) || !fs.statSync(real).isFile()) return;
     repositoryFile = true;
-    const files = [real, ...manifest(path.dirname(real))];
-    sources.set(
-      file,
-      files.map((real) => ({ real, digest: digest(real) })),
-    );
+    const files = [real, ...manifest(path.dirname(real))].map((real) => ({
+      real,
+      digest: digest(real),
+    }));
+    sources.set(file, files);
+    for (const { real, digest } of files.slice(1))
+      if (!manifests.has(real))
+        manifests.set(real, { digest, read: Date.now() });
   } catch {
     // The load of an unreadable file reports its own error.
   }
@@ -158,6 +163,16 @@ export function firstReads(
 /** When the process read the bytes that `firstReads` gives. */
 export function firstReadTime(file: string): number {
   return readTimes.get(file) ?? Date.now();
+}
+
+/** The first bytes of a manifest that the process read for a source, and the time of that read. */
+export function firstManifest(
+  file: string,
+): { digest: string; read: number } | undefined {
+  const known = manifests.get(file);
+  if (known || !fs.existsSync(file)) return known;
+  const folder = fs.realpathSync.native(path.dirname(file));
+  return manifests.get(path.join(folder, path.basename(file)));
 }
 
 /** The nearest manifest, which selects the file of a package. */
