@@ -20,6 +20,7 @@ function listOf(state: ProjectThreads["state"]): ProjectThreads {
   const nothing = () => undefined;
   return {
     state,
+    listReads: 1,
     failures: new Map(),
     refresh: nothing,
     put: nothing,

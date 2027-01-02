@@ -203,6 +203,12 @@ On a `thread` notice and on each [resync](./live-channel.md#resync), the app
 reads the list again. While a visible tab has no open socket, the app reads
 the list every 15 seconds.
 
+While the [command palette](./viewer-chrome-palette.md#tabs) is open, each of
+these reads that succeeds starts one more read of the archived threads, so a
+thread that another person archives or restores moves to its other group. One
+read of the archived threads runs at a time. A later one that fails keeps the
+list, unless the reader lost access to the threads.
+
 The answer of a write wins over a list read that started before it, and it
 starts one more read. Reason: the answers of two writes can arrive in the
 other order.

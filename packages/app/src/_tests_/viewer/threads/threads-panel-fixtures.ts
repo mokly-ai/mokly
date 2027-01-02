@@ -70,6 +70,7 @@ export async function drawn(t: TestContext, shown: Case = {}) {
         project: shown.project ?? building,
         threads: {
           state: shown.state ?? { status: "ready", value: [cards, footer] },
+          listReads: 1,
           failures: shown.failures ?? new Map(),
           refresh: () => (retries += 1),
           put: () => undefined,

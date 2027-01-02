@@ -28,6 +28,7 @@ async function pressed(branch: string, addressRef: PublicationRef) {
     await import("../../../screens/viewer/threads-host");
   const threads: ProjectThreads = {
     state: { status: "ready", value: [shown] },
+    listReads: 1,
     failures: new Map(),
     refresh: () => undefined,
     put: () => undefined,

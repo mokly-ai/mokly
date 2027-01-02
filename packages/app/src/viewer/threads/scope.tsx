@@ -33,6 +33,8 @@ export interface ThreadControl {
 export interface ProjectThreads {
   /** The active threads, the newest activity first. */
   state: Resource<readonly Thread[]>;
+  /** How many reads of the list succeeded, so that another read can follow. */
+  listReads: number;
   /** The refusal of the last change of a thread, by the thread's ID. */
   failures: ReadonlyMap<string, ApiError>;
   refresh: () => void;
@@ -59,6 +61,7 @@ const browserParts: ThreadsParts = {
 
 const loading: ThreadsShown = {
   threads: { status: "loading" },
+  listReads: 0,
   failures: new Map(),
 };
 
@@ -136,6 +139,7 @@ export function ProjectThreadsScope({
       follow,
       threads: {
         state: shown.threads,
+        listReads: shown.listReads,
         failures: shown.failures,
         refresh,
         put,
@@ -151,6 +155,7 @@ export function ProjectThreadsScope({
 
 const none: ProjectThreads = {
   state: loading.threads,
+  listReads: loading.listReads,
   failures: loading.failures,
   refresh: () => undefined,
   put: () => undefined,

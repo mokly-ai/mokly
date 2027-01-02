@@ -15,6 +15,8 @@ import type { Resource } from "./use-resource";
 export interface ThreadsShown {
   /** The active threads, the newest activity first. */
   threads: Resource<readonly Thread[]>;
+  /** How many reads of the list succeeded, so that another read can follow. */
+  listReads: number;
   /** The refusal of the last change of a thread, by the thread's ID. */
   failures: ReadonlyMap<string, ApiError>;
 }
@@ -95,6 +97,7 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
   const running = new Map<string, ThreadChange>();
   const failures = new Map<string, ApiError>();
   let clock = 0;
+  let listReads = 0;
   let stopped = false;
   let reading = false;
   let queued = false;
@@ -113,7 +116,8 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
   }
 
   function update() {
-    if (!stopped) show({ threads: shown(), failures: new Map(failures) });
+    if (stopped) return;
+    show({ threads: shown(), listReads, failures: new Map(failures) });
   }
 
   async function readList(): Promise<void> {
@@ -128,6 +132,7 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
     try {
       const { items } = await reads.everyThread(projectId);
       listed = { status: "ready", value: items };
+      listReads += 1;
       for (const [id, { at }] of written) if (at < started) written.delete(id);
       follow();
     } catch (caught) {
