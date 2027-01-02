@@ -166,7 +166,7 @@ export default { define: { FILE: JSON.stringify(file) } };`,
   assert.ok(html.includes(`<body>${expected}</body>`), html);
 });
 
-test("a file that a Vite config of a base resolves and removes is an input only where Node runs the hooks", async (context) => {
+test("a Vite config of a base can remove a file that it resolves", async (context) => {
   const fixture = await baseFixture(context);
   await fixture.write(
     "vite.config.mjs",
@@ -178,8 +178,6 @@ fs.rmSync("made.json");
 export default {};`,
   );
   await fixture.write("src/review.mockup.ts", reviewPage('"base"'));
-  if (nodeRunsHooks)
-    return assert.rejects(fixture.compile(), /changed during .* at made\.json/);
   const { html } = await fixture.render(await fixture.compile());
   await fixture.sidecar.call("shutdown");
   assert.match(html, /<body>base<\/body>/);
