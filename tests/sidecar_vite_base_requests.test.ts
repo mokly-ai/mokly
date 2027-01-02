@@ -3,6 +3,7 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  build,
   built,
   load,
   source,
@@ -106,31 +107,55 @@ test("a refused load that a package handles gives the files that decided it at e
   assert.ok(second.rendered.includes(working(".gitignore")));
 });
 
-test("a base that a new process cannot evaluate gives the files that its modules loaded", async (context) => {
-  const theme = "tools/theme.cjs";
-  const fixture = await viteBase(
-    context,
-    `if (process.getBuiltinModule("node:fs").existsSync(__dirname + "/marker")) require("../../${theme}");
-     exports.value = () => "value";`,
-    {},
-    (side) => ({ [theme]: `throw new Error("${side} fails");` }),
-  );
-  const bundle = await fixture.compile();
-  const { generation } = bundle;
-  await fixture.sidecar.call("describe", { generation });
-  await write(path.join(fixture.head, "node_modules/reader/marker"), "");
-  await fixture.replaceWorker();
-  await fixture.sidecar.call("restoreGeneration", {
-    ...bundle,
-    params: fixture.params,
+const theme = "tools/theme.cjs";
+const named = `createRequire(new URL("../tools/none.js", import.meta.url))("lab-local")`;
+for (const [what, file, attempt, message] of [
+  ["a file that a module loaded", theme, "", /base fails/u],
+  ["a build that it refused for the named path", build, named, /differs/u],
+] as const)
+  test(`a base that fails gives ${what}, also when only a new process fails in its evaluation`, async (context) => {
+    const fixture = await viteBase(
+      context,
+      `exports.attempt = () => require("../../${theme}");`,
+      built,
+      (side) => ({
+        [theme]: `throw new Error("${side} fails");`,
+        [source]: side,
+      }),
+    );
+    const marker = path.join(fixture.head, "marker");
+    const page = (top: string, body: string) =>
+      reviewPage(
+        body,
+        `import { existsSync } from "node:fs";
+         import { createRequire } from "node:module";
+         import { attempt } from "reader";
+         ${top}`,
+      );
+    const call = attempt || "attempt()";
+    const fails = (run: Promise<unknown>) =>
+      assert.rejects(
+        run,
+        (error: Error & { repositoryLoads?: Record<string, string> }) => {
+          assert.match(error.message, message);
+          assert.equal(error.repositoryLoads?.[file] === "", file === build);
+          return file in error.repositoryLoads!;
+        },
+      );
+    await fixture.write("src/review.mockup.ts", page("", call));
+    await fails(fixture.show());
+
+    await fixture.write(
+      "src/review.mockup.ts",
+      page(`if (existsSync(${JSON.stringify(marker)})) ${call};`, "attempt"),
+    );
+    const bundle = await fixture.compile();
+    const { generation } = bundle;
+    await fixture.sidecar.call("describe", { generation });
+    await write(marker, "");
+    await fixture.replaceWorker();
+    const { params } = fixture;
+    await fixture.sidecar.call("restoreGeneration", { ...bundle, params });
+    await fails(fixture.sidecar.call("describe", { generation }));
+    await fixture.sidecar.call("shutdown");
   });
-  await assert.rejects(
-    fixture.sidecar.call("describe", { generation }),
-    (error: Error & { repositoryLoads?: Record<string, string> }) => {
-      assert.match(error.message, /base fails/u);
-      assert.ok(error.repositoryLoads?.[theme]);
-      return true;
-    },
-  );
-  await fixture.sidecar.call("shutdown");
-});

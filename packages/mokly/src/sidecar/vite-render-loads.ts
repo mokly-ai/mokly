@@ -5,6 +5,7 @@ import { detail, SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { partOfFile } from "./part-renderers.js";
 import {
+  callerless,
   loadedFiles,
   loadsSince,
   mappedPaths,
@@ -42,26 +43,34 @@ export function withRepositoryLoads<T extends object>(
   handle: string,
   result: T,
 ): T & { repositoryLoads?: Record<string, string> } {
-  const { vite } = generation.compiled;
-  const since = vite && loadsSince();
-  if (!since) return result;
+  const repositoryLoads = renderLoads(generation, handle, true);
+  return Object.keys(repositoryLoads).length
+    ? { ...result, repositoryLoads }
+    : result;
+}
+
+/** The loads of a render. Only a complete one keeps them for the next render of its modules. */
+function renderLoads(
+  generation: Generation,
+  handle: string,
+  complete: boolean,
+): Record<string, string> {
+  const since = generation.compiled.vite && loadsSince();
+  if (!since) return {};
   let known = renders.get(generation);
   if (!known) renders.set(generation, (known = new Map()));
   const file = handle.slice(0, handle.lastIndexOf("#"));
   const roots = rootNames(generation, handle, file);
   const key = JSON.stringify([generation.entryGraphs.get(file), roots]);
-  let loads = known.get(key);
-  if (loads?.since !== since) {
-    const paths = sidePaths(generation);
-    const graph = graphOf(generation, file);
-    const files = loadedFiles(paths, moduleFiles(paths, graph, roots), (file) =>
-      graph.imports.has(paths.name(file)),
-    );
-    known.set(key, (loads = { since, files }));
-  }
-  return Object.keys(loads.files).length
-    ? { ...result, repositoryLoads: loads.files }
-    : result;
+  const loads = known.get(key);
+  if (loads?.since === since) return loads.files;
+  const paths = sidePaths(generation);
+  const graph = graphOf(generation, file);
+  const files = loadedFiles(paths, moduleFiles(paths, graph, roots), (file) =>
+    graph.imports.has(paths.name(file)),
+  );
+  if (complete) known.set(key, { since, files });
+  return files;
 }
 
 /**
@@ -79,9 +88,11 @@ export async function baseRender<T extends object>(
     const file = handle.slice(0, handle.lastIndexOf("#"));
     const graph = graphOf(generation, file);
     const roots = rootNames(generation, handle, file);
-    return failureLoads(paths, moduleFiles(paths, graph, roots), (file) =>
-      graph.imports.has(paths.name(file)),
-    );
+    const known = (file: string) => graph.imports.has(paths.name(file));
+    return {
+      ...replacedLoads(paths, moduleFiles(paths, graph, roots), known),
+      ...renderLoads(generation, handle, false),
+    };
   };
   let result: T;
   try {
@@ -109,23 +120,22 @@ export function failReplay(generation: Generation): (error: unknown) => never {
     const fetches = folderGraphs.flatMap(({ fetches }) => fetches);
     const installed = nodeModules(paths, [...modules, ...fetches]);
     const files = [...installed.values()];
-    throw withLoads(
-      error,
-      failureLoads(paths, files, () => false),
-    );
+    const known = () => false;
+    throw withLoads(error, {
+      ...replacedLoads(paths, files, known),
+      ...loadedFiles(paths, files, known),
+    });
   };
 }
 
-function failureLoads(
+/** The files in whose place the base got other code or an error for `files`, without a digest. */
+function replacedLoads(
   paths: ModulePaths,
   files: readonly string[],
   known: (file: string) => boolean,
 ): Record<string, string> {
-  const replaced = replacedFiles(reached(files));
-  return {
-    ...Object.fromEntries(replaced.map((name) => [name, ""])),
-    ...loadedFiles(paths, files, known),
-  };
+  const names = replacedFiles(reached(files), callerless(paths, known));
+  return Object.fromEntries(names.map((name) => [name, ""]));
 }
 
 /** A page can freeze the error that it throws, so the loads belong to a new one. */
