@@ -13,6 +13,7 @@ import { SidecarError, detail } from "./errors.js";
 import { callSiteFiles } from "./module-files.js";
 import { rendererFiles } from "./part-renderers.js";
 import { StoryUses } from "./story-use.js";
+import { previewFiles } from "./storybook-folders.js";
 
 /** Evaluate only after the generation's complete class-map table is installed. */
 export function evaluate(generation: Generation): BundleExports {
@@ -76,9 +77,16 @@ export function evaluate(generation: Generation): BundleExports {
     );
     return (generation.exports = { ...module.exports } as BundleExports);
   } catch (error) {
+    const { compiled, params } = generation;
+    const files = [
+      ...params.entryFiles,
+      ...params.storiesFiles,
+      ...rendererFiles(params),
+      ...previewFiles(compiled.storybookPreviews),
+    ];
     throw new SidecarError(
       "bundle-failed",
-      `${[...generation.params.entryFiles, ...generation.params.storiesFiles, ...rendererFiles(generation.params)].join(", ")}: ${detail(error)}`,
+      `${files.join(", ")}: ${detail(error)}`,
     );
   }
 }

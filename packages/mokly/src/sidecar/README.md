@@ -18,6 +18,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar.ts`](../sidecar.ts) is the sidecar process entry, which
   reads framed requests from the binary and writes one response for each. For
   a request with `quiet: true`, it silences consumer output until the reply.
+- [`src/sidecar/process-end.ts`](./process-end.ts) holds `endIdleProcess`,
+  which `src/sidecar.ts` calls when its request loop is over. It ends the
+  process after half a second in which only message ports kept it alive, and
+  leaves it alone while a file, a timer, a socket or a child of the consumer
+  is active. Node does not report work in a worker thread or in its thread
+  pool, so that work does not hold the end back. `drained` waits until a stream is written.
 - [`src/sidecar/heap_growth.ts`](./heap_growth.ts) holds
   `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
   `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
@@ -254,7 +260,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   regular file, with its resolved file, and the names of the absent
   candidates. Its `PreviewProbe` also keeps the digests of the other present
   candidates and the link targets that the probe saw. `previewModules` gives
-  the selected files. `namePreviews` adds each logical name from the compiler's
+  the selected files, and `previewFiles` the paths that they have in their
+  folders, which a failed evaluation names. `namePreviews` adds each logical name from the compiler's
   entry edges. `recordPreviewInputs` adds every candidate to the
   physical and metadata inputs, and `previewsCurrent` checks the selection
   again before a reuse.

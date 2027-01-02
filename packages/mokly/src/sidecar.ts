@@ -8,6 +8,7 @@ import { SidecarError, detail } from "./sidecar/errors.js";
 import { configureHeapGrowth } from "./sidecar/heap_growth.js";
 import { parentInput } from "./sidecar/parent-input.js";
 import { guardParentOutput } from "./sidecar/parent-output.js";
+import { drained, endIdleProcess } from "./sidecar/process-end.js";
 import { mainLoadFrame } from "./sidecar/storybook-main-messages.js";
 import { timingOutput } from "./sidecar/timing-output.js";
 import { Timings } from "./sidecar/timings.js";
@@ -23,6 +24,7 @@ const version = (
   ) as { version: string }
 ).version;
 guardParentOutput();
+const own = process.getActiveResourcesInfo();
 const deliver = process.stdout.write.bind(process.stdout);
 /** What starts each frame, because project code can write other text to the same output. */
 let mark = "";
@@ -30,8 +32,10 @@ const write = (frame: string, done?: (error?: Error | null) => void) =>
   deliver(mark + frame, done);
 const output = timingOutput(process.stderr);
 const timings = new Timings(performance, output, process.pid, randomUUID());
+// Consumer code can replace the writer of the stream.
+const writeError = process.stderr.write.bind(process.stderr);
 globalThis.console = new Console(process.stderr, process.stderr);
-process.stdout.write = process.stderr.write.bind(process.stderr);
+process.stdout.write = writeError;
 const send = async (id: number, outcome: object) => {
   const frame = encodeResponse(id, outcome);
   await new Promise<void>((resolve, reject) =>
@@ -116,3 +120,6 @@ try {
   await session.dispose();
   await input.close();
 }
+void endIdleProcess(own, () =>
+  Promise.all([drained(deliver), drained(writeError)]),
+);
