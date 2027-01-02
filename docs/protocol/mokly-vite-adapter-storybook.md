@@ -32,9 +32,9 @@ inputs of this setup.
 
 A `main.*` file or a preset can also [write a file that it finds with
 `require.resolve`](./mokly-vite-adapter-setups.md#files-that-a-setup-finds-with-requireresolve).
-Mokly sees each file that they read with `fs.readFileSync`. So such a file must
-keep its state after the read, as a file that they load. Otherwise, the setup
-fails as changed during the compile.
+Mokly sees when they read such a file through `fs`, also through a stream or an
+open file. So the file must keep its state after the read, as a file that they
+load. Otherwise, the setup fails as changed during the compile.
 
 A part without the `storybook` field uses `.storybook` in its
 [base folder](./mokly-configuration-parts.md#paths) when that folder exists.

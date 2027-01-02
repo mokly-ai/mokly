@@ -100,7 +100,7 @@ async function recordSetup<T>(
     return await active.run(scope, run);
   } finally {
     compiled.join(record);
-    withNativeFiles(() => resolved.joinResolved(record));
+    withNativeFiles(() => resolved.joinResolved(record, scope.storybook));
     delete scope.record;
   }
 }

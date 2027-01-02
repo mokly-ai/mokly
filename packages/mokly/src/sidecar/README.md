@@ -1800,7 +1800,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   digest of each repository or dependency file that the load reads, except
   `.env` files, as a setup input. `withNativeFiles` turns both off for a native
   import, and for the reads with which the resolve hooks of Mokly record a file. The
-  setup can then write a file that it only finds.
+  setup can then write a file that it only finds. The module also notes each file that
+  the setup opens through another call of `fs`, so a found file that it reads keeps its
+  check.
 - [`storybook-vite-mocks.ts`](./storybook-vite-mocks.ts) holds
   `storybookMockPlugins`, which builds the server mock plugins under the names
   of Storybook's `storybook:mock-loader` and `storybook:mock-loader-preview`

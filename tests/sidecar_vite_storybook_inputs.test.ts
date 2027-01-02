@@ -144,6 +144,11 @@ test("a file that a Storybook setup finds is an input", async (context) => {
 test("a Storybook setup cannot write a file that it read or loaded", async (context) => {
   for (const read of [
     "fs.readFileSync(made);",
+    "fs.readFileSync(made, { get encoding() { return 'utf8'; } });",
+    "const file = fs.openSync(made); fs.readFileSync(file); fs.closeSync(file);",
+    "await new Promise((done) => fs.readFile(made, done));",
+    "await fs.promises.readFile(made);",
+    "for await (const part of fs.createReadStream(made)) void part;",
     "require(made);",
     "await import('./made.json', { with: { type: 'json' } });",
   ]) {
