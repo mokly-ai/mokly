@@ -1,5 +1,7 @@
 # Repository Files That Node Loads On A Base
 
+Status: Serve does not see each change of the ignore rules yet. It misses a new `.gitignore` in a folder without one, the ignore file of the user, and `info/exclude` in a linked worktree. A build does not stop when such a file appears while it runs. The ignore rules item (`plans/follow-ups/postcss-base-misses-a-new-gitignore-in-serve.md`) decides how the base learns of them.
+
 This page defines which repository files Node loads for the base
 [side](./mokly-comparison.md#sides) of a comparison. The base reads its sources
 from an extraction of the base commit, and it can use the packages that the
@@ -66,10 +68,7 @@ states of these files.
 - A package with a new file and no other change counts as unchanged. A build that
   collects files by a pattern can hold that file.
 - A repository link gives its target of the working tree.
-- Serve does not see a new `.gitignore` in a folder without one, a forced `git add`
-  of an ignored file, or a change of the ignore file of the user. In a linked
-  worktree, it does not see a change of `info/exclude` either.
-- A build does not stop for a `.gitignore` that appears while it runs.
+- Serve does not see a forced `git add` of an ignored file.
 
 Decision: an unchanged package keeps the build of the head, so a source that only
 a bundler can read does not stop Changes. Rejected: the build of a changed
