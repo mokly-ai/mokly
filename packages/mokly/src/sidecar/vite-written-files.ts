@@ -20,11 +20,12 @@ const writers = {
 /**
  * The state of each file after the last call of this process that wrote it, by the real path.
  * A descriptor can still write, so a file that a call opened has no state. The state of a file
- * that nobody can read, such as a link that leads back to itself, is `null`.
+ * that nobody can read, such as a link that leads back to itself, is `null`. So is the state of
+ * a file that a folder copy left as it was.
  */
 const written = new Map<string, string | null | undefined>();
 const realPath = fs.realpathSync.native;
-const { statSync } = fs;
+const { readFileSync, statSync } = fs;
 let observed = false;
 
 /**
@@ -101,16 +102,30 @@ function fileState(file: string): string | null {
   }
 }
 
+/** Whether a copy wrote `file`. With `force: false` or a filter it leaves some files as they are. */
+function sameText(from: string, file: string): boolean {
+  try {
+    if (!statSync(file).isFile()) return false;
+    return readFileSync(from).equals(readFileSync(file));
+  } catch {
+    return false;
+  }
+}
+
 /** Keep `file`, or each file below this folder that the call took from `source`. */
 function keep(file: string, source = file, opens = false): void {
-  const write = (file: string) =>
-    written.set(file, opens ? undefined : fileState(file));
+  const write = (file: string, from = file) => {
+    if (from === file || sameText(from, file))
+      written.set(file, opens ? undefined : fileState(file));
+    else if (!written.has(file)) written.set(file, null);
+  };
   try {
     const real = realPath(file);
-    if (!statSync(source).isDirectory()) write(real);
+    if (!statSync(source).isDirectory())
+      write(real, source === file ? real : source);
     else
       for (const name of fs.readdirSync(source, { recursive: true }))
-        write(path.join(real, String(name)));
+        write(path.join(real, String(name)), path.join(source, String(name)));
   } catch {
     // The file is gone again.
   }

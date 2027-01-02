@@ -16,6 +16,7 @@ const config = (
   setup: string,
 ) => `import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 const file = (name) => path.join(import.meta.dirname, "data", name + ".txt");
 ${setup}
@@ -85,17 +86,27 @@ test("a base stylesheet shows the text that the Vite setup of the base writes in
   );
 });
 
-test("a build fails when another process writes a base file after the Vite setup of the base wrote it", async (context) => {
-  const root = await project(
-    context,
-    `fs.writeFileSync(file("first"), "teal");
-execFileSync(process.execPath, ["-e", "require('fs').writeFileSync(process.argv[1], 'navy')", file("first")]);`,
-    { "vite.config.mjs": config("") },
-  );
-  const { code, stderr } = await command(root, "build", [
-    "--sidecars=1",
-    "--out=.context/site",
-  ]).result;
-  assert.equal(code, 1, stderr);
-  assert.match(stderr, /Inputs changed during the build: .*first\.txt/u);
-});
+const child = `execFileSync(process.execPath, ["-e", "require('fs').writeFileSync(process.argv[1], 'navy')", file("first")]);`;
+const copied = `const source = fs.mkdtempSync(path.join(os.tmpdir(), "mokly-copy-"));
+fs.writeFileSync(path.join(source, "first.txt"), "teal");
+fs.cpSync(source, path.dirname(file("first")), { recursive: true, force: false });
+fs.rmSync(source, { recursive: true });`;
+
+for (const [name, setup] of [
+  [
+    "after the Vite setup wrote it",
+    `fs.writeFileSync(file("first"), "teal"); ${child}`,
+  ],
+  ["and a folder copy of the Vite setup skips it", `${child} ${copied}`],
+] as const)
+  test(`a build fails when another process writes a base file ${name}`, async (context) => {
+    const root = await project(context, setup, {
+      "vite.config.mjs": config(""),
+    });
+    const { code, stderr } = await command(root, "build", [
+      "--sidecars=1",
+      "--out=.context/site",
+    ]).result;
+    assert.equal(code, 1, stderr);
+    assert.match(stderr, /Inputs changed during the build: .*first\.txt/u);
+  });

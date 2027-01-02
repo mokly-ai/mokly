@@ -1403,9 +1403,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   because an installed package can make a module and load it.
   [`vite-written-files.ts`](./vite-written-files.ts) keeps the files that the
   `fs` calls of a base process write, with the state after the write.
-  [`vite-written-inputs.ts`](./vite-written-inputs.ts) names those that a stylesheet
-  uses in `writtenInputs` of its result, and the core then does not compare them with
-  the base commit.
+  [`vite-written-inputs.ts`](./vite-written-inputs.ts) names those
+  that a stylesheet uses with the written text in `writtenInputs` of its result, and
+  the core then does not compare them with the base commit.
   `moduleUrl` gives the URL of each answer of `require.resolve`,
   because a resolver of the project can answer with the name of a builtin module,
   or with another name without a file. The hook of
