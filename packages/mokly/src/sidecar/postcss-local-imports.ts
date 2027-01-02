@@ -7,7 +7,6 @@ import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
 import { transformSync } from "esbuild";
 
-import { moduleBytes } from "./postcss-evidence.js";
 import { postcssScriptLoaders } from "./postcss-source.js";
 
 const traverse = traverseModule.default;
@@ -27,11 +26,11 @@ type ProjectImport = (
  * of `import.meta.resolve`.
  */
 export function localModule(
+  source: string,
   file: string,
   project: ProjectImport,
   resolve: (name: unknown, parent?: unknown) => string,
 ) {
-  const source = moduleBytes(file).toString();
   // A source cannot hold a name that has its own digest.
   const digest = createHash("sha256").update(source).digest("hex");
   const address = `moklyResolve_${digest}`;

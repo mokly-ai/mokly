@@ -10,6 +10,7 @@ import { resolveRecorded } from "./missing-imports.js";
 import { ModulePaths } from "./module-paths.js";
 import type { ModuleSources } from "./module-paths.js";
 import { commonJsNames, importedNames } from "./postcss-common-js.js";
+import { moduleBytes } from "./postcss-evidence.js";
 import { importAddress } from "./postcss-import-address.js";
 import { localModule } from "./postcss-local-imports.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
@@ -120,6 +121,7 @@ function requireLocal(file: string): unknown {
   try {
     const { require, resolve } = context(file);
     localModule(
+      moduleBytes(file).toString(),
       file,
       (name, options, missing) => importProject(file, name, options, missing),
       resolve,
