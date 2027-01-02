@@ -49,6 +49,7 @@ const selection = {
 
 const projectThreads: ProjectThreads = {
   state: { status: "ready", value: threads },
+  listReads: 1,
   failures: new Map(),
   refresh: nothing,
   put: nothing,

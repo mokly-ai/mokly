@@ -1,3 +1,7 @@
+import { useEffect, useRef } from "react";
+
+import { asApiError } from "../../api/errors";
+import { refusesThreads } from "../../data/thread-watch";
 import { everyThread } from "../../data/threads";
 import type { Thread } from "../../data/threads";
 import { useResource } from "../../data/use-resource";
@@ -56,11 +60,68 @@ function together(
 const noThreads: Resource<readonly Thread[]> = { status: "ready", value: [] };
 
 /**
+ * The archived threads, for a reader with a `place`. Once they are listed, a
+ * later read of the active list starts one more read of them, because a thread
+ * that leaves one list can join the other. That read waits for the one that
+ * runs, so a row of notices never holds the list back. When that later read
+ * fails, the list stays, as the active one does, unless the reader has no
+ * access to the threads any more. Every other failed read shows its failure.
+ */
+function useArchivedThreads(
+  projectId: string,
+  place: ThreadPlace | undefined,
+  enabled: boolean,
+) {
+  const answers = useKeptPaletteReads()?.archived;
+  const listReads = place?.threads.listReads;
+  const readAt = useRef<number>(undefined);
+  /** The list that a later read keeps when it fails. */
+  const later = useRef<{ projectId: string; items: readonly Thread[] }>(
+    undefined,
+  );
+  const active = enabled && place !== undefined;
+  // A later read that a pause stops before its start must not leave its list
+  // to the first read after the pause.
+  useEffect(() => {
+    if (!active) later.current = undefined;
+  }, [active]);
+  const { state, reload } = useResource(
+    async (): Promise<readonly Thread[]> => {
+      readAt.current = listReads;
+      const held = later.current;
+      later.current = undefined;
+      try {
+        return (await everyThread(projectId, "archived")).items;
+      } catch (caught) {
+        const error = asApiError(caught);
+        const refused = error && (error.signedOut || refusesThreads(error));
+        if (held?.projectId !== projectId || refused) throw caught;
+        return held.items;
+      }
+    },
+    "archived-threads:" + projectId,
+    active,
+    [],
+    { kept: answers && { answers, key: projectId } },
+  );
+  const listed =
+    active && state.status === "ready" && !state.refreshing
+      ? state.value
+      : undefined;
+  useEffect(() => {
+    if (!listed || listReads === readAt.current) return;
+    later.current = { projectId, items: listed };
+    reload();
+  }, [listed, listReads, projectId, reload]);
+  return { state, reload };
+}
+
+/**
  * The read of the project's threads and references, which the palette's
  * Threads and All share. The active threads are the viewer's own list, which
  * live notices keep. The archived ones are read with the references, because
- * a branch of an archived thread belongs to a thread too. A reader with no
- * `place` has the references alone.
+ * a branch of an archived thread belongs to a thread too, and again after each
+ * read of the active list. A reader with no `place` has the references alone.
  */
 export function usePaletteWork(
   projectId: string,
@@ -68,15 +129,7 @@ export function usePaletteWork(
   enabled: boolean,
 ): { state: Resource<PaletteWork>; reload: () => void } {
   const refs = useRefsRead(projectId, enabled);
-  const answers = useKeptPaletteReads()?.archived;
-  const archived = useResource(
-    async (): Promise<readonly Thread[]> =>
-      (await everyThread(projectId, "archived")).items,
-    "archived-threads:" + projectId,
-    enabled && place !== undefined,
-    [],
-    { kept: answers && { answers, key: projectId } },
-  );
+  const archived = useArchivedThreads(projectId, place, enabled);
   const active = place?.threads.state ?? noThreads;
   const past = place === undefined ? noThreads : archived.state;
   return {
