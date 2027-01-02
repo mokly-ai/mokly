@@ -58,15 +58,34 @@ impl Look<'_> {
             .max()
     }
 
-    /// Whether `event` starts no rebuild because its place reached the limit. The good build can have
-    /// read a file at a place that the last failed build found empty. That file keeps its exact watch,
-    /// and a count of its own, because each run can make it again.
+    /// Whether the change of an input by `event` starts no rebuild, because each run can make it again.
     pub(super) fn spent(&self, event: &Event) -> bool {
         let place = &event.path;
-        self.retry.is_some()
-            && self.plan.limits(place)
-            && self.plan.exact.contains_key(place)
-            && !(self.once(Way::Template, place, event) && self.again(place))
+        // The good build can have read a file at a place that the last failed build found empty. That
+        // file keeps its exact watch, with a count of its own.
+        if self.retry.is_some() && self.plan.limits(place) && self.plan.exact.contains_key(place) {
+            return !(self.once(Way::Template, place, event) && self.again(place));
+        }
+        // A rebuild that changes a limited place leads to another result in the next one. So its
+        // writes of the same inputs would start rebuilds without end.
+        self.refilled() && self.during(event) && !self.again(Path::new("\0"))
+    }
+
+    /// Whether a limited place of the last build holds a file now.
+    fn refilled(&self) -> bool {
+        let mut ways = self.plan.template_ways().iter();
+        ways.any(|(written, way)| {
+            let moved = || self.moved.place(written, (way, self.plan), self.files);
+            way.limit == Limit::Place && moved().is_some()
+        })
+    }
+
+    /// Whether the way of `written` starts one more rebuild.
+    pub(super) fn again(&self, written: &Path) -> bool {
+        let now = self.files.now();
+        let mut state = lock(self.state);
+        let after = state.started;
+        state.moves.again(written, after, now)
     }
 }
 
@@ -96,3 +115,7 @@ fn leave(files: &mut BTreeSet<String>, places: &BTreeSet<PathBuf>, repository: &
 #[cfg(all(test, unix))]
 #[path = "_tests_/serve_watch_limited_tests.rs"]
 mod serve_watch_limited_tests;
+
+#[cfg(all(test, unix))]
+#[path = "_tests_/serve_watch_refilled_tests.rs"]
+mod serve_watch_refilled_tests;

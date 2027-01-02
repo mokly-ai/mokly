@@ -23,11 +23,11 @@ use crate::serve_watch_state;
 use crate::serve_watch_ways::serve_watch_ways_tests::{Project, project};
 
 /// A linked copy, whose folder no rule denies.
-const COPY: &str = "kit/ui";
-const PLACE: &str = "kit/ui/theme.js";
+pub(super) const COPY: &str = "kit/ui";
+pub(super) const PLACE: &str = "kit/ui/theme.js";
 
 /// A file that the build looked for in a folder at the place.
-const BELOW: &str = "kit/ui/theme.js/index.js";
+pub(super) const BELOW: &str = "kit/ui/theme.js/index.js";
 
 /// Serve ends a build that found no file at the place.
 type End = fn(&Project, Arc<ReadStates>);
@@ -35,7 +35,7 @@ type End = fn(&Project, Arc<ReadStates>);
 const ENDS: [End; 2] = [adopt, fail];
 
 /// A repository whose good build found a folder at the place, or no entry.
-fn installed(folder: bool) -> Project {
+pub(super) fn installed(folder: bool) -> Project {
     let project = project("nowhere");
     fs::create_dir_all(project.at(COPY)).unwrap();
     if folder {
@@ -54,11 +54,11 @@ fn named() -> WatchInputs {
 }
 
 /// A build that finds no file at the place, and then `write` runs before its `end`.
-fn build(project: &Project, end: End, write: impl FnOnce()) {
+pub(super) fn build(project: &Project, end: End, write: impl FnOnce()) {
     build_at(project, PLACE, end, write);
 }
 
-fn build_at(project: &Project, place: &str, end: End, write: impl FnOnce()) {
+pub(super) fn build_at(project: &Project, place: &str, end: End, write: impl FnOnce()) {
     serve_watch_state::begin(&project.state, &project.files);
     let reads = ReadStates::new(Arc::new(WorkingTree));
     reads.limit(&project.at(place));
@@ -67,7 +67,7 @@ fn build_at(project: &Project, place: &str, end: End, write: impl FnOnce()) {
     end(project, Arc::new(reads));
 }
 
-fn adopt(project: &Project, reads: Arc<ReadStates>) {
+pub(super) fn adopt(project: &Project, reads: Arc<ReadStates>) {
     let generation = Unimock::new((
         RenderGenerationMock::catalogue
             .some_call(matching!())
@@ -102,7 +102,7 @@ fn adopt(project: &Project, reads: Arc<ReadStates>) {
     state.ended = true;
 }
 
-fn fail(project: &Project, reads: Arc<ReadStates>) {
+pub(super) fn fail(project: &Project, reads: Arc<ReadStates>) {
     let lookups = CompileLookups {
         inputs: named(),
         reported: BTreeSet::new(),
@@ -112,7 +112,7 @@ fn fail(project: &Project, reads: Arc<ReadStates>) {
 }
 
 /// The next change comes after the build that began at `started`, whatever the clock of the disk says.
-fn rest(project: &Project, started: SystemTime) {
+pub(super) fn rest(project: &Project, started: SystemTime) {
     let mut state = project.state.lock().unwrap();
     state.started = started;
     state.ended = false;
@@ -120,29 +120,24 @@ fn rest(project: &Project, started: SystemTime) {
     state.moves.end(SystemTime::UNIX_EPOCH);
 }
 
-/// The next change comes after the failed build.
-fn rest_failed(project: &Project) {
-    project.state.lock().unwrap().ended = false;
-}
-
 /// A good build reads the file at the place, so its plan has an exact watch of it.
-fn supply(project: &Project) {
+pub(super) fn supply(project: &Project) {
     fill(project);
     serve_watch_state::begin(&project.state, &project.files);
     adopt(project, Arc::new(ReadStates::new(Arc::new(WorkingTree))));
 }
 
-fn fill(project: &Project) {
+pub(super) fn fill(project: &Project) {
     clear(project);
     fs::write(project.at(PLACE), "").unwrap();
 }
 
-fn clear(project: &Project) {
+pub(super) fn clear(project: &Project) {
     let _ = fs::remove_dir_all(project.at(PLACE));
     let _ = fs::remove_file(project.at(PLACE));
 }
 
-fn changed(project: &Project) -> Option<Action> {
+pub(super) fn changed(project: &Project) -> Option<Action> {
     project.action(PLACE, Kind::Membership)
 }
 
@@ -201,48 +196,6 @@ fn a_failed_build_that_finds_no_file_limits_the_exact_watch_of_the_good_one() {
             (removed, None)
         ]
     );
-}
-
-#[test]
-fn a_repair_of_the_file_that_the_good_build_read_has_a_count_of_its_own() {
-    let project = installed(false);
-    let now = project.files.now();
-    for run in 0..11 {
-        let place = format!("{COPY}/theme-{run}.js");
-        build_at(&project, &place, adopt, || ());
-        rest(&project, now + Duration::from_secs(run));
-        fs::write(project.at(&place), "").unwrap();
-        let count = project.action(&place, Kind::Membership).is_some();
-        assert_eq!(count, run < 10, "the shared count");
-    }
-    supply(&project);
-    clear(&project);
-    fs::create_dir(project.at(PLACE)).unwrap();
-    build(&project, fail, || ());
-    rest_failed(&project);
-    clear(&project);
-    assert_eq!(
-        changed(&project),
-        Some(Action::Rebuild),
-        "no folder is there"
-    );
-    fill(&project);
-    assert_eq!(changed(&project), Some(Action::Rebuild), "the file is back");
-}
-
-#[test]
-fn a_moved_folder_at_a_limited_place_starts_a_rebuild_only_when_an_input_in_it_changed() {
-    let project = installed(true);
-    fs::write(project.at(BELOW), "").unwrap();
-    build(&project, adopt, || ());
-    let (place, aside) = (project.at(PLACE), project.at("aside"));
-    for _ in 0..3 {
-        fs::rename(&place, &aside).unwrap();
-        fs::rename(&aside, &place).unwrap();
-        assert_eq!(changed(&project), None, "the same file");
-    }
-    fs::rename(&place, &aside).unwrap();
-    assert_eq!(changed(&project), Some(Action::Rebuild), "no file");
 }
 
 #[test]

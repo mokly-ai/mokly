@@ -776,6 +776,7 @@ changed.
   [`src/serve_watch_limited.rs`](./src/serve_watch_limited.rs) takes the
   [limited package places](../../docs/protocol/mokly-watch-denial.md#limited-package-places)
   out of the exact inputs of a good or failed build, and gives each one such a way.
+  It also decides when a change of another input counts beside such a place.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

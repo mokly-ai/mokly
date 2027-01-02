@@ -103,6 +103,11 @@ good build can have read a file that the failed one did not find. Serve keeps th
 of that file and its limits, but the file has a count of ten of its own. So the writes of
 a program at other places do not hide its repair.
 
+A build can also fill a limited place and write one of its other inputs again in each
+run. Each of these writes would start a rebuild with another result. So while a limited
+place holds a file that the last build did not find, the changes of inputs during
+rebuilds start at most ten rebuilds in a row too.
+
 Decision: a limit for these places. Rejected: the exact watch of other missing files,
 because a build that fills such a place in each run then starts rebuilds without end.
 Rejected also: no watch, because Serve then shows the file of the farther copy until
