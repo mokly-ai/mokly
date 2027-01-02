@@ -172,6 +172,12 @@ export function viteMissingImport(error: unknown): boolean {
   );
 }
 
+/** Whether the `exports` of a package refuse a lookup. */
+export function refusedImport(error: unknown): boolean {
+  const { code } = (error ?? {}) as NodeJS.ErrnoException;
+  return code === "ERR_PACKAGE_PATH_NOT_EXPORTED";
+}
+
 export function viteMissingModule(source: string): Error {
   return Object.assign(new Error(`could not resolve ${source}`), {
     code: "MODULE_NOT_FOUND",

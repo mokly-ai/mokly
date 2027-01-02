@@ -350,7 +350,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `mixedLoadHooksSupported` in
   [`src/sidecar/postcss-loader-options.ts`](./postcss-loader-options.ts) tells
   the Node releases that load a CommonJS module for which an asynchronous loader
-  gives no source: 22.22.3, 24.11.1, 25.1, and later releases of each line. In the other releases, the
+  gives no source: 22.22.3, 24.11.1, 25.1, later releases of each of these lines, and
+  each newer line. In the other releases, the
   load hook reads the source of a CommonJS module that an asynchronous loader
   leaves empty, such as the one of Storybook. When a hook gives the source of an
   imported CommonJS module, Node can also look up its packages before any resolve

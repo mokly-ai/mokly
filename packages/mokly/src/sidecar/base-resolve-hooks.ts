@@ -6,7 +6,8 @@ import nodeModule, {
 import type { LoadHookSync } from "node:module";
 import { fileURLToPath } from "node:url";
 
-import { baseSource, earlyLookups, realFile } from "./early-lookups.js";
+import { earlyLookups, realFile } from "./early-lookups.js";
+import type { FilenameArguments } from "./early-lookups.js";
 import {
   recordFile,
   requestContext,
@@ -24,8 +25,7 @@ import {
   searchPaths,
   sideFile,
 } from "./resolve-paths.js";
-import type { Parent, ResolveOptions } from "./resolve-paths.js";
-import { viteMissingImport } from "./vite-lookup-paths.js";
+import { refusedImport, viteMissingImport } from "./vite-lookup-paths.js";
 import { moduleUrl } from "./vite-node-files.js";
 import { recordReactPath } from "./vite-setup-react.js";
 
@@ -39,14 +39,6 @@ interface SideHook extends ActiveHook {
 interface ActiveBase extends ActiveHook {
   paths: ModulePaths;
 }
-
-/** The arguments of the function with which Node finds the file of a `require`. */
-type FilenameArguments = [
-  request: string,
-  parent?: Parent,
-  isMain?: boolean,
-  options?: ResolveOptions,
-];
 
 /** The registered hooks, with the newest one first, as Node runs them. */
 const hooks: SideHook[] = [];
@@ -224,7 +216,7 @@ function baseFile(
   const hooked =
     !chosen &&
     (decided(active) ||
-      active.some(({ paths }) => baseSource(paths, importer)));
+      active.some(({ paths }) => inside(paths.sourceRoot, importer)));
   let found: string | undefined;
   try {
     if (chosen && options?.paths)
@@ -236,7 +228,9 @@ function baseFile(
       );
     found ??= find(request, options);
   } catch (error) {
-    if (!hooked || !viteMissingImport(error)) throw error;
+    // A package in a folder above the base can also refuse the request.
+    if (!hooked || !(viteMissingImport(error) || refusedImport(error)))
+      throw error;
     try {
       return runHooks(active, conditions, call);
     } catch {
