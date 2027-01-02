@@ -9,8 +9,10 @@ use ts_rs::TS;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum PreloadKind {
-    /// `--import` and `--loader` take a module address.
+    /// `--import` takes a module address.
     Import,
+    /// `--loader` takes a module address too, and it runs the module in another way.
+    Loader,
     /// `--require` takes a path.
     Require,
 }
@@ -74,7 +76,8 @@ impl NodeOptions {
                 continue;
             }
             let kind = match name.as_str() {
-                "--import" | "--loader" | "--experimental-loader" => Some(PreloadKind::Import),
+                "--import" => Some(PreloadKind::Import),
+                "--loader" | "--experimental-loader" => Some(PreloadKind::Loader),
                 "--require" | "-r" => Some(PreloadKind::Require),
                 "--conditions" | "-C" => None,
                 _ => continue,

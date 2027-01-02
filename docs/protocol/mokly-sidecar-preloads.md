@@ -62,14 +62,16 @@ A page can show a value that one of these modules sets, and no import names the
 module. So one digest of the files of the repository among these modules is a part
 of every [render input key](./mokly-watch.md#invalidation-through-the-render-graph)
 of its side. It holds these files in the order of the value, each with its option,
-its path in the source root, the query of its address, and its bytes. A page then
-shows the value of its own side, also when only such a file, its name, or the order
-changed. The digest does not hold the files that these files import.
+its path in the repository, the query and the fragment of its address, and its
+bytes. A page then shows the value of its own side, also when only such a file, its
+name, or the order changed. The digest does not hold the files that these files
+import.
 
 Node loads each file once in a process. So Serve shows an edit of such a file after
 a restart. Mokly reads the files before it starts the first process of a side.
-After an edit, the keys of this run match no other run, because a render can hold
-the value from before or after the edit.
+After an edit, the keys of this run match no other run and no other side, because a
+render can hold the value from before or after the edit. This is also true when
+Mokly gets no answer about the files from Node.
 
 A module of a package, or outside the repository, moves no key, because both
 sides load the same file. Serve can thus show a stored render of an earlier

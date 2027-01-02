@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::hash::{BuildHasher, RandomState};
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError};
 use std::{env, fs};
 
@@ -26,6 +27,8 @@ pub(super) struct Preloads {
     root: PathBuf,
     /// The key of the files as they were before the first process of the root.
     first: Option<String>,
+    /// Whether a process of this run can have loaded something else than `first` tells.
+    unknown: AtomicBool,
     /// A value that no other run has.
     run: u64,
 }
@@ -36,8 +39,8 @@ impl NodeFactory {
     pub(super) fn repository_preloads(&self, launch: &Launch) -> Option<String> {
         let root = dunce::canonicalize(&launch.repository).ok()?;
         let node = Self::node(launch).ok()?;
-        let known = self.known_preloads(&node, &launch.entry, &root)?;
-        known.current_key()
+        self.known_preloads(&node, &launch.entry, &root)?
+            .current_key()
     }
 
     /// What the modules of `NODE_OPTIONS` give for a source root, or `None` when Mokly knows without
@@ -61,11 +64,14 @@ impl NodeFactory {
             if (options.preloads.iter()).all(|preload| known(&preload.name)) {
                 return None;
             }
-            let answers = self.preload_answers(&options, &installation, node, entry, root)?;
+            let answers = self.preload_answers(&options, &installation, node, entry, root);
             let preloads = Preloads::new(installation, options, answers, root.into());
             Some(Arc::new(preloads))
         };
-        known.get_or_init(find).clone()
+        let known = known.get_or_init(find).clone()?;
+        // A process loads a file once, and this call comes before each start of one.
+        known.check();
+        Some(known)
     }
 }
 
@@ -73,41 +79,51 @@ impl Preloads {
     fn new(
         installation: PathBuf,
         options: NodeOptions,
-        answers: Vec<PreloadAnswer>,
+        answers: Option<Vec<PreloadAnswer>>,
         root: PathBuf,
     ) -> Self {
+        let unknown = answers.is_none();
         let mut preloads = Self {
             installation,
             options,
-            answers,
+            answers: answers.unwrap_or_default(),
             root,
             first: None,
+            unknown: AtomicBool::new(unknown),
             run: RandomState::new().hash_one(0),
         };
         preloads.first = preloads.key();
         preloads
     }
 
-    /// A process loads a file once. After an edit, nobody knows which bytes a render saw, so no
-    /// other run can use it.
-    fn current_key(&self) -> Option<String> {
-        let first = self.first.clone()?;
-        if self.key().as_ref() == Some(&first) {
-            return Some(first);
+    /// After an edit, nobody knows which bytes a render saw, also when the old bytes come back.
+    fn check(&self) {
+        if self.key() != self.first {
+            self.unknown.store(true, Ordering::Relaxed);
         }
-        Some(digest(format!("{first}{}", self.run).as_bytes()))
     }
 
-    /// The order, the lookup, the path, and the bytes of the files, or `None` without a file.
+    /// No other run and no other side can use a render with unknown files.
+    fn current_key(&self) -> Option<String> {
+        if self.unknown.load(Ordering::Relaxed) {
+            return Some(digest(self.run.to_string().as_bytes()));
+        }
+        self.first.clone()
+    }
+
+    /// The order, the option, the path, and the bytes of the files, or `None` without a file.
     fn key(&self) -> Option<String> {
         let files: Vec<Value> = (self.options.preloads.iter().zip(&self.answers))
             .filter_map(|(preload, answer)| {
                 let file = answer.file.as_deref()?;
-                let path = file.strip_prefix(&self.root).unwrap_or(file);
-                // Node loads a file again for each query of its address.
-                let query = preload.name.split_once('?').map(|(_, query)| query);
+                // An absolute name gives the working file on each side.
+                let path = (file.strip_prefix(&self.root))
+                    .or_else(|_| file.strip_prefix(&self.installation))
+                    .unwrap_or(file);
+                // A module can read the end of its address, and Node loads it again for another one.
+                let end = preload.name.find(['?', '#']).map(|at| &preload.name[at..]);
                 let bytes = fs::read(file).ok().map(|bytes| digest(&bytes));
-                Some(json!([preload.kind, path, query, bytes]))
+                Some(json!([preload.kind, path, end, bytes]))
             })
             .collect();
         (!files.is_empty()).then(|| digest(Value::from(files).to_string().as_bytes()))
@@ -118,6 +134,12 @@ impl Preloads {
 /// this answers without a Node process.
 fn installed(installation: &Path, name: &str) -> bool {
     let outside = |path: &Path| {
+        // `--require` also takes a name without its extension.
+        let path = if path.exists() {
+            path
+        } else {
+            path.parent().unwrap_or(path)
+        };
         dunce::canonicalize(path).is_ok_and(|file| {
             let own = file.strip_prefix(installation);
             let packages = Component::Normal("node_modules".as_ref());

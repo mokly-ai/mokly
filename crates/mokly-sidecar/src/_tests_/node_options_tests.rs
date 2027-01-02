@@ -19,10 +19,10 @@ fn each_form_of_a_preload_gives_its_name_and_keeps_its_option() {
         ("--import tsx", PreloadKind::Import, "tsx", "--import X"),
         ("--require=a/b", PreloadKind::Require, "a/b", "--require=X"),
         ("-r @a/b", PreloadKind::Require, "@a/b", "-r X"),
-        ("--loader tsx", PreloadKind::Import, "tsx", "--loader X"),
+        ("--loader tsx", PreloadKind::Loader, "tsx", "--loader X"),
         (
             "--experimental_loader=tsx",
-            PreloadKind::Import,
+            PreloadKind::Loader,
             "tsx",
             "--experimental_loader=X",
         ),

@@ -34,8 +34,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   asks Node for each module, first from the sources of the side and then from the
   working repository, by the
   [preload rules](../../../../docs/protocol/mokly-sidecar-preloads.md). It gives
-  the address that a process of a base needs, and the digest of each file of the
-  repository for the render keys.
+  the address that a process of a base needs, and the path of each file of the
+  repository. The core reads these files for the render keys.
   [`src/sidecar/preload-trial.ts`](./preload-trial.ts) is the program that the
   core starts with the inherited `NODE_OPTIONS` before a process of a base. Its
   output tells that Node loaded each module of them.

@@ -47,6 +47,8 @@ fn only_a_name_that_can_give_a_repository_file_needs_a_lookup() {
         ("./hooks".to_owned(), false),
         ("../outside.cjs".to_owned(), true),
         ("./node_modules/tool/index.js".to_owned(), true),
+        ("./node_modules/tool/index".to_owned(), true),
+        ("./gone".to_owned(), false),
         (absolute("repository/.pnp.cjs"), true),
         (absolute("repository/hooks.mjs"), false),
         (address("repository/hooks.mjs"), false),
@@ -76,11 +78,11 @@ fn preloads(root: &Path, options: &str) -> Preloads {
             let name = preload.name.strip_prefix("./");
             PreloadAnswer {
                 address: None,
-                file: name.map(|name| root.join(name.split('?').next().unwrap())),
+                file: name.map(|name| root.join(name.split(['?', '#']).next().unwrap())),
             }
         })
         .collect();
-    Preloads::new(root.into(), options, answers, root.into())
+    Preloads::new(root.into(), options, Some(answers), root.into())
 }
 
 #[test]
@@ -99,6 +101,8 @@ fn the_key_holds_the_order_the_lookup_the_path_and_the_bytes_of_each_file() {
         "--import=./a.mjs -r ./b.mjs",
         "--import=./copy.mjs --import=./b.mjs",
         "--import=./a.mjs?again --import=./b.mjs",
+        "--import=./a.mjs#again --import=./b.mjs",
+        "--import=./a.mjs --loader=./b.mjs",
         "--import=./a.mjs",
     ] {
         assert_ne!(first, key(changed), "{changed}");
@@ -115,17 +119,46 @@ fn a_file_that_changes_during_a_run_gives_a_key_of_this_run_only() {
     let file = folder.path().join("a.mjs");
     fs::write(&file, "before").unwrap();
     let run = || preloads(folder.path(), "--import=./a.mjs");
+    let key = |preloads: &Preloads| {
+        preloads.check();
+        preloads.current_key()
+    };
     let (first, second) = (run(), run());
-    let before = first.current_key();
-    assert_eq!(before, second.current_key());
+    let before = key(&first);
+    assert_eq!(before, key(&second));
 
     fs::write(&file, "after").unwrap();
-    let after = first.current_key();
-    assert_eq!(after, first.current_key());
-    for other in [before.clone(), second.current_key(), run().current_key()] {
+    let after = key(&first);
+    assert_eq!(after, key(&first));
+    for other in [before, key(&second), key(&run())] {
         assert_ne!(after, other);
     }
 
     fs::write(&file, "before").unwrap();
-    assert_eq!(first.current_key(), before);
+    assert_eq!(key(&first), after, "a process can still hold the edit");
+}
+
+#[test]
+fn a_failed_lookup_gives_a_key_of_this_run_only() {
+    let folder = tempfile::tempdir().unwrap();
+    let run = || {
+        let options = NodeOptions::parse("--import=./a.mjs".to_owned()).unwrap();
+        Preloads::new(folder.path().into(), options, None, folder.path().into()).current_key()
+    };
+    assert!(run().is_some());
+    assert_ne!(run(), run());
+}
+
+#[test]
+fn an_absolute_name_gives_both_sides_one_key() {
+    let (folder, base) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    fs::write(folder.path().join("a.mjs"), "a").unwrap();
+    let head = preloads(folder.path(), "--import=./a.mjs");
+    let side = Preloads::new(
+        head.installation.clone(),
+        NodeOptions::parse("--import=./a.mjs".to_owned()).unwrap(),
+        Some(head.answers.clone()),
+        base.path().into(),
+    );
+    assert_eq!(head.current_key(), side.current_key());
 }
