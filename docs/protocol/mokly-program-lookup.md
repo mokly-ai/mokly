@@ -6,7 +6,8 @@ by name.
 ## Programs
 
 - Git, for Serve, build and publish, under the
-  [Git command runtime](./mokly-git.md).
+  [Git command runtime](./mokly-git.md). The PostCSS process of a base also
+  starts it, for [ignored files](./mokly-git.md#file-listings).
 - The browser opener of the `o` key and of `serve --open`: `open` on macOS,
   `xdg-open` on Linux, and `cmd.exe` on Windows.
 - Node, for the render sidecars and for the probes and installs of
