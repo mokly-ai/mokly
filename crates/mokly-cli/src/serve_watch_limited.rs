@@ -8,11 +8,14 @@ use mokly_cli::serve::PreparedServe;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_source_interface::read_states::ReadStates;
-use mokly_watch::plan::{Limit, Plan, TemplateWays};
+use mokly_watch::event::{Action, Event};
+use mokly_watch::plan::{Limit, TemplateWays};
 
+use crate::serve_watch_events::Look;
 use crate::serve_watch_files::Observers;
+use crate::serve_watch_moves::Way;
 use crate::serve_watch_plan::PlanInputs;
-use crate::serve_watch_state::State;
+use crate::serve_watch_state::lock;
 use crate::serve_watch_ways::present;
 
 /// Follow the limited places of the good build of `prepared`.
@@ -34,23 +37,37 @@ pub(super) fn follow(inputs: &mut PlanInputs<'_>, prepared: &PreparedServe, file
     }
 }
 
-/// The adopted plan, where each place that the last failed build found without a file has only its
-/// way. An exact watch has no limit, and the good build can have read a file there.
-pub(super) fn adopted(state: &State) -> Plan {
-    let mut plan = state.plan.clone();
-    let ways = state.repairs.iter().flat_map(|repairs| &repairs.ways);
-    let limited = ways.filter(|(_, way)| way.limit == Limit::Place);
-    let limited = limited.map(|(place, way)| (place.clone(), way.clone()));
-    let limited: TemplateWays = limited.collect();
-    plan.exact.retain(|path, _| !limited.contains_key(path));
-    plan.follow_templates(&limited);
-    plan
-}
+impl Look<'_> {
+    /// The action of an event at the limited place `path` for the exact inputs below it. A plugin can
+    /// move the folder there in each run, so only an input that changed since its read counts.
+    pub(super) fn below(&self, path: &Path) -> Option<Action> {
+        if !self.plan.limits(path) {
+            return None;
+        }
+        let reads: Vec<_> = {
+            let state = lock(self.state);
+            let failed = state.repairs.iter().map(|repairs| &repairs.reads);
+            state.reads.iter().chain(failed).cloned().collect()
+        };
+        let changed = |file| reads.iter().any(|reads| reads.changed(file));
+        let below = self.plan.exact.iter();
+        let below = below.filter(|(file, _)| *file != path && file.starts_with(path));
+        below
+            .filter(|(file, action)| **action < Action::Rebuild || changed(file))
+            .map(|(_, action)| *action)
+            .max()
+    }
 
-/// Whether a file that the bundle looked for came with the folder at the limited place `path`.
-pub(super) fn filled(plan: &Plan, path: &Path, files: &dyn Observers) -> bool {
-    let mut below = plan.exact.keys().filter(|file| file.starts_with(path));
-    plan.limits(path) && below.any(|file| files.entry(file).file)
+    /// Whether `event` starts no rebuild because its place reached the limit. The good build can have
+    /// read a file at a place that the last failed build found empty. That file keeps its exact watch,
+    /// and a count of its own, because each run can make it again.
+    pub(super) fn spent(&self, event: &Event) -> bool {
+        let place = &event.path;
+        self.retry.is_some()
+            && self.plan.limits(place)
+            && self.plan.exact.contains_key(place)
+            && !(self.once(Way::Template, place, event) && self.again(place))
+    }
 }
 
 /// The inputs of a failed build without its limited places.

@@ -93,12 +93,15 @@ changes during rebuilds, and ten rebuilds in a row for the changes after them. A
 can fill another place in each run, so all these places share the count of ten. A second
 change during rebuilds can thus stay unseen until the next save.
 
-Two kinds of missing files have no limit: a place that another lookup needs as a missing
-file, such as a file that a failed import names, and a missing file below a limited
-place, such as `index.js` in the folder that stands there.
+A place that another lookup needs has no limit, such as a file that a failed import
+names. The same holds for such a file in the folder that stands in a limited place. When
+only the folder moves, a rebuild starts when one of these files changed.
 
 After a failed build, Serve watches the limited places of the last good build, and those
-that the failure names. A failed bundle of the default compiler names none.
+that the failure names. A failed bundle of the default compiler names none. The last
+good build can have read a file that the failed one did not find. Serve keeps the watch
+of that file and its limits, but the file has a count of ten of its own. So the writes of
+a program at other places do not hide its repair.
 
 Decision: a limit for these places. Rejected: the exact watch of other missing files,
 because a build that fills such a place in each run then starts rebuilds without end.

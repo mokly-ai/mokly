@@ -45,6 +45,8 @@ pub(super) struct State {
     pub(super) started: SystemTime,
     /// The inputs, plan, and targets of the adopted candidate.
     pub(super) record: Option<Arc<PlanRecord>>,
+    /// The file states that the preparation of the adopted candidate read.
+    pub(super) reads: Option<Arc<ReadStates>>,
     /// The lookups of the last failed stylesheet since the adopted candidate.
     pub(super) repairs: Option<Repairs>,
     /// The links to the folders of the template imports after the last failed rebuild.
@@ -77,6 +79,7 @@ impl State {
             closed: false,
             started,
             record: None,
+            reads: None,
             repairs: None,
             ways: None,
             begun: TemplateWays::new(),
@@ -94,7 +97,7 @@ impl State {
 
     /// The plan that the observer follows now.
     pub(super) fn active_plan(&self) -> Plan {
-        let mut plan = serve_watch_limited::adopted(self);
+        let mut plan = self.plan.clone();
         if let Some(repairs) = &self.repairs {
             repairs.extend(&mut plan);
         }
@@ -114,7 +117,7 @@ impl State {
     /// start the next failure.
     pub(super) fn retry(&self) -> Option<Retry> {
         self.failed.then(|| Retry {
-            adopted: serve_watch_limited::adopted(self),
+            adopted: self.plan.clone(),
             active: self.active_plan(),
         })
     }
@@ -194,7 +197,7 @@ impl Retry {
 pub(super) struct Repairs {
     inputs: WatchInputs,
     reported: BTreeSet<DirectoryDependency>,
-    reads: Arc<ReadStates>,
+    pub(super) reads: Arc<ReadStates>,
     /// The ways through the links that lead nowhere, and those to the reported folders.
     pub(super) ways: TemplateWays,
     cache_root: Option<PathBuf>,
@@ -259,17 +262,13 @@ pub(super) fn failed(
         state.repairs = Some(repairs);
         (state.active_plan(), state.observer.clone(), state.started)
     };
+    let observed = |path: &PathBuf| path.parent().is_some_and(|at| observer.observes(at));
     let unobserved: Vec<_> = lookups
         .inputs
         .files
         .iter()
         .map(|file| plan.repository.join(file))
-        .filter(|path| plan.exact.contains_key(path))
-        .filter(|path| {
-            !path
-                .parent()
-                .is_some_and(|parent| observer.observes(parent))
-        })
+        .filter(|path| plan.exact.contains_key(path) && !observed(path))
         .collect();
     let links = serve_watch_ways::unobserved(&plan, observer.as_ref());
     let folders = serve_watch_reports::unwatched(&lookups.reported, &plan, observer.as_ref());

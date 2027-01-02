@@ -62,6 +62,7 @@ fn build_at(project: &Project, place: &str, end: End, write: impl FnOnce()) {
     serve_watch_state::begin(&project.state, &project.files);
     let reads = ReadStates::new(Arc::new(WorkingTree));
     reads.limit(&project.at(place));
+    reads.observe(&project.at(BELOW));
     write();
     end(project, Arc::new(reads));
 }
@@ -82,7 +83,7 @@ fn adopt(project: &Project, reads: Arc<ReadStates>) {
             .returns(BTreeSet::new()),
     ));
     let mut prepared = prepared("specs", generation);
-    prepared.read_states = Some(reads);
+    prepared.read_states = Some(reads.clone());
     prepared.config.repo_root.clone_from(&project.root);
     let root = &mut prepared.config.roots[0];
     root.directory = project.at("specs");
@@ -92,6 +93,7 @@ fn adopt(project: &Project, reads: Arc<ReadStates>) {
     let now = project.files.now();
     let mut state = project.state.lock().unwrap();
     state.plan = record.plan;
+    state.reads = Some(reads);
     state.failed = false;
     state.attempts = Attempts::default();
     state.repairs = None;
@@ -116,6 +118,18 @@ fn rest(project: &Project, started: SystemTime) {
     state.ended = false;
     state.failed = false;
     state.moves.end(SystemTime::UNIX_EPOCH);
+}
+
+/// The next change comes after the failed build.
+fn rest_failed(project: &Project) {
+    project.state.lock().unwrap().ended = false;
+}
+
+/// A good build reads the file at the place, so its plan has an exact watch of it.
+fn supply(project: &Project) {
+    fill(project);
+    serve_watch_state::begin(&project.state, &project.files);
+    adopt(project, Arc::new(ReadStates::new(Arc::new(WorkingTree))));
 }
 
 fn fill(project: &Project) {
@@ -168,13 +182,10 @@ fn a_build_that_fills_a_limited_place_in_each_run_starts_one_more_build() {
 }
 
 #[test]
-fn a_failed_build_that_finds_no_file_ends_the_exact_watch_of_the_good_one() {
+fn a_failed_build_that_finds_no_file_limits_the_exact_watch_of_the_good_one() {
     let project = installed(false);
-    let started = [0; 3].map(|_| {
-        fill(&project);
-        // This build reads the file, so its plan has an exact watch of it.
-        serve_watch_state::begin(&project.state, &project.files);
-        adopt(&project, Arc::new(ReadStates::new(Arc::new(WorkingTree))));
+    let started = [0; 4].map(|_| {
+        supply(&project);
         clear(&project);
         let removed = changed(&project);
         build(&project, fail, || fill(&project));
@@ -183,8 +194,55 @@ fn a_failed_build_that_finds_no_file_ends_the_exact_watch_of_the_good_one() {
     let removed = Some(Action::Rebuild);
     assert_eq!(
         started,
-        [(removed, removed), (removed, None), (removed, None)]
+        [
+            (removed, removed),
+            (removed, removed),
+            (removed, None),
+            (removed, None)
+        ]
     );
+}
+
+#[test]
+fn a_repair_of_the_file_that_the_good_build_read_has_a_count_of_its_own() {
+    let project = installed(false);
+    let now = project.files.now();
+    for run in 0..11 {
+        let place = format!("{COPY}/theme-{run}.js");
+        build_at(&project, &place, adopt, || ());
+        rest(&project, now + Duration::from_secs(run));
+        fs::write(project.at(&place), "").unwrap();
+        let count = project.action(&place, Kind::Membership).is_some();
+        assert_eq!(count, run < 10, "the shared count");
+    }
+    supply(&project);
+    clear(&project);
+    fs::create_dir(project.at(PLACE)).unwrap();
+    build(&project, fail, || ());
+    rest_failed(&project);
+    clear(&project);
+    assert_eq!(
+        changed(&project),
+        Some(Action::Rebuild),
+        "no folder is there"
+    );
+    fill(&project);
+    assert_eq!(changed(&project), Some(Action::Rebuild), "the file is back");
+}
+
+#[test]
+fn a_moved_folder_at_a_limited_place_starts_a_rebuild_only_when_an_input_in_it_changed() {
+    let project = installed(true);
+    fs::write(project.at(BELOW), "").unwrap();
+    build(&project, adopt, || ());
+    let (place, aside) = (project.at(PLACE), project.at("aside"));
+    for _ in 0..3 {
+        fs::rename(&place, &aside).unwrap();
+        fs::rename(&aside, &place).unwrap();
+        assert_eq!(changed(&project), None, "the same file");
+    }
+    fs::rename(&place, &aside).unwrap();
+    assert_eq!(changed(&project), Some(Action::Rebuild), "no file");
 }
 
 #[test]

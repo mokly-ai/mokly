@@ -45,8 +45,7 @@ pub(super) fn drain(
     };
     let mut errors = Vec::new();
     let mut accepted = Vec::new();
-    let mut rescan = false;
-    let mut scan = None;
+    let (mut rescan, mut scan) = (false, None);
     let mut accept = |event: Event, (action, written): Found| -> Option<(Event, Found)> {
         let origin = loads.origin(&event, &plan, files);
         let Some(origin) = origin.or_else(|| loads.retry(&event, retry.is_some(), files)) else {
@@ -109,10 +108,10 @@ enum Scan {
 }
 
 /// What decides on the events of one drain.
-struct Look<'a> {
-    state: &'a Mutex<State>,
-    plan: &'a Plan,
-    retry: Option<&'a Retry>,
+pub(super) struct Look<'a> {
+    pub(super) state: &'a Mutex<State>,
+    pub(super) plan: &'a Plan,
+    pub(super) retry: Option<&'a Retry>,
     files: &'a dyn Observers,
     /// A rebuild ended just before, so the events came while it ran.
     ended: bool,
@@ -152,8 +151,7 @@ impl Look<'_> {
         };
         if moved {
             let folder = Event::new(event.path.clone(), Kind::Directory);
-            let floor = named.as_ref().map(|found| found.0);
-            if let Some(hidden) = self.hidden(&folder, floor) {
+            if let Some(hidden) = self.hidden(&folder, named.as_ref().map(|found| found.0)) {
                 *event = folder;
                 return Some(hidden);
             }
@@ -168,9 +166,8 @@ impl Look<'_> {
         if found.as_ref().map(|found| found.0) >= Some(Action::Rebuild) {
             return found;
         }
-        let entry = |path: &Path| self.files.entry(path);
         let mut starts = false;
-        for start in self.plan.matched_anew(event, entry) {
+        for start in (self.plan).matched_anew(event, |path| self.files.entry(path)) {
             starts |= self.once(Way::Template, start, event);
         }
         for (written, way) in self.plan.ways_through(&event.path) {
@@ -183,7 +180,7 @@ impl Look<'_> {
 
     /// The strongest action of the change that the kind of `event` names.
     fn named(&self, event: &Event) -> Option<Found> {
-        let mut action = classify(self.plan, event, self.files);
+        let mut action = classify(self.plan, event, self.files).max(self.below(&event.path));
         if action.is_none() && self.retry.is_some_and(|retry| retry.accepts(event)) {
             action = Some(Action::Rebuild);
         }
@@ -192,6 +189,9 @@ impl Look<'_> {
             && event.source == Source::Recovered
             && !self.once(Way::Recovered, self.plan.root_of(&event.path), event)
         {
+            return None;
+        }
+        if self.spent(event) {
             return None;
         }
         // A module can move a link in each run. `template` counts the move for a weaker action.
@@ -230,7 +230,7 @@ impl Look<'_> {
     /// Whether `event` counts as an edit. A plugin can move a folder and set its mode, or write
     /// behind a rule link, in each compile and with any file time. So the first such change of
     /// `place` during a rebuild counts as an edit, and each later one as the write of a plugin.
-    fn once(&self, way: Way, place: &Path, event: &Event) -> bool {
+    pub(super) fn once(&self, way: Way, place: &Path, event: &Event) -> bool {
         let touched = self.files.touched(&event.path);
         let time = if event.kind == Kind::Directory {
             self.files.renamed(&event.path)
@@ -250,7 +250,7 @@ impl Look<'_> {
     }
 
     /// Whether the way of `written` starts one more rebuild.
-    fn again(&self, written: &Path) -> bool {
+    pub(super) fn again(&self, written: &Path) -> bool {
         let now = self.files.now();
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let after = state.started;

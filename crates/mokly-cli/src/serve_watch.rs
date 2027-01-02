@@ -171,7 +171,7 @@ impl WatchInputs for WatchedInputs {
             }
             state.plan = candidate.record.plan.clone();
             state.observer = candidate.observer;
-            state.record = Some(candidate.record);
+            (state.record, state.reads) = (Some(candidate.record), prepared.read_states.clone());
             state.generation = Some(prepared.generation.clone());
             state.failed = false;
             state.attempts = Attempts::default();
