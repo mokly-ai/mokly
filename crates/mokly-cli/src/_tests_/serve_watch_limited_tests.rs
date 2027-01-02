@@ -15,13 +15,15 @@ use mokly_watch::event::{Action, Kind};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve_watch::serve_watch_tests::{catalogue, prepared};
+use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_folders;
 use crate::serve_watch_plan::PlanRecord;
 use crate::serve_watch_state;
 use crate::serve_watch_ways::serve_watch_ways_tests::{Project, project};
 
-const PLACE: &str = "kit/ui/theme.js";
+const COPY: &str = "kit/node_modules/ui";
+const PLACE: &str = "kit/node_modules/ui/theme.js";
 
 /// Serve ends a build that found no file at the place.
 type End = fn(&Project, Arc<ReadStates>);
@@ -31,7 +33,7 @@ const ENDS: [End; 2] = [adopt, fail];
 /// A repository whose good build found a folder at the place, or no entry.
 fn installed(folder: bool) -> Project {
     let project = project("nowhere");
-    fs::create_dir_all(project.at("kit/ui")).unwrap();
+    fs::create_dir_all(project.at(COPY)).unwrap();
     if folder {
         fs::create_dir(project.at(PLACE)).unwrap();
     }
@@ -42,7 +44,7 @@ fn installed(folder: bool) -> Project {
 
 fn named() -> WatchInputs {
     WatchInputs {
-        files: BTreeSet::from([PLACE.into()]),
+        files: BTreeSet::from([PLACE.into(), format!("{COPY}/package.json")]),
         ..WatchInputs::default()
     }
 }
@@ -83,6 +85,7 @@ fn adopt(project: &Project, reads: Arc<ReadStates>) {
     let mut state = project.state.lock().unwrap();
     state.plan = record.plan;
     state.failed = false;
+    state.attempts = Attempts::default();
     state.repairs = None;
     state.ways = None;
     state.moves.end(now);
@@ -154,6 +157,26 @@ fn a_build_that_fills_a_limited_place_in_each_run_starts_one_more_build() {
         fill(&project);
         assert_eq!(changed(&project), Some(Action::Rebuild), "a later save");
     }
+}
+
+#[test]
+fn a_failed_build_that_finds_no_file_ends_the_exact_watch_of_the_good_one() {
+    let project = installed(false);
+    let started = [0; 3].map(|_| {
+        fill(&project);
+        // This build reads the file, so its plan has an exact watch of it.
+        serve_watch_state::begin(&project.state, &project.files);
+        adopt(&project, Arc::new(ReadStates::new(Arc::new(WorkingTree))));
+        clear(&project);
+        let removed = changed(&project);
+        build(&project, fail, || fill(&project));
+        (removed, changed(&project))
+    });
+    let removed = Some(Action::Rebuild);
+    assert_eq!(
+        started,
+        [(removed, removed), (removed, None), (removed, None)]
+    );
 }
 
 #[test]

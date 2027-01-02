@@ -8,10 +8,11 @@ use mokly_cli::serve::PreparedServe;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_source_interface::read_states::ReadStates;
-use mokly_watch::plan::{Limit, TemplateWays};
+use mokly_watch::plan::{Limit, Plan, TemplateWays};
 
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_plan::PlanInputs;
+use crate::serve_watch_state::State;
 use crate::serve_watch_ways::{present, route};
 
 /// Follow the limited places of the good build of `prepared`.
@@ -31,6 +32,17 @@ pub(super) fn follow(inputs: &mut PlanInputs<'_>, prepared: &PreparedServe, file
     for (place, way) in ways(reads, files) {
         inputs.template_ways.entry(place).or_insert(way);
     }
+}
+
+/// The adopted plan without the exact watch of each place that the last failed build found without a
+/// file. That watch has no limit, and the good build can have read a file there.
+pub(super) fn adopted(state: &State) -> Plan {
+    let mut plan = state.plan.clone();
+    let ways = state.repairs.iter().flat_map(|repairs| &repairs.ways);
+    for (place, _) in ways.filter(|(_, way)| way.limit == Limit::Place) {
+        plan.exact.remove(place);
+    }
+    plan
 }
 
 /// The inputs of a failed build without its limited places.

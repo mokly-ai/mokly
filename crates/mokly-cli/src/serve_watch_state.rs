@@ -25,7 +25,7 @@ use crate::serve_watch_folders;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
 use crate::serve_watch_reports;
-use crate::serve_watch_ways;
+use crate::{serve_watch_limited, serve_watch_ways};
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -94,7 +94,7 @@ impl State {
 
     /// The plan that the observer follows now.
     pub(super) fn active_plan(&self) -> Plan {
-        let mut plan = self.plan.clone();
+        let mut plan = serve_watch_limited::adopted(self);
         if let Some(repairs) = &self.repairs {
             repairs.extend(&mut plan);
         }
@@ -115,7 +115,7 @@ impl State {
     /// start the next failure.
     pub(super) fn retry(&self) -> Option<Retry> {
         self.failed.then(|| Retry {
-            adopted: self.plan.clone(),
+            adopted: serve_watch_limited::adopted(self),
             active: self.active_plan(),
         })
     }
@@ -204,7 +204,7 @@ pub(super) struct Repairs {
 impl Repairs {
     fn new(lookups: &CompileLookups, repository: &Path, ways: TemplateWays) -> Self {
         Self {
-            inputs: crate::serve_watch_limited::inputs(lookups, repository),
+            inputs: serve_watch_limited::inputs(lookups, repository),
             reported: lookups.reported.clone(),
             reads: lookups.reads.clone(),
             ways,
