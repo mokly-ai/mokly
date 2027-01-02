@@ -7,7 +7,7 @@ import type { Request } from "./generated/sidecar/Request.js";
 import { SidecarError, detail } from "./sidecar/errors.js";
 import { configureHeapGrowth } from "./sidecar/heap_growth.js";
 import { parentInput } from "./sidecar/parent-input.js";
-import { guardParentOutput } from "./sidecar/parent-output.js";
+import { drained, guardParentOutput } from "./sidecar/parent-output.js";
 import { mainLoadFrame } from "./sidecar/storybook-main-messages.js";
 import { timingOutput } from "./sidecar/timing-output.js";
 import { Timings } from "./sidecar/timings.js";
@@ -110,3 +110,7 @@ try {
   await session.dispose();
   await input.close();
 }
+// A handle that a library of the consumer left open must not keep the process.
+await drained(write);
+await drained(process.stderr.write.bind(process.stderr));
+process.exit();
