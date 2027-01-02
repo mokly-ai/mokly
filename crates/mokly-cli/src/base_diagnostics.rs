@@ -157,6 +157,12 @@ fn details(error: &Error, tags: Message) -> Vec<ChangeDiagnostic> {
             let runtime = render_errors::runtime(source);
             vec![diagnostic(runtime.code, runtime.message)]
         }
+        Error::Catalogue {
+            source: source @ CatalogueError::Internal(cause),
+        } if let Some(path) = changes_policy::base_changed(cause) => vec![diagnostic(
+            Code::BuildInvalid,
+            render_errors::base_changed(&source.text(), path),
+        )],
         Error::Graph { source } => render_errors::diagnostics(source)
             .into_iter()
             .map(|failure| diagnostic(failure.code, failure.message))

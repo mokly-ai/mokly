@@ -33,6 +33,12 @@ pub enum SourceError {
         /// Original source-tree path.
         path: PathBuf,
     },
+    /// A file of the base copy no longer holds the bytes of the base commit.
+    #[error("[mokly-source-interface/base-changed] base file changed: {}", path.display())]
+    BaseChanged {
+        /// Path of the file in the repository.
+        path: PathBuf,
+    },
     /// A source operation failed.
     #[error("[mokly-source-interface/io] {operation} {}: {source}", path.display())]
     Io {

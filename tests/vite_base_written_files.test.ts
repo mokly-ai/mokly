@@ -6,7 +6,6 @@ import { folder, storyProject } from "./fixtures/storybook_vite.js";
 import { stylesheetConfig } from "./fixtures/vite_stylesheets.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { build, git, write } from "./helpers/static_changes.js";
-import { command } from "./helpers/static_publication.js";
 
 const page = (name: string) => `import { definePage } from "@mokly/mokly";
 export const page = definePage({ path: "${name}", title: "${name}", description: "",
@@ -104,16 +103,16 @@ for (const [name, setup] of [
   ],
   ["and a folder copy of the Vite setup skips it", `${child} ${copied}`],
 ] as const)
-  test(`a build fails when another process writes a base file ${name}`, async (context) => {
+  test(`Changes is unavailable when another process writes a base file ${name}`, async (context) => {
     const root = await project(context, setup, {
       "vite.config.mjs": config(""),
     });
-    const { code, stderr } = await command(root, "build", [
-      "--sidecars=1",
-      "--out=.context/site",
-    ]).result;
-    assert.equal(code, 1, stderr);
-    assert.match(stderr, /Inputs changed during the build: .*first\.txt/u);
+    const { index, stderr } = await build(root, ["--sidecars=1", "--strict"]);
+    assert.equal(index.changesStatus, "unavailable", stderr);
+    assert.match(
+      stderr,
+      /Base file changed during the build: data\/first\.txt\. If the setup of the base does not write this file/u,
+    );
   });
 
 test("a base Storybook setup can write a file again that its folder copy made", async (context) => {

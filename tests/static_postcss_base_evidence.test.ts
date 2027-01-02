@@ -50,7 +50,6 @@ result.messages.push({type:'dependency',file:'tokens.txt'});
           "--out=.context/site",
         ]).result;
         assert.equal(first.code, 0, first.stderr);
-        const previous = await files(path.join(root, ".context/site"));
         await fs.writeFile(
           path.join(root, "specs/home.screen.html"),
           "---\ntitle: Home\n---\n<h1>New head</h1>",
@@ -64,15 +63,16 @@ result.messages.push({type:'dependency',file:'tokens.txt'});
           await fs.readFile(path.join(root, "tokens.txt"), "utf8"),
           "red",
         );
-        assert.equal(result.code, 1, result.stderr);
+        assert.equal(result.code, 0, result.stderr);
         assert.match(
           result.stderr,
-          /\[mokly\/export-invalid\] Inputs changed during the build:.*tokens\.txt/u,
+          /\[mokly\/build-invalid\] Base file changed during the build: tokens\.txt\./u,
         );
-        assert.deepEqual(
-          await files(path.join(root, ".context/site")),
-          previous,
+        const index = await fs.readFile(
+          path.join(root, ".context/site/mokly-viewer/index.json"),
+          "utf8",
         );
+        assert.equal(JSON.parse(index).changesStatus, "unavailable");
       } finally {
         await fs.rm(root, { recursive: true, force: true });
       }

@@ -39,12 +39,14 @@ pub trait InputTree: SourceTree {
     ) -> Result<()>;
     /// Return the first recorded content digest without reading the source again.
     fn captured_digest(&self, path: &Path) -> Result<String>;
-    /// Verify every explicitly read source and its resolved identity.
+    /// Verify every explicitly read source of the head and its resolved identity.
     ///
     /// The final recheck compares root membership, unreadable markers,
     /// resolved identities, and live streaming digests with the captured
     /// values. It reads no file body for parsing or delivery.
     fn verify(&self) -> Result<()>;
+    /// Verify every read of the base copy. Only Changes depend on them.
+    fn verify_base(&self) -> Result<()>;
 }
 
 /// Generation source wrapper with immutable reads and a final live recheck.
@@ -215,6 +217,10 @@ impl InputTree for CapturedTree {
             }
         }
         Ok(())
+    }
+
+    fn verify_base(&self) -> Result<()> {
+        self.evidence.verify_base(self.live.as_ref())
     }
 }
 

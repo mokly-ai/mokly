@@ -1,10 +1,12 @@
 //! Static provider admission keeps verification between preparation and rendering.
 
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_compare::error::Error;
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::types::{RenderGeneration, RenderGenerationMock};
+use mokly_source_interface::error::SourceError;
 use mokly_static::error;
 use mokly_static::fingerprint::InputTreeMock;
 use unimock::{MockFn, Unimock, matching};
@@ -14,22 +16,39 @@ use crate::changes_static::StaticBase;
 
 #[test]
 fn static_base_admits_only_a_verified_prepared_generation() {
-    for changed in [false, true] {
+    for (head, base) in [
+        (Ok(()), Some(Ok(()))),
+        (
+            Err(error::Error::InputsChanged {
+                path: "/selected/plugin.mjs".into(),
+            }),
+            None,
+        ),
+        (
+            Ok(()),
+            Some(Err(error::Error::BaseChanged {
+                path: "data/value.txt".into(),
+            })),
+        ),
+    ] {
+        let head_changed = head.is_err();
+        let base_changed = matches!(base, Some(Err(_)));
         let generation: Arc<dyn RenderGeneration> = Arc::new(Unimock::new(()));
-        let boundaries = Unimock::new(InputTreeMock::verify.next_call(matching!()).returns(
-            if changed {
-                Err(error::Error::InputsChanged {
-                    path: "/selected/plugin.mjs".into(),
-                })
-            } else {
-                Ok(())
-            },
-        ));
+        let verify = InputTreeMock::verify.next_call(matching!()).returns(head);
+        let boundaries = match base {
+            None => Unimock::new(verify),
+            Some(base) => Unimock::new((
+                verify,
+                InputTreeMock::verify_base
+                    .next_call(matching!())
+                    .returns(base),
+            )),
+        };
         let admission: &dyn BaseRenderAdmission = &StaticBase {
             inputs: Arc::new(boundaries),
         };
         let result = admission.admit(generation.clone(), true);
-        if changed {
+        if head_changed {
             assert!(matches!(
                 result,
                 Err(error)
@@ -37,6 +56,15 @@ fn static_base_admits_only_a_verified_prepared_generation() {
                         && matches!(&*error.source, Error::Graph {
                             source: GraphError::InputsChanged { path },
                         } if path.to_str() == Some("/selected/plugin.mjs"))
+            ));
+        } else if base_changed {
+            assert!(matches!(
+                result,
+                Err(error)
+                    if error.scripts_off
+                        && matches!(&*error.source, Error::Graph {
+                            source: GraphError::Internal(InternalError::Provider { source }),
+                        } if matches!(source.downcast_ref(), Some(SourceError::BaseChanged { path }) if path == Path::new("data/value.txt")))
             ));
         } else {
             let prepared = result.unwrap();
@@ -69,8 +97,9 @@ fn static_base_checks_witnesses_without_starting_early_document_work() {
     for changed in [false, true] {
         let events = Arc::new(Mutex::new(Vec::new()));
         let observed = events.clone();
-        let checks = Unimock::new(InputTreeMock::verify.next_call(matching!()).answers_arc(
-            Arc::new(move |_| {
+        let verify = InputTreeMock::verify
+            .next_call(matching!())
+            .answers_arc(Arc::new(move |_| {
                 observed.lock().unwrap().push("verify");
                 if changed {
                     Err(error::Error::InputsChanged {
@@ -79,8 +108,17 @@ fn static_base_checks_witnesses_without_starting_early_document_work() {
                 } else {
                     Ok(())
                 }
-            }),
-        ));
+            }));
+        let checks = if changed {
+            Unimock::new(verify)
+        } else {
+            Unimock::new((
+                verify,
+                InputTreeMock::verify_base
+                    .next_call(matching!())
+                    .returns(Ok(())),
+            ))
+        };
         let observed = events.clone();
         let generation = Unimock::new(
             RenderGenerationMock::prefetch_comparison

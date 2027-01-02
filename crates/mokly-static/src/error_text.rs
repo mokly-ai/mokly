@@ -88,6 +88,13 @@ impl Error {
                 path.display(),
                 fixed!(". Build again."),
             ),
+            Self::BaseChanged { path } => around(
+                fixed!("Base file changed during the build: "),
+                path.display(),
+                fixed!(
+                    ". If the setup of the base does not write this file, delete the Mokly cache folder and build again."
+                ),
+            ),
             Self::Cancelled => MessageText::from(BUILD_CANCELLED),
             Self::Portable { path } => MessageText::from(fixed!("The output path \""))
                 .escaped_input(path, Escape::Json)
