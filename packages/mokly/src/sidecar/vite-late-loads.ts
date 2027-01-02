@@ -1,37 +1,27 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import fs from "node:fs";
-import type { ResolveHookContext } from "node:module";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { registerHooks } from "node:module";
+import type { ModuleHooks, ResolveHookContext } from "node:module";
+import { pathToFileURL } from "node:url";
 
-import { layoutDigest } from "./layout-facts.js";
-import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
-import { authoredImport } from "./vite-config-specifier.js";
-import { pathImport, probeNodeImport } from "./vite-import-probes.js";
+import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
+import { hasFile, keepFirst, keepLast } from "./vite-late-files.js";
+import type { Lookup, Target } from "./vite-late-files.js";
 import { nodeFile, required } from "./vite-node-files.js";
-import { firstReadTime, firstReads, installed } from "./vite-node-loads.js";
-import { SetupRecord } from "./vite-setup-record.js";
+import { installed, keepCaller, sharedModule } from "./vite-node-loads.js";
 
-interface Lookup {
-  specifier: string;
-  context: ResolveHookContext;
-}
-
-/** The file that one request of a module selected, or the lookups that found no file. */
-interface Target {
-  file?: string;
-  /** Whether a package name selected the file. The manifest of the package then decided too. */
-  packaged?: boolean;
-  /** Whether the address had a query. An `import` then loads the file again for a new query. */
-  queried?: boolean;
+/** One lookup of Node that runs now, from before the first hook of the project to its end. */
+interface Selection {
+  /** The lookup during which a hook of the project started this one. */
+  outer: Selection | undefined;
+  /** The lookups in it that found nothing. */
   failed: Lookup[];
+  /** Whether a package name gave each file that Mokly found in it, also among other lookups. */
+  packaged: Map<string, boolean>;
 }
 
 /** One `require` that runs now. */
 interface Request {
-  caller: string | null;
-  specifier: string;
   target?: Target;
   /** Whether Node has its module, which can run from then on. */
   found?: boolean;
@@ -40,46 +30,158 @@ interface Request {
 /** The time of the last use of each target in one hook of a module. */
 export type Uses = Map<Target, number>;
 
-export type Digest = string | null;
-
 const active = new AsyncLocalStorage<Uses>();
 /** What each `require` selected. Node runs no hook again for a folder and a name that it knows. */
 const selected = new Map<string, Target>();
-/** One target for all requests that select a file, or that find none, in the same way. */
+/** One target for all requests that select a module, or that find none, in the same way. */
 const targets = new Map<string, Target>();
-/** What each module requests while it starts, because a module that Node keeps starts once. */
-const imports = new Map<string, Set<Target>>();
-/** The targets that a target reaches, for the number of `imports` at that time. */
+/**
+ * What each module requests while it starts, because a module that Node keeps starts once. The
+ * key is the address of a module for an `import`, and the path of its file for a `require`.
+ */
+const requests = new Map<string, Set<Target>>();
+/** The targets that a target reaches, for the number of `requests` at that time. */
 const reached = new WeakMap<Target, { edges: number; targets: Target[] }>();
 let edges = 0;
-/** The change time of each repository file, by its real path, when Node first selected it. */
-const loaded = new Map<string, number>();
-/** The change time of each file, by its real path, at its last use. A plugin can remove it then. */
-const lastUsed = new Map<string, number>();
+let observer: ModuleHooks | undefined;
+let selection: Selection | undefined;
 let running: Request | undefined;
 /** The uses of the one transform whose plugins run without an async context. */
 let shared: Uses | undefined;
 
 /**
- * Start a `require` of `caller`, and return the function that ends it. `starting` tells whether
- * the calling module still runs for the first time.
+ * Observe each lookup of Node before the hooks of the project, which run from the newest one to
+ * the oldest one. So the observer gets the module that Node loads, whatever a hook looked up
+ * first.
  */
-export function startRequire(
-  caller: string | null,
+export function observeSelections(): void {
+  observer?.deregister();
+  observer = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      const outer = selection;
+      const own: Selection = { outer, failed: [], packaged: new Map() };
+      // A hook can change the context for the next one.
+      const authored = authoredImport(specifier, { ...context });
+      selection = own;
+      let url: string | undefined;
+      try {
+        const result = nextResolve(specifier, context);
+        ({ url } = result);
+        return result;
+      } finally {
+        selection = outer;
+        // A hook can return the file that it looked up.
+        if (outer) for (const way of own.packaged) keepWay(outer, ...way);
+        if (!authored.lookup) endSelection(own, authored.context, url);
+      }
+    },
+  });
+}
+
+/**
+ * Keep what one lookup of Node selected, for its import or for the `require` that runs now. A
+ * `require.resolve` counts for nothing, because only some releases run a hook for it.
+ */
+function endSelection(
+  { outer, failed, packaged }: Selection,
+  { parentURL, conditions }: ResolveHookContext,
+  url: string | undefined,
+): void {
+  const file = selectedFile(url);
+  // Mokly sees no lookup for an answer that a hook of the project gives itself.
+  const answered = url !== undefined && !packaged.has(file ?? "");
+  if (answered && !required(conditions) && resolvesAddress()) return;
+  const target: Target =
+    url === undefined
+      ? { failed }
+      : {
+          url,
+          ...(file !== undefined && {
+            file,
+            packaged: packaged.get(file) ?? false,
+          }),
+          failed: [],
+        };
+  if (!required(conditions)) {
+    keepSource(file);
+    use(parentURL, one(target), true);
+  } else if (outer) {
+    if (url === undefined) outer.failed.push(...failed);
+  } else if (running && running.target?.url === undefined) {
+    // `tsx` tries more names after a failure. A lookup after a result is one of the module.
+    target.failed.unshift(...(url ? [] : (running.target?.failed ?? [])));
+    running.target = target;
+    keepSource(file);
+  }
+}
+
+/** Keep the first state of a file before its module runs, because the module can write it. */
+function keepSource(file: string | undefined): void {
+  if (file !== undefined && !installed(file)) keepFirst(file);
+}
+
+/** The file of a module. A hook of the project can also give an address that names no path. */
+function selectedFile(url: string | undefined): string | undefined {
+  try {
+    return nodeFile(url);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Keep the result of the lookup that Mokly made for the one that runs now. */
+export function recordSelection(
   specifier: string,
-  starting: boolean,
+  context: ResolveHookContext,
+  url: string | undefined,
+): void {
+  const authored = authoredImport(specifier, context);
+  if (running && required(context.conditions)) running.found ||= !!url;
+  const file = nodeFile(url);
+  if (url === undefined)
+    selection?.failed.push({
+      specifier: authored.specifier,
+      context: { ...authored.context },
+    });
+  else if (selection && file !== undefined)
+    keepWay(selection, file, bareSpecifier(authored.specifier));
+}
+
+/** A hook can look up a file in two ways, and it does not tell which one it returns. */
+function keepWay(
+  { packaged }: Selection,
+  file: string,
+  byPackage: boolean,
+): void {
+  packaged.set(file, packaged.get(file) || byPackage);
+}
+
+/** Start a `require` of `caller`, and return the function that ends it. */
+export function startRequire(
+  caller: NodeJS.Module,
+  specifier: string,
 ): () => void {
-  const outer = running;
-  const request: Request = { caller, specifier };
+  const { filename, path: folder, loaded } = caller;
+  keepCaller(caller);
+  const outer = { running, selection };
+  const request: Request = {};
   running = request;
+  selection = undefined;
+  observeSelections();
   return () => {
-    running = outer;
-    if (!caller) return;
-    const key = `${path.dirname(caller)}\0${specifier}`;
+    ({ running, selection } = outer);
+    const key = `${folder}\0${specifier}`;
     if (request.target) selected.set(key, one(request.target));
     const target = selected.get(key);
-    if (target) use(caller, target, starting);
+    if (target) use(callerFile(filename), target, !loaded);
   };
+}
+
+/** The path of a caller without the query of `tsx`. Generated code can have none. */
+function callerFile(filename: string | null): string | undefined {
+  return filename?.includes("?")
+    ? nodeFile(pathToFileURL(filename).href)
+    : (filename ?? undefined);
 }
 
 /** Whether a `require` runs now whose module Node did not find yet. */
@@ -87,64 +189,16 @@ export function requireStarts(): boolean {
   return running !== undefined && !running.found;
 }
 
-/**
- * Keep what Node selected for an import, or for the `require` that runs now. A
- * `require.resolve` counts for nothing, because only some releases run a hook for it.
- */
-export function recordSelection(
-  specifier: string,
-  context: ResolveHookContext,
-  url: string | undefined,
-): void {
-  const authored = authoredImport(specifier, context);
-  if (authored.lookup) return;
-  ({ specifier, context } = authored);
-  if (!required(context.conditions)) {
-    const caller = nodeFile(context.parentURL);
-    const target = { failed: [] };
-    select(target, { specifier, context }, url);
-    if (caller) use(caller, one(target), true);
-  } else if (
-    running &&
-    (!running.target?.file ||
-      (specifier === running.specifier &&
-        nodeFile(context.parentURL) === running.caller))
-  ) {
-    // `tsx` tries more names after a failure. A lookup after a result is one of the module,
-    // or the request itself, whose hook looked in other folders before it ended.
-    if (!running.target || running.target.file) running.target = { failed: [] };
-    select(running.target, { specifier, context }, url);
-    running.found = url !== undefined;
-  }
-}
-
-function select(target: Target, lookup: Lookup, url: string | undefined): void {
-  const file = nodeFile(url);
-  if (url === undefined) target.failed.push(lookup);
-  else if (file !== undefined) {
-    target.file = file;
-    target.packaged = bareSpecifier(lookup.specifier);
-    target.queried = /[?#]/.test(url);
-    if (!installed(file)) keepFirst(file);
-  }
-}
-
-/** Keep the change time and the bytes of a file when Node first selects it. */
-function keepFirst(file: string): void {
-  for (const { real } of firstReads(file))
-    if (!loaded.has(real)) loaded.set(real, changeTime(real));
-}
-
 function one(target: Target): Target {
-  const { file, packaged, queried, failed } = target;
+  const { url, packaged, failed } = target;
   const key = JSON.stringify(
-    file === undefined
+    url === undefined
       ? failed.map(({ specifier, context }) => [
           specifier,
           context.parentURL,
           [...context.conditions],
         ])
-      : [file, packaged, queried],
+      : [url, packaged],
   );
   const known = targets.get(key);
   if (known) return known;
@@ -152,38 +206,30 @@ function one(target: Target): Target {
   return target;
 }
 
-function use(caller: string, target: Target, starting: boolean): void {
-  if (starting) {
-    let requested = imports.get(caller);
-    if (!requested) imports.set(caller, (requested = new Set()));
+/** Keep what a module requests. Code without an address can only run for the hook that runs now. */
+function use(
+  caller: string | undefined,
+  target: Target,
+  starting: boolean,
+): void {
+  if (target.url?.startsWith("node:")) return;
+  if (starting && caller !== undefined) {
+    let requested = requests.get(caller);
+    if (!requested) requests.set(caller, (requested = new Set()));
     if (!requested.has(target)) edges += 1;
     requested.add(target);
   }
-  if (target.file !== undefined && !installed(target.file)) {
-    const [source] = firstReads(target.file);
-    if (source) lastUsed.set(source.real, changeTime(source.real));
-  }
+  if (target.file !== undefined && !installed(target.file))
+    keepLast(target.file);
   const uses = active.getStore() ?? shared;
   if (!uses) return;
   if (target.file !== undefined) keepFirst(target.file);
   uses.set(target, Date.now());
 }
 
-/** The path that a request without a file names. Nothing for a package and for a bad address. */
-function requestedPath({ specifier, context }: Lookup): string | undefined {
-  const named = pathImport(specifier);
-  if (required(context.conditions)) return named ? specifier : undefined;
-  if (!named && !specifier.startsWith("file:")) return;
-  try {
-    const file = fileURLToPath(new URL(specifier, context.parentURL));
-    return named && !path.isAbsolute(specifier) ? specifier : file;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Run a hook of a module, and add the targets that its plugins use. */
 export function recordUses<T>(uses: Uses, run: () => T): T {
+  observeSelections();
   return active.run(uses, run);
 }
 
@@ -192,15 +238,23 @@ export function reachedTargets(target: Target): readonly Target[] {
   const known = reached.get(target);
   if (known?.edges === edges) return known.targets;
   const all = new Set([target]);
-  for (const { file } of all)
-    for (const next of (file && imports.get(file)) || []) all.add(next);
-  const targets = [...all].filter(({ file, failed }) =>
-    file === undefined
-      ? failed.some((lookup) => requestedPath(lookup) !== undefined)
-      : firstReads(file).length > 0,
-  );
+  for (const { url, file } of all)
+    for (const caller of callers(url, file))
+      for (const next of requests.get(caller) ?? []) all.add(next);
+  const targets = [...all].filter(hasFile);
   reached.set(target, { edges, targets });
   return targets;
+}
+
+/**
+ * The keys of `requests` for a module. A `require` names only the file of its caller, so it counts
+ * for each query of the file. All queries of a CommonJS module share its imports too.
+ */
+function callers(url: string | undefined, file: string | undefined): string[] {
+  if (url === undefined) return [];
+  if (file === undefined) return [url];
+  const address = sharedModule(file) ? [pathToFileURL(file).href] : [];
+  return [url, file, ...address];
 }
 
 /** Give the transform that calls this the uses that carry no async context while `run` runs. */
@@ -214,58 +268,4 @@ export function shareLateLoads<T>(run: () => Promise<T>): () => Promise<T> {
       shared = undefined;
     }
   };
-}
-
-/**
- * The repository files of a target with their first states and the time of that read, or the
- * places that gave no file.
- */
-export function targetFiles(
-  paths: ModulePaths,
-  { file, packaged, failed }: Target,
-): { file: string; digest: Digest; read: number }[] {
-  if (file !== undefined) {
-    const read = firstReadTime(file);
-    return firstReads(file)
-      .slice(0, packaged ? 2 : 1)
-      .filter(({ real }) => paths.repositoryOwned(real))
-      .map(({ real, digest }) => ({
-        file: real,
-        digest: digest || (layoutDigest(real) ?? null),
-        read,
-      }));
-  }
-  const record = new SetupRecord(paths);
-  for (const lookup of failed) {
-    const requested = requestedPath(lookup);
-    const { parentURL, conditions } = lookup.context;
-    if (requested !== undefined)
-      probeNodeImport(record, paths, requested, parentURL, new Set(conditions));
-  }
-  return [...record.probes].flatMap(([file, probe]) =>
-    probe ? [] : [{ file, digest: null, read: Date.now() }],
-  );
-}
-
-/** The change time of a file when Node first selected it. */
-export function firstChange(file: string): number {
-  return loaded.get(file) ?? 0;
-}
-
-/** The change time of a file now, or at its last use when a plugin removed it since then. */
-export function lastChange(file: string): number {
-  return changeTime(file) || (lastUsed.get(file) ?? 0);
-}
-
-/**
- * The change time also covers a file whose modification time a program set. It has whole
- * milliseconds, as `Date.now` has, because a use can follow a write in the same one.
- */
-export function changeTime(file: string): number {
-  try {
-    const states = [fs.lstatSync(file), fs.statSync(file)];
-    return Math.floor(Math.max(...states.map(({ ctimeMs }) => ctimeMs)));
-  } catch {
-    return 0;
-  }
 }

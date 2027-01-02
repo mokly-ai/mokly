@@ -28,6 +28,8 @@ const sources = new Map<string, { real: string; digest: string }[]>();
 const modules = createRequire(import.meta.url);
 /** When the process read the first bytes of each file in `sources`. */
 const readTimes = new Map<string, number>();
+/** The modules whose own `require` ran. An ES module has none, so each of them is CommonJS. */
+const callers = new WeakSet<NodeJS.Module>();
 /** The addresses and files whose bytes Node loaded. A lookup alone gives a file without a load. */
 const loaded = new Set<string>();
 /**
@@ -102,10 +104,21 @@ export function recordNodeLoad(url: string): void {
   loaded.add(url).add(file);
 }
 
-/** Whether Node holds a module that all queries of the file share, as no ES module is. */
+/** Keep a module that calls its `require`. */
+export function keepCaller(module: NodeJS.Module): void {
+  callers.add(module);
+}
+
+/**
+ * Whether Node holds a module that all queries of the file share, as no ES module is. A CommonJS
+ * module can export the namespace of an ES module that it required.
+ */
 export function sharedModule(file: string): boolean {
   const module = modules.cache[file];
-  return !!module?.loaded && !types.isModuleNamespaceObject(module.exports);
+  return (
+    !!module?.loaded &&
+    (callers.has(module) || !types.isModuleNamespaceObject(module.exports))
+  );
 }
 
 /** Whether a path leads through the packages of an installation. */

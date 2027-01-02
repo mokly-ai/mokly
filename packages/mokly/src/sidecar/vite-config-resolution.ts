@@ -15,7 +15,7 @@ import { bareSpecifier, withoutSuffix } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { authoredImport } from "./vite-config-specifier.js";
 import { probeNodeImport } from "./vite-import-probes.js";
-import { recordSelection } from "./vite-late-loads.js";
+import { observeSelections, recordSelection } from "./vite-late-loads.js";
 import {
   mappedSide,
   moduleUrl,
@@ -175,6 +175,7 @@ function registerSetupHooks(): void {
         : loaded;
     },
   });
+  observeSelections();
   installed = true;
 }
 
