@@ -24,8 +24,8 @@ pub fn diagnostics(style: &Style, failure: &BuildError, redactor: &Redactor) -> 
 }
 
 /// One issue in the watched layout: its location and entry path, then its
-/// own code and message on the same line. The fixed words of the message stay
-/// fixed, and its values are input.
+/// own code and message on the same line. A message with location lines
+/// continues on the following lines.
 fn issue_line(issue: &Issue) -> Message {
     let mut prefix = Message::new();
     if !issue.message_has_location {
@@ -42,11 +42,8 @@ fn issue_line(issue: &Issue) -> Message {
             prefix = prefix.fixed(fixed!(" "));
         }
     }
-    prefix
-        .fixed(fixed!("[mokly/"))
-        .fixed(issue.code.as_fixed())
-        .fixed(fixed!("] "))
-        .text(&issue.message)
+    let parts = render_errors::issue_parts(issue);
+    prefix.append(parts.tag).append(parts.message)
 }
 
 #[cfg(test)]
