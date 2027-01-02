@@ -1218,7 +1218,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   file that an installed tool, such as Vite, imports by its path. The files that
   `tsx` loads for a setup outside that load get such a record too, until the end of
   the setup. So do
-  the files that the hooks record for a `require.resolve` before Node 24.15. They
+  the files that the hooks record for a `require.resolve`. `hookResolves` of
+  [`hook-requests.ts`](./hook-requests.ts) tells that call from a `require` in a
+  release where Node itself runs the hooks for both. The files of the call
   join [`ResolvedFiles`](./vite-resolved-files.ts), which holds them apart from the
   stamp of the setup, because the setup can write them. A change of such a file
   loads the setup again and fails no request. This also applies to a file that
@@ -1559,7 +1561,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   link. It repeats the lookup, and only for a request that does not name the file itself. Node
   keeps a `package.json` that it read. So when the repeated lookup gives another file,
   `firstManifest` of `vite-node-loads.ts` gives the bytes that the process saw first, and
-  `lateInputs` asks for a fresh worker.
+  `lateInputs` asks for a fresh worker. Node can also read the file before Mokly does, such as
+  for a page render. Then `lateInputs` asks when the file changed after the process started.
 - [`vite-late-inputs.ts`](./vite-late-inputs.ts) decides which of these files are
   inputs of the request that runs. `startLateLoads` starts a request, and
   `recordLateLoads` runs each load and transform hook and puts the files in the lookups
