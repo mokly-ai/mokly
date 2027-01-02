@@ -17,9 +17,13 @@ const writers = {
   writeFile: 0,
 } as const;
 
-/** The real path of each file that a call of this process wrote. */
-const written = new Set<string>();
+/**
+ * The state of each file after the last call of this process that wrote it, by the real path.
+ * A descriptor can still write, so a file that a call opened has no state.
+ */
+const written = new Map<string, string | undefined>();
 const realPath = fs.realpathSync.native;
+const { statSync } = fs;
 let observed = false;
 
 /**
@@ -29,6 +33,13 @@ let observed = false;
  */
 export function wroteFile(file: string): boolean {
   return written.has(file);
+}
+
+/** Whether `file`, a real path, still has the text that this process wrote. */
+export function madeFile(file: string): boolean {
+  if (!written.has(file)) return false;
+  const state = written.get(file);
+  return state === undefined || state === fileState(file);
 }
 
 /** Whether the code of this process wrote a file. */
@@ -54,24 +65,25 @@ function observe(target: object, name: string, place: number): void {
     const file = filename(args[place]);
     const source = name.startsWith("cp") ? filename(args[0]) : undefined;
     const done = args.at(-1);
+    const opens = name.startsWith("open");
     const flags = typeof args[1] === "function" ? undefined : args[1];
-    if (file === undefined || (name.startsWith("open") && readOnly(flags)))
+    if (file === undefined || (opens && readOnly(flags)))
       return Reflect.apply(original, this, args);
     if (typeof done === "function")
       return Reflect.apply(original, this, [
         ...args.slice(0, -1),
         function (this: unknown, ...values: unknown[]): unknown {
-          if (!values[0]) keep(file, source);
+          if (!values[0]) keep(file, source, opens);
           return Reflect.apply(done, this, values);
         },
       ]);
     const result = Reflect.apply(original, this, args);
     if (!(result instanceof Promise)) {
-      keep(file, source);
+      keep(file, source, opens);
       return result;
     }
     return result.then((value: unknown) => {
-      keep(file, source);
+      keep(file, source, opens);
       return value;
     });
   };
@@ -79,14 +91,21 @@ function observe(target: object, name: string, place: number): void {
   Reflect.set(target, name, observed);
 }
 
+function fileState(file: string): string | undefined {
+  const stat = statSync(file, { bigint: true, throwIfNoEntry: false });
+  return stat && [stat.ino, stat.size, stat.mtimeNs].join(" ");
+}
+
 /** Keep `file`, or each file below this folder that the call took from `source`. */
-function keep(file: string, source = file): void {
+function keep(file: string, source = file, opens = false): void {
+  const write = (file: string) =>
+    written.set(file, opens ? undefined : fileState(file));
   try {
     const real = realPath(file);
-    if (!fs.statSync(source).isDirectory()) written.add(real);
+    if (!statSync(source).isDirectory()) write(real);
     else
       for (const name of fs.readdirSync(source, { recursive: true }))
-        written.add(path.join(real, String(name)));
+        write(path.join(real, String(name)));
   } catch {
     // The file is gone again.
   }

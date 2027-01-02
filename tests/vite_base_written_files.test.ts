@@ -85,10 +85,11 @@ test("a base stylesheet shows the text that the Vite setup of the base writes in
   );
 });
 
-test("a build fails when another process writes a base file that a stylesheet uses", async (context) => {
+test("a build fails when another process writes a base file after the Vite setup of the base wrote it", async (context) => {
   const root = await project(
     context,
-    `execFileSync(process.execPath, ["-e", "require('fs').writeFileSync(process.argv[1], 'teal')", file("first")]);`,
+    `fs.writeFileSync(file("first"), "teal");
+execFileSync(process.execPath, ["-e", "require('fs').writeFileSync(process.argv[1], 'navy')", file("first")]);`,
     { "vite.config.mjs": config("") },
   );
   const { code, stderr } = await command(root, "build", [

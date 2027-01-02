@@ -264,6 +264,7 @@ impl Transform for RootStylesheets<'_> {
             .filter_map(|path| Some((path.clone(), writes.get(path)?.series)))
             .collect();
         input.replacing().extend(replaced);
+        result.late_inputs.append(&mut result.written_inputs);
         let stylesheet = Arc::new(Stylesheet {
             text: result.text,
             class_map: result.class_map,
@@ -273,10 +274,7 @@ impl Transform for RootStylesheets<'_> {
             imported_by: result.imported_by,
             import_links: result.import_links,
             metadata: result.metadata_inputs,
-            loaded: [result.late_inputs, result.written_inputs]
-                .concat()
-                .into_iter()
-                .collect(),
+            loaded: result.late_inputs.into_iter().collect(),
         });
         let result = Arc::new(Transformed {
             stylesheet: stylesheet.clone(),
