@@ -100,16 +100,21 @@ function replace(
   Reflect.set(target, name, replacement);
 }
 
+/** Whether a function takes a callback. Each other form of `fs` ignores one. */
+function takesCallback(target: object, name: string): boolean {
+  return target === fs && !name.endsWith("Sync");
+}
+
 /** Call `original`, and run `ended` after it, also when it ends later. */
 function call(
   original: Call,
   self: unknown,
   args: unknown[],
+  callbacks: boolean,
   ended: (error?: unknown) => void,
 ): unknown {
   const done = args.at(-1);
-  // A synchronous function ignores a callback.
-  if (typeof done === "function" && !original.name.endsWith("Sync"))
+  if (callbacks && typeof done === "function")
     return Reflect.apply(original, self, [
       ...args.slice(0, -1),
       function (this: unknown, ...values: unknown[]): unknown {
@@ -136,6 +141,7 @@ function call(
 
 function observeWrites(target: object, name: string, place: number): void {
   replace(target, name, (original) => {
+    const callbacks = takesCallback(target, name);
     const opens = name.startsWith("open");
     return function (...args) {
       const file = filename(args[place]);
@@ -143,7 +149,7 @@ function observeWrites(target: object, name: string, place: number): void {
       const flags = typeof args[1] === "function" ? undefined : args[1];
       if (file === undefined || (opens && readOnly(flags)))
         return Reflect.apply(original, this, args);
-      return call(original, this, args, (error) => {
+      return call(original, this, args, callbacks, (error) => {
         if (!error) keep(file, source, opens);
       });
     };
@@ -152,6 +158,7 @@ function observeWrites(target: object, name: string, place: number): void {
 
 function observeRemovals(target: object, name: string): void {
   replace(target, name, (original) => {
+    const callbacks = takesCallback(target, name);
     return function (...args) {
       const file = filename(args[0]);
       const writes = file === undefined ? [] : writesAt(file);
@@ -165,7 +172,7 @@ function observeRemovals(target: object, name: string): void {
         resolve();
       };
       try {
-        return call(original, this, args, ended);
+        return call(original, this, args, callbacks, ended);
       } catch (error) {
         ended(error ?? true);
         throw error;
@@ -186,10 +193,18 @@ function writesAt(file: string): Write[] {
   }
   const write = written.get(real);
   if (write) return madeFile(real) ? [write] : [];
-  if (!lstatSync(real, { throwIfNoEntry: false })?.isDirectory()) return [];
+  if (!isFolder(real)) return [];
   return [...written].flatMap(([name, write]) =>
     name.startsWith(real + path.sep) && madeFile(name) ? [write] : [],
   );
+}
+
+function isFolder(file: string): boolean {
+  try {
+    return lstatSync(file).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 function fileState(file: string): string | null {

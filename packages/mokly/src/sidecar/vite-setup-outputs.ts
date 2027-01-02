@@ -34,20 +34,25 @@ interface Compiled {
 export class SetupOutputs {
   /** The digest of each text of a removed file. Two sides with different texts differ. */
   texts: string[] = [];
-  /** The digest of each text of each file that the setup wrote before its first read. */
-  private readonly files = new Map<string, Set<string>>();
+  /** The digests of the texts of each file that the setup wrote before its first read. */
+  private readonly files = new Map<string, string[]>();
+  /** The files that the setup read again with other bytes. */
+  private readonly rewritten = new Set<string>();
   private readonly compiled = new Map<string, Compiled>();
 
   constructor(private readonly paths: ModulePaths) {}
 
   /**
-   * Note a read, which is the `first` one or not. Gives whether the setup wrote the file before
-   * its first read and nobody else saved it, so that another text is no edit.
+   * Note a read, which is the `first` one or has the `same` bytes or others. Gives whether the
+   * setup wrote the file before its first read and nobody else saved it.
    */
-  read(file: string, first: boolean): boolean {
+  read(file: string, first: boolean, same: boolean): boolean {
     if ((!first && !this.files.has(file)) || !madeFile(file)) return false;
-    const texts = this.files.get(file) ?? new Set();
-    this.files.set(file, texts.add(this.text(file)));
+    const texts = this.files.get(file) ?? [];
+    this.files.set(file, texts);
+    const text = this.text(file);
+    if (texts.at(-1) !== text) texts.push(text);
+    if (!first && !same) this.rewritten.add(file);
     return true;
   }
 
@@ -77,8 +82,8 @@ export class SetupOutputs {
         files.delete(file);
         settings.delete(file);
         const mapped = this.compiled.get(file)?.texts;
-        plain.push(...[...texts].filter((text) => !mapped?.has(text)));
-      } else if (texts.size > 1)
+        plain.push(...texts.filter((text) => !mapped?.has(text)));
+      } else if (this.rewritten.has(file))
         record.changed ??= logical(this.paths.sourceRoot, file);
     const compiled = [...this.compiled].filter(([file]) => gone(file));
     for (const [, { sources }] of compiled)
@@ -129,7 +134,8 @@ export class SetupOutputs {
         if (source?.kind !== "file" || !this.paths.repositoryOwned(source.real))
           continue;
         const bytes = contents(source.real);
-        if (bytes) sources.set(source.real, sha256(bytes));
+        if (bytes && !sources.has(source.real))
+          sources.set(source.real, sha256(bytes));
         break;
       }
   }

@@ -249,7 +249,7 @@ export class SetupRecord {
     value: T | null,
   ): void {
     const prior = reads.get(file);
-    const made = this.outputs.read(file, prior === undefined);
+    const made = this.outputs.read(file, prior === undefined, prior === value);
     if (prior === undefined) reads.set(file, value);
     else if (prior !== value && !made)
       this.changed ??= logical(this.paths.sourceRoot, file);
