@@ -13,8 +13,3 @@ export function guardParentOutput(): void {
   process.stderr.on("error", closed);
   process.on("error", closed);
 }
-
-/** Wait until a stream has written everything before this call. */
-export function drained(write: NodeJS.WriteStream["write"]): Promise<void> {
-  return new Promise((resolve) => write("", () => resolve()));
-}

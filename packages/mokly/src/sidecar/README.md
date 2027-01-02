@@ -18,6 +18,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar.ts`](../sidecar.ts) is the sidecar process entry, which
   reads framed requests from the binary and writes one response for each. For
   a request with `quiet: true`, it silences consumer output until the reply.
+- [`src/sidecar/process-end.ts`](./process-end.ts) holds `endIdleProcess`,
+  which `src/sidecar.ts` calls when its request loop is over. It ends the
+  process after half a second in which only message ports kept it alive, and
+  leaves it alone while a file, a timer, a socket or a child of the consumer
+  is active. `drained` waits until a stream is written.
 - [`src/sidecar/heap_growth.ts`](./heap_growth.ts) holds
   `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
   `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
