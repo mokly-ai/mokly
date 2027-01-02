@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use crate::plan::{Plan, TemplateWay, TemplateWays};
+use mokly_css::dependencies::{DirectoryDependency, PluginInput};
+
+use crate::plan::{Limit, Plan, TemplateWay, TemplateWays};
 use crate::plan_tests::config;
 
 fn ways(written: &str, places: &[&str]) -> TemplateWays {
@@ -13,7 +15,7 @@ fn ways(written: &str, places: &[&str]) -> TemplateWays {
     let way = TemplateWay {
         directory: "/repo/v1".into(),
         places: places.collect(),
-        limited: false,
+        limit: Limit::None,
     };
     BTreeMap::from([(written.into(), way)])
 }
@@ -82,4 +84,24 @@ fn the_links_of_the_active_plan_stay_until_the_next_one_is_adopted() {
         let place = Path::new("/repo").join(place);
         assert!(next.targets().contains(&place), "{}", place.display());
     }
+}
+
+#[test]
+fn a_root_that_comes_after_a_way_admits_its_places() {
+    let folder = "/repo/.mokly-export-reservations/input";
+    let link = &format!("{folder}/cur");
+    let mut plan = plan(&ways("/repo/src/l", &[link]));
+    assert!(!plan.has_templates() && !plan.targets().contains(Path::new(link)));
+    let report = DirectoryDependency {
+        path: folder.strip_prefix("/repo/").unwrap().into(),
+        glob: "**/*.txt".into(),
+        origin: PluginInput {
+            import: None,
+            plugin: "fixture".into(),
+            stylesheet: "style.css".into(),
+        },
+    };
+    plan.directory(&report).unwrap();
+    assert!(plan.has_templates() && plan.targets().contains(Path::new(link)));
+    assert!(plan.leads_to_template(Path::new(folder)));
 }

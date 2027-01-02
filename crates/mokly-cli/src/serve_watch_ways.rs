@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use mokly_catalogue::config::normalize;
 use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::observer::Observer;
-use mokly_watch::plan::{Plan, TemplateWay, TemplateWays};
+use mokly_watch::plan::{Limit, Plan, TemplateWay, TemplateWays};
 
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Way;
@@ -86,16 +86,14 @@ fn names(path: &Path) -> Vec<OsString> {
 pub(super) fn ways(starts: &BTreeMap<PathBuf, PathBuf>, files: &dyn Observers) -> TemplateWays {
     let way = |(written, directory): (&PathBuf, &PathBuf)| {
         let Route { end, mut places } = route(written, files);
-        let present = present(written, false, files).directory;
+        let present = present(written, Limit::None, files).directory;
         if let Some(end) = end.filter(|_| present != *directory) {
             places.entry(end).or_insert(None);
         }
-        let directory = directory.clone();
-        let limited = false;
         let way = TemplateWay {
-            directory,
+            directory: directory.clone(),
             places,
-            limited,
+            limit: Limit::None,
         };
         (written.clone(), way)
     };
@@ -105,7 +103,7 @@ pub(super) fn ways(starts: &BTreeMap<PathBuf, PathBuf>, files: &dyn Observers) -
 /// The place that counts the changes of the way of `written`, when it is no longer the way of the last
 /// bundle. A module can make the same link again in each run, which changes nothing.
 fn moved(written: &Path, way: &TemplateWay, plan: &Plan, files: &dyn Observers) -> Option<PathBuf> {
-    let now = present(written, way.limited, files);
+    let now = present(written, way.limit, files);
     (now != *way).then(|| place(written, &now.directory, plan))
 }
 
@@ -206,7 +204,7 @@ pub(super) fn changed<'p>(
     ways: &'p [Unobserved<'p>],
     files: &'p dyn Observers,
 ) -> impl Iterator<Item = Event> + 'p {
-    let moved = |way: &&Unobserved<'_>| present(way.written, way.way.limited, files) != *way.way;
+    let moved = |way: &&Unobserved<'_>| present(way.written, way.way.limit, files) != *way.way;
     let moved = ways.iter().filter(moved);
     moved.map(|way| Event::new(way.place.into(), Kind::Membership))
 }
@@ -214,7 +212,7 @@ pub(super) fn changed<'p>(
 /// The ways of `plan` as they are now.
 pub(super) fn present_ways(plan: &Plan, files: &dyn Observers) -> TemplateWays {
     let ways = plan.template_ways().iter();
-    ways.map(|(written, way)| (written.clone(), present(written, way.limited, files)))
+    ways.map(|(written, way)| (written.clone(), present(written, way.limit, files)))
         .collect()
 }
 
@@ -233,17 +231,16 @@ pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
                 continue;
             };
             let place = place(&written, &way.directory, &adopted);
+            let moved = moved_since(before, way);
             // The event of an input starts a rebuild before anything counts its way.
-            let uncounted = if way.limited && adopted.requires(&written) {
+            let input = |event: &PathBuf| way.limit != Limit::None && adopted.requires(event);
+            let uncounted = if adopted.places(&moved).next().is_some_and(input) {
                 state.moves.first(Way::Template, &place)
             } else {
                 !state.moves.counted(Way::Template, &place)
             };
             if uncounted {
-                let now = std::mem::replace(way, before);
-                for (place, target) in now.places {
-                    way.places.entry(place).or_insert(target);
-                }
+                *way = moved;
                 repaired.insert(written);
             }
         }
@@ -267,13 +264,22 @@ pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
     }
 }
 
+/// The way `before`, with each place of the way `now`. It differs from each present way.
+pub(super) fn moved_since(mut before: TemplateWay, now: &TemplateWay) -> TemplateWay {
+    for (place, target) in &now.places {
+        let place = before.places.entry(place.clone());
+        place.or_insert_with(|| target.clone());
+    }
+    before
+}
+
 /// As in the record of the bundle, a folder that is gone keeps its written path.
-fn present(written: &Path, limited: bool, files: &dyn Observers) -> TemplateWay {
+pub(super) fn present(written: &Path, limit: Limit, files: &dyn Observers) -> TemplateWay {
     let real = files.identity(written).ok().flatten();
     TemplateWay {
         directory: real.unwrap_or_else(|| written.into()),
         places: route(written, files).places,
-        limited,
+        limit,
     }
 }
 

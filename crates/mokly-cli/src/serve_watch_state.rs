@@ -21,7 +21,8 @@ use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_dangling;
 use crate::serve_watch_files::Observers;
-use crate::serve_watch_moves::{Moves, Way};
+use crate::serve_watch_folders;
+use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
 use crate::serve_watch_reports;
 use crate::serve_watch_ways;
@@ -120,12 +121,16 @@ impl State {
     }
 }
 
-/// A preparation begins. No read of the ways holds the state, so a folder that does not answer
-/// keeps no other task.
+/// A preparation begins. No read of the ways holds the state, because a folder can fail to answer.
 pub(super) fn begin(state: &Mutex<State>, files: &dyn Observers) {
     let now = files.now();
-    let plan = lock(state).plan.clone();
-    let begun = serve_watch_ways::present_ways(&plan, files);
+    let plans = {
+        let state = lock(state);
+        let failed = state.repairs.is_some().then(|| state.active_plan());
+        failed.into_iter().chain([state.plan.clone()])
+    };
+    let ways = |plan| serve_watch_ways::present_ways(&plan, files);
+    let begun = plans.flat_map(ways).collect();
     let mut state = lock(state);
     state.begin(now, files);
     state.begun = begun;
@@ -190,8 +195,8 @@ pub(super) struct Repairs {
     inputs: WatchInputs,
     reported: BTreeSet<DirectoryDependency>,
     reads: Arc<ReadStates>,
-    /// The ways through the links that lead nowhere.
-    ways: TemplateWays,
+    /// The ways through the links that lead nowhere, and those to the reported folders.
+    pub(super) ways: TemplateWays,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }
@@ -246,7 +251,8 @@ pub(super) fn failed(
     serve_watch_ways::failed(state, files);
     let Some(lookups) = lookups else { return };
     let repository = lock(state).plan.repository.clone();
-    let ways = serve_watch_dangling::failed(lookups, &repository, files);
+    let mut ways = serve_watch_folders::ways(&lookups.reported, &repository, files);
+    ways.extend(serve_watch_dangling::failed(lookups, &repository, files));
     let (plan, observer, started) = {
         let mut state = lock(state);
         let repairs = Repairs::new(lookups, &repository, ways);
@@ -267,15 +273,12 @@ pub(super) fn failed(
         .collect();
     let links = serve_watch_ways::unobserved(&plan, observer.as_ref());
     let folders = serve_watch_reports::unwatched(&lookups.reported, &plan, observer.as_ref());
-    let places = serve_watch_reports::unseen(&lookups.reported, &plan, observer.as_ref(), files);
+    let watch = (&plan, observer.as_ref());
+    let places = serve_watch_folders::unseen(&lookups.reported, watch, state, files);
     if observer.replace(&plan).is_err() {
         lock(state).refresh = true;
     }
-    let mut replaced = serve_watch_reports::replaced(&places, started, files);
-    if !replaced.is_empty() {
-        let moves = &mut lock(state).moves;
-        replaced.retain(|path| moves.first(Way::Unwatched, path));
-    }
+    let replaced = serve_watch_folders::replaced(&places, started, state, files);
     let events: Vec<_> = unobserved
         .into_iter()
         .filter(|path| lookups.reads.changed(path))
@@ -283,7 +286,7 @@ pub(super) fn failed(
         .chain(serve_watch_reports::changed(
             &folders, &plan, started, files,
         ))
-        .chain(replaced.into_iter().map(Event::inferred))
+        .chain(replaced)
         .chain(serve_watch_ways::changed(&links, files))
         .map(Ok)
         .collect();
