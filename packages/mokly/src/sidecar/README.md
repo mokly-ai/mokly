@@ -1807,8 +1807,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   path in the source root to the side's selected installation, so Storybook's
   addon lookup finds the same packages as native imports. It records the
   digest of each repository or dependency file that the load reads, except
-  `.env` files, as a setup input. `withNativePackagePaths` turns that redirect
-  off for a native import.
+  `.env` files, as a setup input. `withNativeFiles` turns both off for a native
+  import, and for the reads with which the resolve hooks of Mokly record a file. The
+  setup can then write a file that it only finds. The module also notes each file that
+  the setup opens through another call of `fs`, so a found file that it reads keeps its
+  check.
 - [`storybook-vite-mocks.ts`](./storybook-vite-mocks.ts) holds
   `storybookMockPlugins`, which builds the server mock plugins under the names
   of Storybook's `storybook:mock-loader` and `storybook:mock-loader-preview`
@@ -2062,11 +2065,22 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/postcss-module.ts`](./postcss-module.ts) holds
   `importPostcssModule`, which bundles the PostCSS module or a plugin module of
   the repository with esbuild.
+- [`src/sidecar/postcss-common-js.ts`](./postcss-common-js.ts) holds
+  `importedNames`, which gives the names of a CommonJS file to an `import()`
+  with a computed path in a bundled module. It reads them from the evaluated
+  exports, so it can give more names than Node, which reads the source.
+  `commonJsNames` does this for a module that a `require` with a computed name
+  loads.
 - [`src/sidecar/postcss-relative-source.ts`](./postcss-relative-source.ts)
   holds `relativeSource`, which finds the source of a
   [path request](../../../../docs/protocol/mokly-imported-styles-postcss.md#path-requests-of-synchronous-requires)
   after Node misses it. `absentCandidates` gives the candidates without a
   file for the read evidence of each result.
+- [`src/sidecar/postcss-import-address.ts`](./postcss-import-address.ts) holds
+  `importAddress`, which answers `import.meta.resolve` of a PostCSS module. It
+  asks Node with the module as the importer, and then moves the address to the
+  side of the module. `observeModulePaths` reads that importer in its resolve
+  hook.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
