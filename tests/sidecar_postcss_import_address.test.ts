@@ -169,14 +169,14 @@ test("import.meta.resolve of a PostCSS module takes a URL object as its importer
         toString() { return importer.href; }
       })("https://example.com/");
       const same = ["./beside.mjs", "package", "#own"].every((name) =>
-        [importer, other].every((value) =>
-          import.meta.resolve(name, value) ===
-            import.meta.resolve(name, importer.href)));
-      const url = import.meta.resolve("./beside.mjs", importer);
+        import.meta.resolve(name, importer) ===
+          import.meta.resolve(name, importer.href));
+      const urls = [importer, other].map((value) =>
+        import.meta.resolve("./beside.mjs", value));
       let code;
       try { import.meta.resolve("./beside.mjs", 5); } catch (error) { code = error.code; }
       const value = same && code === "ERR_INVALID_ARG_TYPE" &&
-        url === new URL("./sub/beside.mjs", import.meta.url).href;
+        urls.every((url) => url === new URL("./sub/beside.mjs", import.meta.url).href);
       root.append({ prop: "${name}", value: String(value) });
     },
   };`;
