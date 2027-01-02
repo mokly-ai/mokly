@@ -45,6 +45,12 @@ pub(super) fn adopted(state: &State) -> Plan {
     plan
 }
 
+/// Whether `path` is a limited place. Its way counts each file there, also after a failure.
+pub(super) fn holds(plan: &Plan, path: &Path) -> bool {
+    let way = plan.template_ways().get(path);
+    way.is_some_and(|way| way.limit == Limit::Place)
+}
+
 /// The inputs of a failed build without its limited places.
 pub(super) fn inputs(lookups: &CompileLookups, repository: &Path) -> WatchInputs {
     let mut inputs = lookups.inputs.clone();

@@ -106,8 +106,7 @@ impl State {
 
     /// Whether the last failure left `path` as each of its runs does. Another run fails again.
     pub(super) fn repeats(&self, path: &Path) -> bool {
-        let repairs = self.repairs.as_ref();
-        repairs.is_some_and(|repairs| repairs.reads.expected(path))
+        (self.repairs.as_ref()).is_some_and(|repairs| repairs.reads.expected(path))
     }
 
     /// After a failure, each file event in a watched folder starts a rebuild. A folder that only
@@ -181,6 +180,7 @@ impl Retry {
     pub(super) fn accepts(&self, event: &Event) -> bool {
         matches!(event.kind, Kind::File | Kind::Membership)
             && !self.active.denied(&event.path, false)
+            && !serve_watch_limited::holds(&self.active, &event.path)
             && event.path.parent().is_none_or(|directory| {
                 !self.adopted.only_linked(directory)
                     && !self.adopted.only_template(directory)

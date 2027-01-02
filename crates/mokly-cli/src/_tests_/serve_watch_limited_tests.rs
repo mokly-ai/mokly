@@ -22,8 +22,9 @@ use crate::serve_watch_plan::PlanRecord;
 use crate::serve_watch_state;
 use crate::serve_watch_ways::serve_watch_ways_tests::{Project, project};
 
-const COPY: &str = "kit/node_modules/ui";
-const PLACE: &str = "kit/node_modules/ui/theme.js";
+/// A linked copy, whose folder no rule denies.
+const COPY: &str = "kit/ui";
+const PLACE: &str = "kit/ui/theme.js";
 
 /// Serve ends a build that found no file at the place.
 type End = fn(&Project, Arc<ReadStates>);
