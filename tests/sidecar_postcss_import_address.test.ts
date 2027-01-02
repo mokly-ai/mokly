@@ -14,7 +14,7 @@ const resolve = (name) => {
 };
 const values = async () => [
   ...["./value.mjs?v=1", "./absent.mjs", "installed", "only-import", "installed/absent",
-    "absent-package", "#own", "#installed", "workspace", "workspace/build", "workspace/moved", "workspace/removed", "installed/folder", "fs",
+    "absent-package", "#own", "#installed", "workspace", "workspace/build", "workspace/moved", "workspace/removed", "unbuilt", "installed/folder", "fs",
     new URL("value.mjs", import.meta.url)].map(resolve),
   address("./beside.mjs"),
   ...await Promise.all(["./value.mjs", "only-import", "workspace"].map(
@@ -35,7 +35,10 @@ async function writeSources(root: string, side: string): Promise<void> {
   for (const [file, source] of Object.entries({
     "package.json": JSON.stringify({
       name: "project",
-      imports: { "#own": "./value.mjs", "#installed": "installed" },
+      imports: {
+        "#own": "./value.mjs",
+        "#installed": ["file:///absent", "installed"],
+      },
     }),
     "value.mjs": `export const value = "${side}";`,
     "sub/helper.mjs":
@@ -51,6 +54,9 @@ async function writeSources(root: string, side: string): Promise<void> {
       type: "module",
       exports: { ".": exported, "./build": "./dist/build.js", ...own },
     }),
+    "packages/unbuilt/package.json":
+      '{"name":"unbuilt","main":"./dist/index.js"}',
+    "packages/unbuilt/src/index.ts": "",
     "packages/workspace/old.js": 'export const value = "old";',
     "packages/workspace/new.js": 'export const value = "new";',
     "packages/workspace/src/build.ts": "",
@@ -86,7 +92,8 @@ test("a PostCSS module resolves addresses as Node does and on its own side", asy
   }))
     await write(path.join(installed, file), source);
   const workspace = "packages/workspace";
-  await link(path.join(head, workspace), path.join(installed, "workspace"));
+  for (const name of ["workspace", "unbuilt"])
+    await link(path.join(head, "packages", name), path.join(installed, name));
 
   const sidecar = startSidecar(context);
   await sidecar.call("hello");
@@ -132,6 +139,7 @@ test("a PostCSS module resolves addresses as Node does and on its own side", asy
           side === "base"
             ? "ERR_PACKAGE_PATH_NOT_EXPORTED"
             : url(`${workspace}/new.js`),
+          url("packages/unbuilt/src/index.ts"),
           `${own("installed/folder")}/`,
           "node:fs",
           url("value.mjs"),

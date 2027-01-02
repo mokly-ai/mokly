@@ -29,7 +29,7 @@ type ProjectImport = (
 export function localModule(
   file: string,
   project: ProjectImport,
-  resolve: (name: unknown) => string,
+  resolve: (name: unknown, parent?: unknown) => string,
 ) {
   const source = moduleBytes(file).toString();
   // A source cannot hold a name that has its own digest.

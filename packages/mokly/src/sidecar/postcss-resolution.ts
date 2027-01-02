@@ -225,7 +225,8 @@ export function context(file: string) {
   );
   return {
     require,
-    resolve: (name: unknown) => importAddress(sources, name, file),
+    resolve: (name: unknown, parent?: unknown) =>
+      importAddress(sources, name, file, parent),
     async import(value: unknown, options?: ImportCallOptions) {
       const name = String(value);
       const resolved = name.startsWith("file:")

@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { errorCode } from "./importer-resolution.js";
 import type { ModulePaths } from "./module-paths.js";
-import { usedExports } from "./package-export-target.js";
+import { packageExportTarget, usedExports } from "./package-export-target.js";
 import { packageImport } from "./package-import-target.js";
 import { nearestPackage, packageDirectories } from "./package-lookup.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
@@ -15,7 +15,6 @@ import { importConditions } from "./postcss-path-hooks.js";
 import { bareSpecifier, packageName } from "./specifier.js";
 import { viteConfigSpecifier } from "./vite-config-specifier.js";
 import { workspaceImport, workspacePackage } from "./workspace-imports.js";
-import type { WorkspacePackage } from "./workspace-imports.js";
 
 const MANIFEST = "package.json";
 
@@ -25,23 +24,36 @@ interface PackageRequest {
   directory: string;
 }
 
-/** The address that `import.meta.resolve` of Node gives in `file`, on the side of `sources`. */
+/**
+ * The address that `import.meta.resolve` of Node gives in `file`, on the side of `sources`. Node
+ * reads `parent` only with `--experimental-import-meta-resolve`.
+ */
 export function importAddress(
   sources: ModulePaths,
   value: unknown,
   file: string,
+  parent?: unknown,
 ): string {
   const name = `${value as string}`;
+  if (parent !== undefined && readsParent()) {
+    const url = `${parent as string}`;
+    if (!url.startsWith("file:")) return import.meta.resolve(name, url);
+    file = fileURLToPath(url);
+  }
   const address = sideAddress(sources, name, file);
   if (existing(address)) recordModulePath(address);
   return address;
+}
+
+function readsParent(): boolean {
+  return import.meta.resolve("./a", "file:///b/") === "file:///b/a";
 }
 
 function sideAddress(sources: ModulePaths, name: string, file: string): string {
   let address: string | undefined;
   let failure: unknown;
   try {
-    address = nodeAddress(name, file);
+    address = nodeAddress(sources, name, file);
   } catch (error) {
     failure = error;
   }
@@ -49,29 +61,37 @@ function sideAddress(sources: ModulePaths, name: string, file: string): string {
   const request = packageRequest(name, path.dirname(file));
   if (!request) {
     if (address === undefined) throw failure;
-    return mappedAddress(sources, address);
+    return address;
   }
+  failure ??= notFound(name, file);
   const { located, own } = packageLocation(sources, request);
-  const missing =
-    address === undefined && errorCode(failure) === "ERR_MODULE_NOT_FOUND";
-  if (!located || (own && !missing)) {
-    if (address === undefined || !own) throw failure ?? notFound(name, file);
-    return builtAddress(sources, request, address, located);
-  }
+  if (own && address) return builtAddress(sources, request, located, address);
+  if (!located || (own && errorCode(failure) !== "ERR_MODULE_NOT_FOUND"))
+    throw failure;
   try {
-    return packageAddress(sources, request, located, failure);
+    address = packageAddress(sources, request, located);
   } catch (error) {
     throw own ? failure : error;
   }
+  address = builtAddress(sources, request, located, address);
+  if (address === undefined) throw failure;
+  return address;
 }
 
-/** Ask Node, with the module itself as the importer. `observeModulePaths` reads the importer. */
-function nodeAddress(name: string, file: string): string {
+/**
+ * Ask Node, with the module itself as the importer. `observeModulePaths` reads the importer. A file
+ * of the working tree has the same path on this side, also when this side lacks it.
+ */
+function nodeAddress(sources: ModulePaths, name: string, file: string): string {
   if (typeof nodeModule.registerHooks === "function")
-    return import.meta.resolve(
-      viteConfigSpecifier(name, pathToFileURL(file).href, true),
+    return mappedAddress(
+      sources,
+      import.meta.resolve(
+        viteConfigSpecifier(name, pathToFileURL(file).href, true),
+      ),
     );
-  if (isBuiltin(name) || URL.canParse(name)) return import.meta.resolve(name);
+  if (isBuiltin(name) || URL.canParse(name))
+    return mappedAddress(sources, import.meta.resolve(name));
   throw new Error(
     "import.meta.resolve of a PostCSS module needs Node.js 22.15 or later",
   );
@@ -126,80 +146,71 @@ function packageLocation(
 /** The address of a package that Node does not find from the module itself. */
 function packageAddress(
   sources: ModulePaths,
-  request: PackageRequest,
+  { name }: PackageRequest,
   located: string,
-  failure: unknown,
-): string {
-  const pkg = packageOf(sources, request, located);
-  if (pkg && pkg.root !== pkg.installation)
-    return builtAddress(sources, request, ownAddress(pkg), located);
-  const manifest = path.join(realPath(located), MANIFEST);
-  const side = sideFile(sources, manifest);
-  // This commit does not have the workspace package.
-  if (side !== manifest && !existsSync(side))
-    throw failure ?? notFound(request.name, request.directory);
-  const importer = path.join(packageRoot(request.name, located), MANIFEST);
-  const address = nodeAddress(request.name, importer);
-  return builtAddress(
-    sources,
-    request,
-    mappedAddress(sources, address),
-    located,
-  );
-}
-
-/** Ask Node inside the workspace package, so that the manifest of this side counts. */
-function ownAddress({
-  manifest,
-  name,
-  root,
-  subpath,
-}: WorkspacePackage): string {
+): string | undefined {
+  const installation = realPath(located);
+  const root = sideFile(sources, installation);
+  if (!sources.repositoryOwned(root))
+    return nodeAddress(
+      sources,
+      name,
+      path.join(packageRoot(name, located), MANIFEST),
+    );
+  // Ask Node inside the workspace package, so that the manifest of this side counts.
+  const own = nearestPackage(new PhysicalInputs(), root);
+  if (own?.directory !== root) return;
+  const { manifest } = own;
   const importer = path.join(root, MANIFEST);
-  if (usedExports(manifest) !== undefined)
-    return nodeAddress(name + subpath.slice(1), importer);
-  if (subpath !== ".") return nodeAddress(subpath, importer);
+  const subpath = "." + name.slice(packageName(name).length);
+  const exports = usedExports(manifest);
+  if (exports !== undefined) {
+    const [ownName] = manifest.values("name");
+    if (typeof ownName === "string")
+      return nodeAddress(sources, ownName + subpath.slice(1), importer);
+    const target = packageExportTarget(
+      root,
+      exports,
+      subpath,
+      importConditions(),
+    );
+    return target && mappedAddress(sources, pathToFileURL(target).href);
+  }
+  if (subpath !== ".") return nodeAddress(sources, subpath, importer);
   try {
-    return pathToFileURL(createRequire(importer).resolve(root)).href;
-  } catch (error) {
-    const [main] = manifest.values("main");
-    if (typeof main !== "string") throw error;
-    return pathToFileURL(path.resolve(root, main)).href;
+    const main = createRequire(importer).resolve(root);
+    return mappedAddress(sources, pathToFileURL(main).href);
+  } catch {
+    return undefined;
   }
 }
 
 /** A workspace package without its build gives the source of the build. */
-function builtAddress(
+function builtAddress<T extends string | undefined>(
   sources: ModulePaths,
   request: PackageRequest,
-  address: string,
   located: string | undefined,
-): string {
+  address: T,
+): string | T {
   const { name, directory } = request;
-  const selected = existing(address);
-  if (selected !== undefined) {
+  const pkg =
+    located &&
+    workspacePackage(sources, name, directory, [packageRoot(name, located)]);
+  const selected = address && existing(address);
+  if (selected) {
     sources.observe(selected);
     sources.dependencyUsage.resolvedSync(name, directory, selected);
     return address;
   }
-  const pkg = located && packageOf(sources, request, located);
   const source =
     pkg &&
     workspaceImport(sources, pkg, name, {
       mainFields: ["main"],
       conditions: importConditions(),
     });
-  return source ? withSuffix(pathToFileURL(source.file), address) : address;
-}
-
-function packageOf(
-  sources: ModulePaths,
-  { name, directory }: PackageRequest,
-  located: string,
-): WorkspacePackage | undefined {
-  return workspacePackage(sources, name, directory, [
-    packageRoot(name, located),
-  ]);
+  if (!source) return address;
+  const url = pathToFileURL(source.file);
+  return address ? withSuffix(url, address) : url.href;
 }
 
 /** The `node_modules` folder of a package folder. */
@@ -210,7 +221,6 @@ function packageRoot(name: string, located: string): string {
   );
 }
 
-/** A file of the working tree has the same path on this side, also when this side lacks it. */
 function mappedAddress(sources: ModulePaths, address: string): string {
   const file = addressFile(address);
   if (file === undefined) return address;
