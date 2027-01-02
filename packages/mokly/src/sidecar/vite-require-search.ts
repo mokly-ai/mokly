@@ -19,23 +19,22 @@ type Lookup = (...args: unknown[]) => unknown;
 let search: Search | undefined;
 
 /**
- * The function with which Node finds the file of a `require`, with the search of `searchRequire`.
- * Node calls it after each hook of the project ran. So a hook gets the name and the importer of the
- * author one time, also when Mokly then looks for the package from other importers.
+ * Run a lookup of Node, and let `own` select the file of a package at its end. Node finds the file
+ * of a `require` with one function after each hook of the project ran. So a hook gets the name and
+ * the importer of the author one time, also when `own` then looks from other importers. A resolver
+ * that the project put in place of that function gets each of those lookups, and the error of Node.
  */
-export function searchedLookup(): Lookup | undefined {
-  const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
-  if (typeof native !== "function") return;
-  return function (this: unknown, ...args: unknown[]) {
+export function searchRequire<T>(own: Search, run: () => T): T {
+  const native = nodeLookup();
+  const searched: Lookup = function (this: unknown, ...args) {
     const [request, parent, isMain, options] = args as [
       string,
       Parent,
       boolean,
       RequireOptions | undefined,
     ];
-    const own = search;
     if (
-      !own ||
+      search !== own ||
       !options?.conditions ||
       !bareSpecifier(request) ||
       isBuiltin(request)
@@ -43,19 +42,25 @@ export function searchedLookup(): Lookup | undefined {
       return Reflect.apply(native, this, args);
     // A hook can change the conditions, and some releases accept only a set of them.
     const conditions = new Set(options.conditions);
-    return withSearch(undefined, () =>
-      own(request, (request, importer) =>
-        String(
-          Reflect.apply(native, this, [
-            request,
-            parent?.filename === importer ? parent : moduleAt(importer),
-            isMain,
-            { ...options, conditions },
-          ]),
-        ),
-      ),
-    );
+    const find: FindRequired = (request, importer) =>
+      String(
+        Reflect.apply(native, this, [
+          request,
+          parent?.filename === importer ? parent : moduleAt(importer),
+          isMain,
+          { ...options, conditions },
+        ]),
+      );
+    return withoutSearch(() => own(request, find));
   };
+  Reflect.set(nodeModule, "_resolveFilename", searched);
+  try {
+    return withSearch(own, run);
+  } finally {
+    // A hook of the project can install a resolver of its own while it runs.
+    if (nodeLookup() === searched)
+      Reflect.set(nodeModule, "_resolveFilename", native);
+  }
 }
 
 /** Find the file of a `require` as Node does after the hooks, with each resolver of the project. */
@@ -64,21 +69,15 @@ export function requiredFile(
   importer: string,
   conditions: Iterable<string>,
 ): string {
-  const find = Reflect.get(nodeModule, "_resolveFilename") as Lookup;
   const options = { conditions: new Set(conditions) };
   return String(
-    Reflect.apply(find, nodeModule, [
+    Reflect.apply(nodeLookup(), nodeModule, [
       request,
       moduleAt(importer),
       false,
       options,
     ]),
   );
-}
-
-/** Run a lookup of Node, and let `own` select the file of a package at its end. */
-export function searchRequire<T>(own: Search, run: () => T): T {
-  return withSearch(own, run);
 }
 
 /** A hook of the project can make a request of its own, and it gets no search of another one. */
@@ -94,6 +93,10 @@ function withSearch<T>(own: Search | undefined, run: () => T): T {
   } finally {
     search = outer;
   }
+}
+
+function nodeLookup(): Lookup {
+  return Reflect.get(nodeModule, "_resolveFilename") as Lookup;
 }
 
 /** A module at `file` that did not load. Node reads its name and its package folders. */

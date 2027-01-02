@@ -134,7 +134,8 @@ function registerSetupHooks(): void {
   compilePackages(() => viteConfigLookup() !== undefined);
   registerSideHooks(() => active.getStore() && { base: basePaths() }, {
     resolve(specifier, given, nextResolve, resolving = false) {
-      // When an older hook changes the context for the next one, Node changes `given` too.
+      // Node puts each context of a next lookup into `given`. So `given` has the importer that
+      // found a package at the end.
       const context = { ...given };
       const scope = active.getStore();
       const outer = scope?.record;
@@ -164,9 +165,9 @@ function registerSetupHooks(): void {
             select(),
         );
         selected = result.url;
-        recordSetupReact(specifier, context, result.url);
+        recordSetupReact(specifier, given, result.url);
         withNativeFiles(() => {
-          if (scope) recordNodeImport(context, result.url);
+          if (scope) recordNodeImport(given, result.url);
           if (scope?.record)
             recordLocalModule(
               scope.record,

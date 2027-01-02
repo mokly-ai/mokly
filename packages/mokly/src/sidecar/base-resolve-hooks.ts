@@ -27,7 +27,6 @@ import {
 import type { Parent, ResolveOptions } from "./resolve-paths.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 import { moduleUrl, nodeFile } from "./vite-node-files.js";
-import { searchedLookup } from "./vite-require-search.js";
 import { recordReactPath } from "./vite-setup-react.js";
 
 /** The side that a hook serves now, with the paths of a base, or nothing outside its work. */
@@ -72,8 +71,8 @@ export function registerSideHooks(
 export function answerResolve(): void {
   if (answered) return;
   answered = true;
-  const native = searchedLookup();
-  if (!native) return;
+  const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
+  if (typeof native !== "function") return;
   const conditions = resolveConditions();
   if (!conditions)
     return answerPaths(native, () => activeBases().map(({ paths }) => paths));
