@@ -23,6 +23,7 @@ import type { RequestWrites } from "./vite-request-writes.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import { inlineText, ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
+import { writtenInputs } from "./vite-written-inputs.js";
 
 export interface ViteStylesheetSnapshot {
   file: string;
@@ -273,6 +274,7 @@ export class ViteCssTransform {
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
           ...recordLateInputs(metadata, metadata.inputs),
+          ...writtenInputs(input.paths, dependencyDigests, metadata.inputs),
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),

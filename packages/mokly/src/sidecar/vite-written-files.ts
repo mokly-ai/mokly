@@ -31,6 +31,11 @@ export function wroteFile(file: string): boolean {
   return written.has(file);
 }
 
+/** Whether the code of this process wrote a file. */
+export function wroteFiles(): boolean {
+  return written.size > 0;
+}
+
 /** Keep the name of each file that a later `fs` call of this process writes. */
 export function observeWrittenFiles(): void {
   if (observed) return;
