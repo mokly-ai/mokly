@@ -118,7 +118,8 @@ Replacement drops the old root's affinities for that slot and emits one debug
 event. PostCSS context affinity prevents duplicate workers. Each admission
 path, the ordinary one and the eager one, binds the context of a call to its
 slot when it selects the slot, so a later request of that context waits for
-that slot, also while the slot still starts. The context is reserved until the
+that slot, also while the slot still starts or waits for its eager call. An
+unused eager claim frees the context, unless the process of the slot holds it. The context is reserved until the
 process answers a request that takes it, and then it is live until that process
 ends or the caller releases the context. When a slot is lost, another slot can take its reserved contexts, and a
 request of a live one fails. A busy affine
@@ -533,8 +534,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   that slot in `Pool::eager_claim` and hands it over in `Pool::take_eager`.
   [`src/pool_affinity.rs`](./src/pool_affinity.rs) chooses the slot that a
   request takes, and its `bind_context` binds the context of a call to the
-  selected slot for both `acquire` and `Pool::take_eager`. `Affinity::hold`
-  says whether the context is reserved or live, and `State::free_reserved` is
+  selected slot for both `acquire` and `Pool::eager_claim`.
+  `State::release_context` keeps the context of an eager call that did not take
+  its slot yet. `Affinity::hold` says whether the context is reserved or live, and `State::free_reserved` is
   the one step that frees contexts on each path that loses a slot. Its pure rank
   orders the idle slots of one root by the generation state that a call needs.
   For a head `bundle` or `transformViteCss` call, it then prefers the newest

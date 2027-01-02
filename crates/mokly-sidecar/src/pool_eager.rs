@@ -1,7 +1,5 @@
 //! Eager admission reserves its exact empty or base-root slot with its capacity claim.
 
-use std::path::Path;
-
 use crate::error::{Error, Result};
 use crate::methods::Call;
 use crate::pool::Pool;
@@ -53,12 +51,14 @@ impl Pool {
         let source_claim = fresh
             .then(|| pool_claim::consume(&mut state, Some(id)))
             .flatten();
+        pool_affinity::bind_context(&mut state, call, index, &root);
         state.eager.insert(
             id,
             EagerSlot {
                 index,
                 fresh,
                 source_claim,
+                context: call.postcss_context().map(str::to_owned),
                 taken: false,
             },
         );
@@ -67,8 +67,6 @@ impl Pool {
 
     pub(super) fn take_eager(
         &self,
-        call: &Call,
-        root: &Path,
         claim: u64,
     ) -> Option<(usize, Option<Slot>, Option<StartLease>)> {
         let mut state = self.lock();
@@ -81,7 +79,6 @@ impl Pool {
         let start = reservation
             .fresh
             .then(|| StartLease::new(self, index, reservation.source_claim));
-        pool_affinity::bind_context(&mut state, call, index, root);
         state.head.candidates.remove(&index);
         let slot = state.slots[index].take();
         state.head.notify();
