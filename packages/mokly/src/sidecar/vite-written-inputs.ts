@@ -3,17 +3,18 @@ import fs from "node:fs";
 import { fileDigest } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
+import { mappedSide } from "./vite-node-files.js";
 import { madeFile, wroteFiles } from "./vite-written-files.js";
 
 /**
- * Name the files of this side that this process wrote and that a stylesheet uses. The digest of
+ * Name the files of a base that this process wrote and that a stylesheet uses. The digest of
  * each use must be that of the written text, because another process can write before this one.
  */
 export async function writtenInputs(
   paths: ModulePaths,
   uses: Iterable<[file: string, digest: string | null]>,
 ): Promise<{ writtenInputs?: string[] }> {
-  if (!wroteFiles()) return {};
+  if (!mappedSide(paths) || !wroteFiles()) return {};
   const names = new Set<string>();
   for (const [file, digest] of uses)
     if (
