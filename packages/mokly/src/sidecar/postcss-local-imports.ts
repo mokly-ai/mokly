@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
+import { isBuiltin } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -8,21 +9,18 @@ import traverseModule from "@babel/traverse";
 import { transformSync } from "esbuild";
 
 import { postcssScriptLoaders } from "./postcss-source.js";
+import { namedPackage } from "./specifier.js";
 
 const traverse = traverseModule.default;
 const parameters = ["module", "exports", "require", "__dirname", "__filename"];
 const mokly = fileURLToPath(import.meta.url);
 
-interface ProjectImports {
-  /** Whether the project, and not Mokly, has the first claim on a package. */
-  owns: (name: string) => boolean;
-  /** Load a file or a package of the project. `absent` answers for what the project does not have. */
-  load: (
-    name: string,
-    options: ImportCallOptions | undefined,
-    absent: () => Promise<unknown>,
-  ) => Promise<unknown>;
-}
+/** Load a file or a package of the project. `absent` answers for what the project does not have. */
+type ProjectImport = (
+  name: string,
+  options: ImportCallOptions | undefined,
+  absent: () => Promise<unknown>,
+) => Promise<unknown>;
 
 /**
  * The function of a CommonJS module that runs without a bundle. Node starts each `import()` of such
@@ -32,7 +30,7 @@ interface ProjectImports {
 export function localModule(
   source: string,
   file: string,
-  project: ProjectImports,
+  project: ProjectImport,
   resolve: (name: unknown, parent?: unknown) => string,
 ) {
   // A source cannot hold a name that has its own digest.
@@ -66,11 +64,11 @@ export function localModule(
 async function localImport(
   value: unknown,
   options: ImportCallOptions | undefined,
-  project: ProjectImports,
+  project: ProjectImport,
 ): Promise<unknown> {
   const name = `${value as string}`;
   const native = () => import(name, options) as Promise<unknown>;
-  if (project.owns(name)) return project.load(name, options, native);
+  if (projectPackage(name)) return project(name, options, native);
   let missing: unknown;
   // A relative path of the project can have the name of a file of Mokly.
   if (!/^\.\.?\//.test(name) || !existsSync(new URL(name, import.meta.url)))
@@ -80,7 +78,13 @@ async function localImport(
       if (!String(error).includes(`imported from ${mokly}`)) throw error;
       missing = error;
     }
-  return project.load(name, options, () => Promise.reject(missing as Error));
+  return project(name, options, () => Promise.reject(missing as Error));
+}
+
+/** A package that the project can have itself. `postcss` is the copy that processes the stylesheet. */
+function projectPackage(name: string): boolean {
+  const request = namedPackage(name);
+  return request !== undefined && request !== "postcss" && !isBuiltin(name);
 }
 
 /** Give each `import()` to the function `binding`. Source that the parser refuses stays as it is. */

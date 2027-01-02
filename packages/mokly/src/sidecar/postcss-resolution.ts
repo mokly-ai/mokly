@@ -13,7 +13,7 @@ import { commonJsNames, importedNames } from "./postcss-common-js.js";
 import { moduleBytes } from "./postcss-evidence.js";
 import { importAddress } from "./postcss-import-address.js";
 import { localModule } from "./postcss-local-imports.js";
-import { ownPackage } from "./postcss-package-copy.js";
+import { moklyCopy, otherSide, samePackage } from "./postcss-package-copy.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
 import { postcssRequireTarget } from "./postcss-require-target.js";
 import { resolutionOptions } from "./resolution.js";
@@ -124,10 +124,7 @@ function requireLocal(file: string): unknown {
     localModule(
       moduleBytes(file).toString(),
       file,
-      {
-        owns: (name) => ownPackage(sources, name, file),
-        load: (...request) => importProject(file, ...request),
-      },
+      (...request) => importProject(file, ...request),
       resolve,
     )(module, module.exports, require, path.dirname(file), file);
     return module.exports;
@@ -150,11 +147,16 @@ async function importProject(
       ? import(new URL(name, pathToFileURL(file)).href, options)
       : absentPackage();
   let target;
+  const copy = bareSpecifier(name) ? moklyCopy(name) : undefined;
   try {
     target = await resolvePlugin(name, file);
-  } catch {
-    return absent();
+  } catch (error) {
+    if (!copy || !otherSide(sources, copy)) return absent();
+    importAddress(sources, name, file);
+    throw error;
   }
+  // One copy of a package stays one instance.
+  if (copy && samePackage(copy, target)) return absent();
   if (path.isAbsolute(target)) dynamicFiles.add(target);
   if (Object.keys(options?.with ?? {}).length) {
     const url = pathToFileURL(target).href;
@@ -170,8 +172,10 @@ async function importProject(
       specifier: name,
     });
   } catch (error) {
-    if (unbuilt.has(error as object)) return absent();
-    throw error;
+    if (!unbuilt.has(error as object)) throw error;
+    return bareSpecifier(name)
+      ? import(pathToFileURL(target).href, options)
+      : absent();
   }
   loaded.modules.forEach((file) => dynamicFiles.add(file));
   return loaded.commonJs ? commonJsNames(loaded.module) : loaded.module;

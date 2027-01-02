@@ -233,7 +233,8 @@ function mappedAddress(sources: ModulePaths, address: string): string {
   return side === file ? address : withSuffix(pathToFileURL(side), address);
 }
 
-function sideFile(sources: ModulePaths, file: string): string {
+/** The file of this side for a file that Node found. */
+export function sideFile(sources: ModulePaths, file: string): string {
   const real = realPath(file);
   const { dependencyRoots, repositoryRoots, sourceRoot } = sources;
   if (

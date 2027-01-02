@@ -1,28 +1,47 @@
-import { isBuiltin } from "node:module";
+import { existsSync } from "node:fs";
+import nodeModule from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
-import { importAddress } from "./postcss-import-address.js";
-import { namedPackage } from "./specifier.js";
+import { nearestPackage } from "./package-lookup.js";
+import { PhysicalInputs } from "./physical-inputs.js";
+import { sideFile } from "./postcss-import-address.js";
+import { viteConfigSpecifier } from "./vite-config-specifier.js";
 
-/**
- * Whether `import(name)` in `file` asks for a package that is not the copy of Mokly. Node starts at
- * Mokly for a module that runs without a bundle, so a package that both find keeps its one instance.
- * `postcss` is always the copy that processes the stylesheet.
- */
-export function ownPackage(
-  sources: ModulePaths,
-  name: string,
-  file: string,
-): boolean {
-  const request = namedPackage(name);
-  if (!request || request === "postcss" || isBuiltin(name)) return false;
-  const aliased = Object.keys(sources.settings.aliases).some(
-    (alias) => name === alias || name.startsWith(alias + "/"),
-  );
-  if (aliased) return true;
+/** The file that Node gives for `import(name)` in Mokly itself. */
+export function moklyCopy(name: string): string | undefined {
   try {
-    return importAddress(sources, name, file) !== import.meta.resolve(name);
+    const url = import.meta.resolve(
+      // `observeModulePaths` does not record such a lookup as a load.
+      typeof nodeModule.registerHooks === "function"
+        ? viteConfigSpecifier(name, import.meta.url, true)
+        : name,
+    );
+    const file = url.startsWith("file:") ? fileURLToPath(url) : undefined;
+    return file && existsSync(file) ? file : undefined;
   } catch {
-    return true;
+    return undefined;
   }
+}
+
+/** Whether a file is one of the working tree that the side of `sources` must not read. */
+export function otherSide(sources: ModulePaths, file: string): boolean {
+  return sideFile(sources, file) !== file;
+}
+
+/** Whether two files belong to one copy of a package, also through different export conditions. */
+export function samePackage(one: string, other: string): boolean {
+  if (one === other) return true;
+  const folder = packageFolder(one);
+  return folder !== undefined && folder === packageFolder(other);
+}
+
+/** The folder of the nearest manifest with a name. A `dist` folder can have one without a name. */
+function packageFolder(file: string): string | undefined {
+  const inputs = new PhysicalInputs();
+  let own = nearestPackage(inputs, path.dirname(file));
+  while (own && typeof own.manifest.values("name")[0] !== "string")
+    own = nearestPackage(inputs, path.dirname(own.directory));
+  return own?.directory;
 }
