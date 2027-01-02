@@ -22,7 +22,7 @@ const runtime = fileURLToPath(new URL("../..", import.meta.url));
  */
 export function mapBaseLoads(paths: ModulePaths): void {
   const native = nativeSyncReaders();
-  observeWrittenFiles();
+  observeWrittenFiles({ states: false });
   if (native) markSyncReader(fs.openSync);
   registerSideHooks(() => (ownLookups.active ? undefined : { base: paths }), {
     decides: true,

@@ -34,12 +34,14 @@ name that the host cannot store, reads through Git. A read uses an extraction
 file only while the file is unchanged since the process first leased that
 extraction. Base code, such as a PostCSS plugin, can change a file in the
 extraction, and that file then reads through Git, so base witnesses still
-compare with the pinned Git bytes. Decision: check each file against its first
-fingerprint in the process. Rejected: hashes through Git for every file,
-because that is the per-file cost that the extraction removes. Rejected: a
-content manifest in the cache entry, because it changes the cache format. A
-complete cache entry is trusted when the process first leases it, as the
-sidecar trusts it. Before it loads the base
+compare with the pinned Git bytes. A file that the process of a base Vite setup
+writes through `fs` is the exception: a base stylesheet keeps the written text,
+as in a Vite build of that commit. A write of a child process still fails the
+build. Decision: check each file against its first fingerprint in the process.
+Rejected: hashes through Git for every file, because that is the per-file cost
+that the extraction removes. Rejected: a content manifest in the cache entry,
+because it changes the cache format. A complete cache entry is trusted when the
+process first leases it, as the sidecar trusts it. Before it loads the base
 configuration, a preparation leases an existing complete extraction when any
 [part](./mokly-configuration-parts.md) of the working configuration names a
 renderer, or a PostCSS module on the default compiler. Under the Vite adapter,

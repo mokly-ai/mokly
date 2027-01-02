@@ -184,8 +184,9 @@ a later release.
   template imports read. `Plan::matched_anew` finds an event after which a
   lookup matches other files. A failed watch of such a folder only warns.
   [`src/plan/template_ways.rs`](./src/plan/template_ways.rs) holds the links that
-  lead to these folders and to the files in them, and the links that lead nowhere,
-  with the same kind of watch.
+  lead to these folders and to the files in them, the links that lead nowhere, and
+  those to a folder that a plugin reported, with the same kind of watch. `Limit` names
+  what counts the changes of a way.
 - [`src/observer.rs`](./src/observer.rs) defines `Observer`, the boundary that
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`

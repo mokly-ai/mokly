@@ -122,6 +122,7 @@ mod serve_watch_attempts;
 mod serve_watch_dangling;
 mod serve_watch_events;
 mod serve_watch_files;
+mod serve_watch_folders;
 mod serve_watch_moves;
 mod serve_watch_plan;
 mod serve_watch_reports;

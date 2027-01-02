@@ -43,6 +43,7 @@ impl Plan {
             resolution_directories: BTreeMap::new(),
             template_folders: BTreeMap::new(),
             template_ways: BTreeMap::new(),
+            way_places: BTreeSet::new(),
             waypoints: HashSet::new(),
             movable: HashMap::new(),
             links: BTreeMap::new(),

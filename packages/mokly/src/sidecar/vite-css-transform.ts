@@ -23,6 +23,7 @@ import type { RequestWrites } from "./vite-request-writes.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import { inlineText, ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
+import { writtenInputs } from "./vite-written-inputs.js";
 
 export interface ViteStylesheetSnapshot {
   file: string;
@@ -256,6 +257,7 @@ export class ViteCssTransform {
       for (const winner of settled.winners)
         metadata.metadataInputs[input.paths.metadataName(winner)] = null;
       const changedLayouts = settleLayouts([metadata]);
+      const uses = [...dependencyDigests, ...Object.entries(metadata.inputs)];
       return {
         snapshot: {
           file,
@@ -273,6 +275,7 @@ export class ViteCssTransform {
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
           ...recordLateInputs(metadata, metadata.inputs),
+          ...(await writtenInputs(input.paths, uses)),
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
           }),

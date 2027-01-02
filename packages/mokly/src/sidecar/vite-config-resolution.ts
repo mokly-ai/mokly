@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createRequire, isBuiltin } from "node:module";
+import { isBuiltin } from "node:module";
 import type {
   ResolveFnOutput,
   ResolveHookContext,
@@ -13,21 +13,22 @@ import { hookResolves } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
-import { bareSpecifier, withoutSuffix } from "./specifier.js";
+import { bareSpecifier } from "./specifier.js";
 import { withNativeFiles } from "./storybook-vite-files.js";
 import { authoredImport } from "./vite-config-specifier.js";
+import { configTarget } from "./vite-config-targets.js";
+import { recordAnswers } from "./vite-hook-answers.js";
 import { probeNodeImport } from "./vite-import-probes.js";
 import { observeSelections, recordSelection } from "./vite-late-loads.js";
 import {
   mappedSide,
-  moduleUrl,
-  nameQuery,
   nativeRequire,
   required,
   sideModule,
 } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport, recordNodeLoad } from "./vite-node-loads.js";
+import { withoutSearch } from "./vite-require-search.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { recordLocalModule, SetupLoad } from "./vite-setup-load.js";
 import { recordReactLoad, recordSetupReact } from "./vite-setup-react.js";
@@ -132,7 +133,10 @@ function registerSetupHooks(): void {
   if (installed) return;
   compilePackages(() => viteConfigLookup() !== undefined);
   registerSideHooks(() => active.getStore() && { base: basePaths() }, {
-    resolve(specifier, context, nextResolve, resolving = false) {
+    resolve(specifier, given, nextResolve, resolving = false) {
+      // Node puts each context of a next lookup into `given`. So `given` has the importer that
+      // found a package at the end.
+      const context = { ...given };
       const scope = active.getStore();
       const outer = scope?.record;
       const nested = scope?.nested;
@@ -150,20 +154,20 @@ function registerSetupHooks(): void {
       if (outer) scope.record = load?.record ?? nested ?? outer;
       if (found) scope.nested = nested ?? own?.record ?? outer;
       let selected: string | undefined;
-      // The lookup of a package changes the importer.
-      const asked = { ...context };
       try {
         const select = () => selectModule(specifier, context, nextResolve);
-        const result =
-          (scope &&
-            resolvePaths(specifier, context, nextResolve, (found) =>
-              callerResult(specifier, context, found, select),
-            )) ||
-          select();
+        const result = withoutSearch(
+          () =>
+            (scope &&
+              resolvePaths(specifier, context, nextResolve, (found) =>
+                callerResult(specifier, context, found, select),
+              )) ||
+            select(),
+        );
         selected = result.url;
-        recordSetupReact(specifier, context, result.url);
+        recordSetupReact(specifier, given, result.url);
         withNativeFiles(() => {
-          if (scope) recordNodeImport(context, result.url);
+          if (scope) recordNodeImport(given, result.url);
           if (scope?.record)
             recordLocalModule(
               scope.record,
@@ -176,7 +180,7 @@ function registerSetupHooks(): void {
         return result;
       } finally {
         if (!resolving)
-          recordSelection(specifier, asked, selected, scope?.lookup.paths);
+          recordSelection(specifier, context, selected, scope?.lookup.paths);
         if (outer) Object.assign(scope, { record: outer, nested });
       }
     },
@@ -190,8 +194,28 @@ function registerSetupHooks(): void {
         : loaded;
     },
   });
+  recordAnswers(recordHookAnswer);
   observeSelections();
   installed = true;
+}
+
+/** Record a module of the setup that a hook of the project gives without the hook of Mokly. */
+function recordHookAnswer(
+  specifier: string,
+  context: ResolveHookContext,
+  url: string,
+): void {
+  const scope = active.getStore();
+  const setup = scope?.record;
+  if (!setup) return;
+  const load = [scope.postcss, scope.compiled].find((load) =>
+    load?.imports(specifier, context.parentURL),
+  );
+  const record = load?.record ?? scope.nested ?? setup;
+  withNativeFiles(() =>
+    recordLocalModule(record, scope.lookup.paths, url, scope.storybook),
+  );
+  load?.add(url, setup);
 }
 
 /** Select the module for an import of the setup, or for a request without `paths`. */
@@ -271,20 +295,8 @@ function resolveConfigModule(
     !scope.lookup.paths.repositoryOwned(importer)
   )
     return nextResolve(specifier, context);
-  // The query of `tsx` is no part of a package name.
-  const source = withoutSuffix(specifier, nameQuery(specifier));
-  const url = withNativeFiles(() =>
-    scope.lookup.sync(source, importer, (_, parentURL) =>
-      active.exit(() =>
-        Array.from(context.conditions).includes("require")
-          ? moduleUrl(
-              createRequire(fileURLToPath(parentURL) + query).resolve(
-                specifier,
-              ),
-            )
-          : nextResolve(specifier, { ...context, parentURL }).url,
-      ),
-    ),
+  const request = { specifier, context, next: nextResolve, query };
+  return withNativeFiles(() =>
+    active.exit(() => configTarget(scope.lookup, request)),
   );
-  return { url, shortCircuit: true };
 }

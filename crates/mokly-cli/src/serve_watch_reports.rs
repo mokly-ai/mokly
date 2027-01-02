@@ -30,17 +30,16 @@ pub(super) fn unwatched(
     directories
 }
 
-/// The `reported` folders and the folders above them whose place `observer` does not watch yet. The
-/// path of a folder behind a link is left out, because its real path is reported too.
+/// The `folders` and the folders above them whose place `observer` does not watch yet. The path of a
+/// folder behind a link is left out, because its real path is reported too.
 pub(super) fn unseen(
-    reported: &BTreeSet<DirectoryDependency>,
+    folders: impl Iterator<Item = PathBuf>,
     plan: &Plan,
     observer: &dyn Observer,
     files: &dyn Observers,
 ) -> BTreeSet<PathBuf> {
     let mut places = BTreeSet::new();
-    for folder in reported {
-        let path = plan.repository.join(&folder.path);
+    for path in folders {
         let folders = path.ancestors();
         let inside =
             |path: &&Path| **path != *plan.repository && path.starts_with(&plan.repository);

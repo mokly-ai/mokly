@@ -44,6 +44,11 @@ metadataInputs: { [key in string]: string | null },
  */
 lateInputs?: Array<string>,
 /**
+ * The repository files of a base that the process of the transform wrote. The setup of the
+ * base can write a file of its commit, and the transform can then use the new text.
+ */
+writtenInputs?: Array<string>,
+/**
  * The state at the end of the request of each file that changed while it ran and that Vite
  * or a plugin can keep in memory, such as a workspace layout file.
  */

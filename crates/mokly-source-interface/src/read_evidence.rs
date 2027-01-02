@@ -41,6 +41,7 @@ pub enum ReadBaseline {
     Late(String),
     /// SHA-256 of the bytes that the JavaScript runtime keeps for a module that a plugin loaded.
     /// A plugin can write the file again, so a later state does not contradict the result.
+    /// Also of a base file that the sidecar process itself wrote.
     Loaded(String),
 }
 
