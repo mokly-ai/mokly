@@ -1,11 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import promises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 
+import { layoutDigest, realPath } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
+import { readOnly } from "./postcss-read-descriptors.js";
 import { filename, options } from "./postcss-read-options.js";
 import { packageName } from "./specifier.js";
 import type { SetupRecord } from "./vite-setup-record.js";
@@ -31,7 +34,11 @@ export async function withStorybookFiles<T>(
   }
 }
 
-export function withNativePackagePaths<T>(run: () => T): T {
+/**
+ * Run a lookup or a record of Mokly itself with the files of the disk. A read in `run` is no read
+ * of Storybook, so the setup can still write the file.
+ */
+export function withNativeFiles<T>(run: () => T): T {
   return active.exit(run);
 }
 
@@ -71,11 +78,13 @@ function installHooks() {
           scope.paths.repositoryOwned(input) ||
           scope.paths.dependencyDirectory(input)
         )
-      )
+      ) {
+        noteOpened(input);
         return Reflect.apply(readFileSync, fs, [
           input || args[0],
           ...args.slice(1),
         ]);
+      }
       const bytes: unknown = Reflect.apply(readFileSync, fs, [
         input,
         settings.raw,
@@ -93,7 +102,43 @@ function installHooks() {
       return settings.encoding ? bytes.toString(settings.encoding) : bytes;
     },
   });
+  for (const [target, name] of [
+    [fs, "openSync"],
+    [fs, "open"],
+    [fs, "readFile"],
+    [promises, "open"],
+    [promises, "readFile"],
+  ] as const)
+    noteOpens(target, name);
   syncBuiltinESMExports();
+}
+
+/** Note the files that the setup opens for a read. A stream also opens its file here. */
+function noteOpens(target: object, name: string): void {
+  const open = Reflect.get(target, name) as (...args: unknown[]) => unknown;
+  const noted = function (this: unknown, ...args: unknown[]): unknown {
+    const flags = typeof args[1] === "function" ? undefined : args[1];
+    if (active.getStore()?.record && (name === "readFile" || readOnly(flags)))
+      noteOpened(filename(args[0]));
+    return Reflect.apply(open, this, args);
+  };
+  Object.defineProperty(noted, "name", { value: name });
+  Object.defineProperty(target, name, { value: noted });
+}
+
+/** Keep the state of a file that the setup reads in a form that gives Mokly no bytes. */
+function noteOpened(file: string | undefined): void {
+  const scope = active.getStore();
+  if (!scope?.record || !file) return;
+  const { paths, record } = scope;
+  withNativeFiles(() => {
+    const real = realPath(file);
+    if (!real || record.opened.has(real)) return;
+    if (!paths.repositoryOwned(real) && !paths.dependencyDirectory(real))
+      return;
+    const digest = layoutDigest(real);
+    if (digest) record.opened.set(real, digest);
+  });
 }
 
 function installedPath(
