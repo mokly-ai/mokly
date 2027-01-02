@@ -1,12 +1,12 @@
-import { folderAt, lookupPlace } from "./lookup-places.js";
+import { lookupPlace } from "./lookup-places.js";
 import { MissingImports } from "./missing-imports.js";
 import type { LookupOrder } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import {
   cameSince,
+  copyPlace,
   realPath,
   recordPassedFile,
-  vacant,
 } from "./package-copies.js";
 import { packageDirectories } from "./package-lookup.js";
 import { inside } from "./path-scope.js";
@@ -34,6 +34,7 @@ interface SearchedCopy {
 
 interface BetterPlaces {
   readonly absent: readonly string[];
+  readonly hidden: readonly string[];
   readonly present: readonly string[];
 }
 
@@ -100,6 +101,7 @@ export function recordSupplyingCopy(
         if (request.bytes > PLACES_LIMIT) return;
         paths.lookups.vacancy(file);
       }
+      for (const file of searched.better.hidden) paths.lookups.limit(file);
       for (const file of searched.better.present) recordPassedFile(paths, file);
       return;
     }
@@ -115,37 +117,39 @@ function betterPlaces(
   copy: string,
   { target, selected, order, since }: SuppliedImport,
 ): BetterPlaces | undefined {
-  if (lookupPlace(paths, copy)?.missing !== false) return;
+  const folder = lookupPlace(paths, copy);
+  if (folder?.missing !== false) return;
+  const kept = inside(folder.file, selected) ? selected : folder.file;
   const { remapped } = paths.workspace;
   const supplies = (file: string) =>
     [file, realPath(file) ?? file].some(
       (built) => built === selected || remapped.get(built) === selected,
     );
-  const better = { absent: [] as string[], present: [] as string[] };
+  const better = {
+    absent: [] as string[],
+    hidden: [] as string[],
+    present: [] as string[],
+  };
   let supplier = false;
   for (const files of imports.copyOrders(copy, target, order)) {
-    const absent: string[] = [];
-    const present: string[] = [];
+    const tried = {
+      absent: [] as string[],
+      hidden: [] as string[],
+      present: [] as string[],
+    };
     for (const file of files) {
-      const place = lookupPlace(paths, file);
-      if (!place) continue;
+      const place = copyPlace(paths, file, kept);
+      if (!place || place.state === "installed") continue;
       // The selected file can also be newer than the start of the lookup.
-      if (!place.missing && supplies(file)) {
+      if (place.state === "present" && supplies(file)) {
         supplier = true;
-        better.absent.push(...absent);
-        better.present.push(...present);
+        for (const state of ["absent", "hidden", "present"] as const)
+          better[state].push(...tried[state]);
         break;
       }
-      // No file takes the place of a folder that holds the selected file.
-      const folder = !place.missing && folderAt(place.file);
-      const hidden = folder && !inside(place.file, selected);
-      if (
-        place.missing
-          ? vacant(place.file)
-          : hidden || cameSince(file, copy, since)
-      )
-        absent.push(place.file);
-      else if (!place.missing) present.push(file);
+      if (place.state !== "present") tried[place.state].push(place.file);
+      else if (cameSince(file, copy, since)) tried.absent.push(place.file);
+      else tried.present.push(file);
     }
   }
   return supplier ? better : undefined;

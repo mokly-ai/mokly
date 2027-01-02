@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import path from "node:path";
 
 import type { LayoutFact, LayoutFacts } from "./layout-facts.js";
 import type { OpenLookup } from "./lookup-winners.js";
@@ -34,6 +35,11 @@ export class LookupRecord {
    * check finds that file. They never fail a request.
    */
   readonly vacancies = new Set<string>();
+  /**
+   * As `vacancies`, for a file in place of a folder, and for a file that wins
+   * over a package that is one file. Serve limits the rebuilds that each starts.
+   */
+  readonly limited = new Set<string>();
   /**
    * The paths of the files that were there at a package lookup of this request,
    * before the file that the lookup gave.
@@ -81,6 +87,10 @@ export class LookupRecord {
     for (const { vacancies } of this.targets()) vacancies.add(file);
   }
 
+  limit(file: string): void {
+    for (const { limited } of this.targets()) limited.add(file);
+  }
+
   folder(link: string, real: string): void {
     for (const { folders } of this.targets()) folders.set(link, real);
   }
@@ -113,6 +123,7 @@ export class LookupRecord {
     for (const [key, lookup] of other.open) this.open.set(key, lookup);
     for (const file of other.absences) this.absences.add(file);
     for (const file of other.vacancies) this.vacancies.add(file);
+    for (const file of other.limited) this.limited.add(file);
     for (const [link, real] of other.folders) this.folders.set(link, real);
     for (const file of other.loops) this.loops.add(file);
     for (const [key, fact] of other.layouts) this.layouts.set(key, fact);
@@ -134,4 +145,28 @@ export class LookupRecord {
 /** Also give each lookup of `run` to `record`, which can outlive the request. */
 export function recordLookups<T>(record: LookupRecord, run: () => T): T {
   return active.run([...(active.getStore() ?? []), record], run);
+}
+
+/**
+ * The limited places of `records` that no other lookup needs, and the absent
+ * files below each. A file in place of a folder is a change for these files too.
+ */
+export function limitedFiles(
+  records: ReadonlyArray<
+    Pick<LookupRecord, "absences" | "files" | "limited" | "vacancies">
+  >,
+): ReadonlySet<string> {
+  const places = new Set(records.flatMap(({ limited }) => [...limited]));
+  for (const { files, absences, vacancies } of records)
+    for (const needed of [files, absences, vacancies])
+      for (const file of needed) places.delete(file);
+  if (!places.size) return places;
+  const below = records.flatMap(({ vacancies }) =>
+    [...vacancies].filter((file) => {
+      for (let at = path.dirname(file); ; at = path.dirname(at))
+        if (places.has(at)) return true;
+        else if (at === path.dirname(at)) return false;
+    }),
+  );
+  return new Set([...places, ...below]);
 }

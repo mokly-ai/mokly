@@ -876,9 +876,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   second read. An esbuild bundle records its places after the compile.
 - [`src/sidecar/package-copies.ts`](./package-copies.ts) holds the copies of a
   package on the search of an import. `packageCopies` lists the files of each
-  copy that can supply the import. `recordPassedCopies` records each absent one
-  in the copies that the search passed, for the Vite lookups and for
-  `recordBundlePackages`. A Vite lookup lists the copies before it runs. An
+  copy that can supply the import, with what `copyPlace` finds at each place. A
+  folder there is `hidden`, unless it holds the package. `recordPassedCopies`
+  records each absent one in the copies that the search passed, for the Vite
+  lookups and for `recordBundlePackages`. A Vite lookup lists the copies before it runs. An
   esbuild bundle lists them after the compile, up to the copy that supplied the
   file, with one `BundleCopies` for all its lookups. That object holds the start
   time of the bundle. A file that came later counts as absent, and the next check
@@ -887,9 +888,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `LookupRecord.folders` with its real path. The recipe adds it to
   `templateStarts`, and to `passedFolders` when no template import starts there.
   Vite keeps its module graph only while each folder still leads there.
+  A `hidden` place goes to `LookupRecord.limited`. So does each absent place of a
+  passed copy when esbuild took a package that is one file, such as `ui.js`, which
+  `oneFilePackage` finds after the bundle. `limitedFiles` of
+  [`resolution-lookups.ts`](./resolution-lookups.ts) adds the absent files below
+  each of them, and leaves out a place that another lookup needs. A recipe, a
+  transformed stylesheet, and a failure name these files as
+  [limited package places](../../../../docs/protocol/mokly-watch-denial.md#limited-package-places).
 - [`src/sidecar/package-supplier.ts`](./package-supplier.ts) holds
   `recordSupplyingCopy`, which records the better absent files of the copy that
   supplied an import: those that the compiler tries before the selected file. It
+  reads each place through the same `copyPlace`. It
   also finds the package that imports itself through its `exports`. The order
   comes from the caller, as a `LookupOrder`, and `MissingImports.copyOrders`
   gives it each place where the import can start in the copy.

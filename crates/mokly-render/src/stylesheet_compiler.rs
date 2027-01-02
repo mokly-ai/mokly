@@ -40,7 +40,7 @@ pub(crate) struct DeferredCompiler {
     pub(crate) usage: Arc<BufferedUsage>,
 }
 
-#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, WatchFolders, WatchDirectories, DeferRoot]))]
+#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, LimitPlaces, WatchFolders, WatchDirectories, DeferRoot]))]
 pub(crate) trait RootCompiler: Send + Sync {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation>;
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
@@ -48,6 +48,10 @@ pub(crate) trait RootCompiler: Send + Sync {
             files: files.clone(),
             ..WatchInputs::default()
         })
+    }
+    /// Record the limited places of a stylesheet, before `watch_files` reads the state of each file.
+    fn limit_places(&self, _places: &FailedLookups) -> Result<()> {
+        Ok(())
     }
     /// Map the candidate Storybook folders of a stylesheet and the links on their way.
     fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {
@@ -118,6 +122,12 @@ impl RootCompiler for CapturingCompiler {
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
         self.watched(files.iter().map(Name::from), None, &BTreeSet::new())
+    }
+
+    fn limit_places(&self, places: &FailedLookups) -> Result<()> {
+        let names = places.keys().map(Name::from);
+        self.watched(names, Some(places), &BTreeSet::new())?;
+        Ok(())
     }
 
     fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {

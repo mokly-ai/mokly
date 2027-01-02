@@ -197,6 +197,7 @@ fn stamp_of(tree: &MemoryTree) -> InputStamp {
         templates: Vec::new(),
         template_starts: BTreeMap::new(),
         passed_folders: BTreeSet::new(),
+        limited_places: BTreeSet::new(),
         unretained: BTreeMap::new(),
         projections: BTreeMap::new(),
         physical: BTreeMap::from([(LINK.into(), None)]),

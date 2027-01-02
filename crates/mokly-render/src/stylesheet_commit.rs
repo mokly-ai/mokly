@@ -64,6 +64,7 @@ impl CachedStylesheets {
         bundle
             .resolution_files
             .extend(bundle.read_evidence.absent.iter().cloned());
+        self.inner.limit_places(&record.stamp.limited())?;
         let watched = self.inner.watch_files(&bundle.resolution_files)?;
         bundle.resolution_files = watched.files;
         bundle.resolution_roots = watched.dependency_roots;

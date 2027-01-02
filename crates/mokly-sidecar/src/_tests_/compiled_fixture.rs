@@ -35,6 +35,7 @@ pub(crate) fn compiled(identity: &str) -> CompiledGeneration {
         template_imports: Vec::new(),
         template_starts: Default::default(),
         passed_folders: Default::default(),
+        limited_places: Default::default(),
         unmapped_dependency_directories: None,
     }
 }

@@ -138,7 +138,9 @@ counts without using the disk.
   boundary that reads it. `ReadStates` keeps the first state of each file that
   one preparation read, and `changed` compares it with the disk. `expect` keeps
   the state of a file that each run of the project writes again. `blocked` gives
-  the files that block the way to a folder which the preparation follows.
+  the files that block the way to a folder which the preparation follows. `limit`
+  records a place without a file that Serve follows with a limit, and `limited`
+  gives these places.
 - [`src/range_evidence.rs`](./src/range_evidence.rs) provides `verify`, which
   repeats the request of each observed byte range of one path in one streamed
   pass and compares the digests.

@@ -33,6 +33,16 @@ async function install(root: string) {
 }
 
 function assertPlaces({ compiled }: BundleResult, base = "") {
+  const limited = [`${far}/dir.js`, `${near}/part.js`].map(
+    (file) => base + file,
+  );
+  for (const file of limited)
+    assert.ok(compiled.limitedPlaces?.includes(file), file);
+  for (const file of compiled.limitedPlaces ?? [])
+    assert.ok(
+      limited.some((place) => `${file}/`.startsWith(`${place}/`)),
+      file,
+    );
   const input = (file: string) => compiled.metadataInputs[base + file];
   assert.equal(input(`${near}/part.js`), null, "a folder in a passed copy");
   assert.equal(input(`${far}/dir.js`), null, "a folder in the supplying copy");
@@ -53,6 +63,39 @@ test("a bundle records a folder in place of a package file as an absent file", a
   await sidecar.call("shutdown");
 });
 
+test("a bundle records where a folder can win over a package that is one file", async (context) => {
+  const root = await nativeRoot(context);
+  const entry = { ...nativeParams(root), entryFiles: ["a/b/c/entry.mjs"] };
+  const files = {
+    "a/b/c/entry.mjs": 'import "shared"; import "other"; import "shared/part";',
+    "a/b/c/node_modules/shared/package.json": '{"main":"./gone.js"}',
+    "a/b/node_modules/shared.js": "",
+    // Nothing searches the folder beside the file or a copy above it.
+    "a/b/node_modules/shared/package.json": "{}",
+    "node_modules/shared/part.js": "",
+    "node_modules/shared/package.json": "{}",
+    "a/b/c/node_modules/other/package.json": "{}",
+    "a/node_modules/other/index.js": "",
+    "a/node_modules/other/package.json": "{}",
+  };
+  for (const [file, text] of Object.entries(files))
+    await write(path.join(root, file), text);
+  await fs.mkdir(path.join(root, "a/b/c/node_modules/shared/index.js"));
+  const sidecar = startSidecar(context);
+  await sidecar.call("hello");
+  const { compiled } = await sidecar.call<BundleResult>("bundle", entry);
+  const passed = "a/b/c/node_modules/shared";
+  const limited = compiled.limitedPlaces ?? [];
+  for (const file of ["gone.js", "index.js", "index.ts", "gone.js/index.js"]) {
+    assert.ok(limited.includes(`${passed}/${file}`), file);
+    assert.equal(compiled.metadataInputs[`${passed}/${file}`], null, file);
+  }
+  for (const file of limited) assert.ok(file.startsWith(passed), file);
+  const exact = "a/b/c/node_modules/other/index.js";
+  assert.equal(compiled.metadataInputs[exact], null, "a package with a folder");
+  await sidecar.call("shutdown");
+});
+
 testViteVersions(
   "a Vite request records a folder in place of a package file as an absent file",
   async (context, vite) => {
@@ -67,10 +110,11 @@ testViteVersions(
     await fixture.write(`src/${far}/skin.css`, ".skin { color: teal }");
     await fs.mkdir(path.join(fixture.root, `src/${near}/skin.css`));
     await fixture.write("src/near/page.css", '@import "shared/skin.css";');
-    const { text, metadataInputs } =
+    const { text, metadataInputs, limitedPlaces } =
       await fixture.transform("src/near/page.css");
     assert.match(text, /color: teal/u);
     assert.equal(metadataInputs[`src/${near}/skin.css`], null);
+    assert.ok(limitedPlaces?.includes(`src/${near}/skin.css`));
     await fixture.sidecar.call("shutdown");
   },
 );

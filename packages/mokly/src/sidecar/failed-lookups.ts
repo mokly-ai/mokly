@@ -6,6 +6,7 @@ import { fileDigest } from "./file-digests.js";
 import { pathState } from "./file-states.js";
 import { missingImports } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
+import { limitedFiles } from "./resolution-lookups.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 
 export type FailedLookups = NonNullable<RemoteError["lookups"]>;
@@ -18,6 +19,9 @@ export type ReadStates = ReadonlyMap<string, string | null>;
 
 /** The state of a file that was read and that is gone now. No file has it, so Serve sees the removal. */
 const GONE = "gone";
+
+/** The state of a place without a file where Serve limits the rebuilds of a new one. */
+const LIMITED = "limited";
 
 /**
  * The state of each file whose read gave a digest, or `null` for an absent file. A file that has
@@ -87,9 +91,11 @@ export function failedLookups(
   for (const [file, state] of failedReads.get(paths) ?? []) add(file, state);
   for (const [file, state] of missingImports(paths).files) add(file, state);
   const { files, absences, vacancies } = paths.lookups;
+  const limited = limitedFiles([paths.lookups]);
   for (const file of files) add(file, pathState(file));
   for (const missing of [absences, vacancies])
-    for (const file of missing) add(file, null);
+    for (const file of missing) add(file, limited.has(file) ? LIMITED : null);
+  for (const file of limited) add(file, LIMITED);
   for (const file of gone) add(file, null);
   return Object.fromEntries(lookups);
 }

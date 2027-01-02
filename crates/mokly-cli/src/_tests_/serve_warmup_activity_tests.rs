@@ -57,6 +57,7 @@ fn compiled() -> CompiledGeneration {
         template_imports: Vec::new(),
         template_starts: Default::default(),
         passed_folders: Default::default(),
+        limited_places: Default::default(),
     }
 }
 

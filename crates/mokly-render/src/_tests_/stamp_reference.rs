@@ -16,6 +16,7 @@ impl InputStamp {
             templates,
             template_starts,
             passed_folders,
+            limited_places,
             files,
             absent,
             unretained,
@@ -32,6 +33,7 @@ impl InputStamp {
             vite_env: vite_env.clone(),
             template_starts: template_starts.clone(),
             passed_folders: passed_folders.clone(),
+            limited_places: limited_places.clone(),
             templates: templates
                 .iter()
                 .filter_map(|lookup| lookup.repeated(tree))

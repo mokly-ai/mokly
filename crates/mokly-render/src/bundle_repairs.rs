@@ -11,7 +11,7 @@ use mokly_catalogue::working_tree::WorkingTree;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_sidecar::definitions::Definitions;
-use mokly_sidecar::failed_lookups::FailedLookups;
+use mokly_sidecar::failed_lookups::{FailedLookups, LIMITED};
 use mokly_sidecar::postcss_evidence::Read;
 use mokly_sidecar::results;
 use mokly_sidecar::storybook::FailedMainReads;
@@ -269,6 +269,13 @@ fn mapped(
         if state.is_none() {
             *place = None;
         }
+    }
+    for name in bundled
+        .iter()
+        .flat_map(|bundled| &bundled.compiled.limited_places)
+    {
+        let limited = || Some(LIMITED.into());
+        lookups.entry(name.clone()).or_insert_with(limited);
     }
     let bundled_names = bundled
         .map(|bundled| bundle_watch::files(runtime, &bundle_attempt::stamp(bundled, root), root));

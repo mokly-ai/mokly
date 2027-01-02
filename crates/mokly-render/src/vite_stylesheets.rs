@@ -40,6 +40,7 @@ type Transforms = BTreeMap<String, Arc<Transformed>>;
 pub(crate) struct Transformed {
     pub(crate) stylesheet: Arc<Stylesheet>,
     env: Vec<ViteEnvInput>,
+    limited_places: BTreeSet<String>,
     storybook_setups: BTreeMap<String, Option<String>>,
     /// The names in each directory where a new file can change a lookup.
     directories: BTreeMap<String, Vec<String>>,
@@ -160,6 +161,9 @@ impl RootStylesheets<'_> {
         for result in self.used().iter() {
             let stamp = &mut compilation.capture.stamp;
             stamp.vite_env.extend(result.env.iter().cloned());
+            stamp
+                .limited_places
+                .extend(result.limited_places.iter().cloned());
             for (path, _) in result
                 .stylesheet
                 .metadata
@@ -278,6 +282,7 @@ impl Transform for RootStylesheets<'_> {
         let result = Arc::new(Transformed {
             stylesheet: stylesheet.clone(),
             env: result.env_inputs.unwrap_or_default(),
+            limited_places: result.limited_places,
             storybook_setups: result.storybook_setups,
             directories: result.metadata_directories,
             changed_layouts,

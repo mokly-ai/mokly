@@ -12,6 +12,7 @@ use mokly_css::watch_inputs::WatchInputs;
 use mokly_watch::plan::{Limit, TemplateWays};
 
 use crate::serve_watch_files::Observers;
+use crate::serve_watch_limited;
 use crate::serve_watch_ways;
 
 /// What is at the folder of a name.
@@ -82,7 +83,9 @@ pub(super) fn failed(
         found: &|_| false,
         absent: &|_, path| lookups.reads.changed(path),
     };
-    limited(&starts(&names, files), |_| false, files)
+    let mut ways = limited(&starts(&names, files), |_| false, files);
+    ways.extend(serve_watch_limited::ways(&lookups.reads, files));
+    ways
 }
 
 /// The ways of `starts`. Those that no template import needs have a limit for the rebuilds in a row.

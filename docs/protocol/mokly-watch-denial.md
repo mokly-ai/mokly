@@ -76,6 +76,29 @@ row, each at most 30 seconds after the one before. The time of the rebuilds does
 count. A later change waits for the next rebuild, or counts again after a pause of
 30 seconds. A way that a template import also needs has no such limit.
 
+## Limited Package Places
+
+An import of a package can also pass a place where a file wins the next lookup, and
+where no file is for one of these reasons:
+
+- A folder stands in the place of the file.
+- The import takes a package that is one file, such as `node_modules/ui.js`, and a
+  nearer copy of the package has no such file.
+
+Serve watches these places, and the missing files below each of them, as it watches a
+[missing file behind a link](#links-without-a-target). A rebuild starts when a file
+takes the place, also during a failed build. A build can turn such a place into a file
+and back in each run. So the two limits of that section hold here too: one more rebuild
+for the changes during rebuilds, and ten rebuilds in a row for the changes after them.
+A second change during rebuilds can thus stay unseen until the next save. A place that
+another lookup needs as a missing file, such as a file that a failed import names, has
+no limit.
+
+Decision: a limit for these places. Rejected: the exact watch of other missing files,
+because a build that fills such a place in each run then starts rebuilds without end.
+Rejected also: no watch, because Serve then shows the file of the farther copy until
+the next save.
+
 ## Links To A Reported Folder
 
 A [plugin can report a folder](./mokly-imported-styles-postcss.md#dependency-inventory)
@@ -89,10 +112,11 @@ The same link that comes again starts none. Only the first failed build that rep
 [replaced folder](./mokly-watch-runtime.md#moved-folders), and starts one more attempt.
 
 At the limit of the platform, Serve gives up these watches first, like those of the
-last section. The limits of that section hold too, with one difference. A plugin can
-report a new folder in each run, so all these ways share one count of ten rebuilds in
-a row. Decision: a shared count. Rejected: one count for each way, because a plugin
-with a new folder in each run then starts rebuilds without end.
+[links without a target](#links-without-a-target). The limits of those links hold too,
+with one difference. A plugin can report a new folder in each run, so all these ways
+share one count of ten rebuilds in a row. Decision: a shared count. Rejected: one count
+for each way, because a plugin with a new folder in each run then starts rebuilds
+without end.
 
 ## Resource Discovery
 

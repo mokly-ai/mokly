@@ -166,3 +166,15 @@ fn an_expected_output_counts_until_its_state_changes() {
     let expected = paths.map(|path| reads.expected(Path::new(path)));
     assert_eq!(expected, [true, false, true, false, false, false, false]);
 }
+
+#[test]
+fn a_limited_place_counts_as_absent() {
+    let (reads, disk) = record();
+    put(&disk, "filled", state("1:1"));
+    for path in ["filled", "gone"] {
+        reads.limit(Path::new(path));
+    }
+    assert_eq!(reads.limited(), places(&["filled", "gone"]));
+    assert!(reads.changed(Path::new("filled")));
+    assert!(!reads.changed(Path::new("gone")));
+}

@@ -7,6 +7,8 @@ use mokly_css::error::Result;
 use mokly_css::types::StylesheetRoot;
 use mokly_css::watch_inputs::WatchInputs;
 
+use mokly_sidecar::failed_lookups::FailedLookups;
+
 use crate::stylesheet_compiler::{CapturingCompiler, Compilation, RootCompiler};
 use crate::vite_stylesheets::ViteStylesheets;
 use crate::watch_mapping::Name;
@@ -43,6 +45,10 @@ impl RootCompiler for ViteRootCompiler {
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
         let files = files.iter().map(Name::from);
         self.base.watched(files, None, &self.transform.replaced())
+    }
+
+    fn limit_places(&self, places: &FailedLookups) -> Result<()> {
+        self.base.limit_places(places)
     }
 
     fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {

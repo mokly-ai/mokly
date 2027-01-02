@@ -67,10 +67,11 @@ pub(crate) fn inputs(
             targets: BTreeMap::new(),
         });
     }
+    let limited = bundle.stamp.limited();
     let reads = runtime.read_states.as_deref().map(|states| Reads {
         states,
         consumed: result.and_then(|result| result.read_states.as_ref()),
-        failed: None,
+        failed: Some(&limited),
         moved: physical_inputs::moved_links(
             &bundle.reuse_evidence,
             runtime.physical_inputs.as_ref(),

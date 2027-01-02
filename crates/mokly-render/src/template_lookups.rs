@@ -8,6 +8,7 @@ use mokly_catalogue::template_imports::{
     TemplateFolder, TemplatePattern, skipped_folder, unwatched_folder,
 };
 use mokly_sidecar::compiled::{CompiledGeneration, TemplateImport};
+use mokly_sidecar::failed_lookups::{FailedLookups, LIMITED};
 use mokly_sidecar::results;
 use mokly_source_interface::error::{Result, SourceError};
 use mokly_source_interface::tree::{Child, FileKind, SourceTree};
@@ -159,6 +160,15 @@ impl InputStamp {
             .map(|(path, real)| (path.into(), real.into()))
             .collect();
         self.passed_folders = compiled.passed_folders.iter().map(PathBuf::from).collect();
+        self.limited_places.clone_from(&compiled.limited_places);
+    }
+
+    /// The limited places, as the lookups of a failure name them.
+    pub(crate) fn limited(&self) -> FailedLookups {
+        let limited = self.limited_places.iter();
+        limited
+            .map(|name| (name.clone(), Some(LIMITED.into())))
+            .collect()
     }
 
     /// Each written start folder, and each link that a template import matches, with its real path.

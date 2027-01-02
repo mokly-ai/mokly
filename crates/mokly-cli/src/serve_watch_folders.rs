@@ -13,6 +13,7 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::{Limit, Plan, TemplateWay, TemplateWays};
 
 use crate::serve_watch_files::Observers;
+use crate::serve_watch_limited;
 use crate::serve_watch_moves::Way;
 use crate::serve_watch_plan::PlanInputs;
 use crate::serve_watch_reports;
@@ -60,6 +61,7 @@ pub(super) fn inputs<'p>(
 ) -> PlanInputs<'p> {
     let links = serve_watch_rules::links(&prepared.config, files);
     let mut inputs = PlanInputs::of(prepared, links, files);
+    serve_watch_limited::follow(&mut inputs, prepared, files);
     let repository = &prepared.config.repo_root;
     let ways = present_ways(inputs.directories.iter(), repository, files);
     let state = lock(state);

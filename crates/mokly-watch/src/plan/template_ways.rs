@@ -14,6 +14,8 @@ pub enum Limit {
     None,
     /// The changes of the way count by themselves.
     Own,
+    /// As `Own`. The way ends at a place that needs a file, and a folder there counts as none.
+    Place,
     /// The changes of all such ways count together. A plugin can report a new folder in each run.
     Shared,
 }
@@ -23,7 +25,7 @@ impl Limit {
     pub fn counter(self, written: &Path) -> Option<&Path> {
         match self {
             Self::None => None,
-            Self::Own => Some(written),
+            Self::Own | Self::Place => Some(written),
             Self::Shared => Some(Path::new("")),
         }
     }

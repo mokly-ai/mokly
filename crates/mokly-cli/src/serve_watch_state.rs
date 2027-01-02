@@ -204,7 +204,7 @@ pub(super) struct Repairs {
 impl Repairs {
     fn new(lookups: &CompileLookups, repository: &Path, ways: TemplateWays) -> Self {
         Self {
-            inputs: lookups.inputs.clone(),
+            inputs: crate::serve_watch_limited::inputs(lookups, repository),
             reported: lookups.reported.clone(),
             reads: lookups.reads.clone(),
             ways,

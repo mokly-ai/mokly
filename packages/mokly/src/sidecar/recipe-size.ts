@@ -55,6 +55,7 @@ export function checkRecipeSize(
     delete result.compiled.templateImports;
     delete result.compiled.templateStarts;
     delete result.compiled.passedFolders;
+    delete result.compiled.limitedPlaces;
     result.compiled.reuseEvidence = {
       complete: false,
       durable: false,

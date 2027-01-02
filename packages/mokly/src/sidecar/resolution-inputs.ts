@@ -131,7 +131,8 @@ export async function resolutionDirectories(
         await skippedDigest(paths, file, inputs);
     }
   }
-  for (const file of [...paths.lookups.vacancies].sort())
+  const { vacancies, limited } = paths.lookups;
+  for (const file of [...vacancies, ...limited].sort())
     metadataInputs[paths.metadataName(file)] = inputs[file] = null;
   return { directories, lookups };
 }

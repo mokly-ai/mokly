@@ -59,6 +59,7 @@ pub struct ReadStates {
     seen: Mutex<HashMap<PathBuf, Seen>>,
     expected: Mutex<HashMap<PathBuf, Option<FileState>>>,
     links: OnceLock<Arc<dyn FollowedLinks>>,
+    limited: Mutex<BTreeSet<PathBuf>>,
 }
 
 impl ReadStates {
@@ -69,6 +70,7 @@ impl ReadStates {
             seen: Mutex::default(),
             expected: Mutex::default(),
             links: OnceLock::new(),
+            limited: Mutex::default(),
         }
     }
 
@@ -98,6 +100,20 @@ impl ReadStates {
     /// Record that a lookup found nothing at `path`.
     pub fn absent(&self, path: &Path) {
         self.record(path, None);
+    }
+
+    /// Record that a lookup found no file at `path`, and that a file which comes there again and again
+    /// starts only some rebuilds.
+    pub fn limit(&self, path: &Path) {
+        self.absent(path);
+        let mut limited = self.limited.lock().unwrap_or_else(|e| e.into_inner());
+        limited.insert(path.into());
+    }
+
+    /// Each path of `limit`.
+    pub fn limited(&self) -> BTreeSet<PathBuf> {
+        let limited = self.limited.lock().unwrap_or_else(|e| e.into_inner());
+        limited.clone()
     }
 
     /// Record that a compiler read a file with `state` under one of `paths`, the possible places

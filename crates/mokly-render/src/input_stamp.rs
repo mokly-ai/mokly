@@ -23,6 +23,8 @@ pub(crate) struct InputStamp {
     pub(crate) template_starts: BTreeMap<PathBuf, PathBuf>,
     /// The folders of `template_starts` where no template import starts.
     pub(crate) passed_folders: BTreeSet<PathBuf>,
+    /// The logical names of the places without a file where Serve limits the rebuilds of a new one.
+    pub(crate) limited_places: BTreeSet<String>,
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
     /// Module candidates that reach no file, also through a link.
     pub(crate) absent: BTreeSet<PathBuf>,
@@ -89,6 +91,7 @@ impl InputStamp {
             vite_env: _,
             template_starts: _,
             passed_folders: _,
+            limited_places: _,
         } = self;
         let file = |(path, digest): (&PathBuf, &Option<String>)| {
             let selected = previews.get(path).and_then(Option::as_ref).unwrap_or(path);

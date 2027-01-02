@@ -19,6 +19,7 @@ import type { CheckedSetup } from "./vite-nested-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
+import { limitedPlaces } from "./template-evidence.js";
 import type { RequestWrites } from "./vite-request-writes.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import { inlineText, ViteStylesheetValues } from "./vite-stylesheet-values.js";
@@ -239,8 +240,8 @@ export class ViteCssTransform {
       if (!ownDigest || active.text === undefined)
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
-        const { vacancies, loads } = input.paths.lookups;
-        const unchecked = [vacancies, loads, setup.state.resolved];
+        const { vacancies, limited, loads } = input.paths.lookups;
+        const unchecked = [vacancies, limited, loads, setup.state.resolved];
         if (unchecked.some((files) => files.has(name))) continue;
         // An install that ends now starts a rebuild. It is no reason to fail.
         if (input.install.files.has(name)) continue;
@@ -272,6 +273,7 @@ export class ViteCssTransform {
           importedBy,
           ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
+          ...limitedPlaces(input.paths),
           ...recordLateInputs(metadata, metadata.inputs),
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),
