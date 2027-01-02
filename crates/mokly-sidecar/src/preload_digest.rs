@@ -127,8 +127,11 @@ impl NodeFactory {
         } else if base {
             self.base_value(side, &options, &answers)
         } else {
-            self.trial(side, &[], &answers.record, options.text())
-                .map(|trial| inherited(trial.loads))
+            Some(inherited(self.recorded(
+                side,
+                &answers.record,
+                options.text(),
+            )))
         };
         let (text, loads) = value.map_or((None, None), |value| (value.text, value.loads));
         let complete = loads.is_some();
@@ -136,8 +139,14 @@ impl NodeFactory {
             .entry
             .parent()
             .and_then(|own| dunce::canonicalize(own).ok());
+        // A tool keeps its cache in the folder for temporary files, which can be in the repository.
+        let temporary = dunce::canonicalize(env::temp_dir()).ok();
+        let other: Vec<_> = [own, temporary].into_iter().flatten().collect();
+        let other = other
+            .iter()
+            .filter(|folder| !side.root.starts_with(folder) && !installation.starts_with(folder));
         for file in loads.into_iter().flatten() {
-            if own.as_ref().is_some_and(|own| file.starts_with(own)) {
+            if other.clone().any(|folder| file.starts_with(folder)) {
                 continue;
             }
             match relative(&[side.root, &installation], &file) {

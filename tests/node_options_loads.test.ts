@@ -14,12 +14,12 @@ import { build, git, write } from "./helpers/static_changes.js";
 const program = (name: string) =>
   path.resolve("packages/mokly/dist/sidecar", name);
 
-/** The files of `files` that a trial with `--import=./pre.mjs` or `options` tells, in any order. */
-async function told(
+/** The folder of a trial with `--import=./pre.mjs` or `options`, and what it writes. */
+async function trial(
   context: TestContext,
   files: Record<string, string>,
   options = "--import=./pre.mjs",
-): Promise<(string | null)[]> {
+): Promise<{ root: string; output: string; records: (string | null)[] }> {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-loads-"));
   context.after(() => fs.rm(folder, { recursive: true, force: true }));
   const root = await fs.realpath(folder);
@@ -31,7 +31,7 @@ async function told(
       `--loader=${pathToFileURL(program("preload-record-loader.js")).href}`,
     );
   const quoted = record.map((option) => JSON.stringify(option)).join(" ");
-  const { stdout } = await promisify(execFile)(
+  const { stdout: output } = await promisify(execFile)(
     process.execPath,
     [program("preload-trial.js")],
     {
@@ -43,14 +43,25 @@ async function told(
       },
     },
   );
-  assert.ok(stdout.endsWith("\nmokly: end\n"));
-  const names = stdout
+  const names = output
     .split("\n")
     .filter((line) => line.startsWith("\x1e"))
-    .map((line) => JSON.parse(line.slice(1)) as string | null)
-    .map((file) => file && path.relative(root, file).replaceAll(path.sep, "/"))
+    .map((line) => JSON.parse(line.slice(1)) as [string, string | null] | null)
+    .map(
+      (record) =>
+        record && path.relative(root, record[0]).replaceAll(path.sep, "/"),
+    )
     .filter((file) => file === null || (file && !file.startsWith("..")));
-  return [...new Set(names)].sort();
+  return { root, output, records: [...new Set(names)].sort() };
+}
+
+/** The files of `files` that a complete trial tells, in any order. */
+async function told(
+  ...args: Parameters<typeof trial>
+): Promise<(string | null)[]> {
+  const { output, records } = await trial(...args);
+  assert.ok(output.endsWith("\nmokly: end\n"));
+  return records;
 }
 
 const value = { "value.mjs": 'export default "value";' };
@@ -93,6 +104,12 @@ test("a trial tells each file that the modules of NODE_OPTIONS load", async (con
       { "a.txt": "", "b.txt": "" },
     ],
     [
+      "a file that a CommonJS module looks up and that Node reads as an environment",
+      'import { createRequire } from "node:module"; createRequire(import.meta.url).resolve("./value.json"); process.loadEnvFile("own.env");',
+      "own.env value.json",
+      { "value.json": "{}", "own.env": "A=1" },
+    ],
+    [
       "a file of a thread",
       'import { Worker, isMainThread } from "node:worker_threads"; import { once } from "node:events"; if (isMainThread) await once(new Worker("./thread.mjs"), "exit");',
       "thread.mjs value.mjs",
@@ -127,11 +144,31 @@ test("a trial tells the imports of a --loader", async (context) => {
 });
 
 test("a trial does not know the files of another Node process", async (context) => {
+  for (const [name, command, unknown] of [
+    ["Node", 'execFileSync(process.execPath, ["-e", ""], options)', true],
+    ["Node in a shell", "execSync('node -e \"\"', options)", true],
+    ["a script", 'execFileSync("npm", ["--version"], options)', true],
+    ["another program", 'execFileSync("hostname", [], options)', false],
+  ] as const) {
+    const files = {
+      "pre.mjs": `import { execFileSync, execSync } from "node:child_process";
+        const options = { env: { ...process.env, INNER: "1" }, shell: process.platform === "win32" };
+        if (!process.env.INNER) ${command};`,
+    };
+    const unknowns = (await told(context, files)).includes(null);
+    assert.equal(unknowns, unknown, name);
+  }
+});
+
+test("a trial ends before a module creates its lock", async (context) => {
   const files = {
     "pre.mjs":
-      'import { execFileSync } from "node:child_process"; if (!process.env.INNER) execFileSync(process.execPath, ["-e", ""], { env: { ...process.env, INNER: "1" } });',
+      'import { openSync, rmSync } from "node:fs"; openSync("own.lock", "wx"); rmSync("gone.txt");',
+    "gone.txt": "",
   };
-  assert.ok((await told(context, files)).includes(null));
+  const { root, output } = await trial(context, files);
+  assert.ok(!output.includes("mokly: end"));
+  assert.deepEqual((await fs.readdir(root)).sort(), ["gone.txt", "pre.mjs"]);
 });
 
 test("a trial does not know the files of a thread without NODE_OPTIONS", async (context) => {

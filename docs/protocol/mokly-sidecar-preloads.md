@@ -106,10 +106,15 @@ To know the files, Mokly starts Node once more for each side with a program of i
 own, before the first process of the side. This trial loads the modules with the
 value of the side. A module of Mokly comes first there. It tells each
 file that Node finds for an import, for a `require`, or for a hook or a loader of
-the project, and each file that code opens through `node:fs`, also in a thread. The
-trial also counts what the modules load up to 200 ms after the start. No process
-that renders gets this module. For a base, this trial is also the one of the
-section above.
+the project, and each file that code opens through `node:fs` or
+`process.loadEnvFile`, also in a thread. Of a link, it tells the link and its
+target. The trial also counts what the modules load up to 200 ms after the start. No
+process that renders gets this module. For a base, this trial is also the one of the
+section above. A file in the folder for temporary files does not count, because a tool
+keeps its cache there.
+
+A module can create a file that must not exist yet, such as a lock. The trial ends
+before that, so that the process that renders can create it.
 
 Mokly needs no trial when the value names only modules of packages and files outside
 the repository. It then starts no process for the digest.
@@ -118,10 +123,16 @@ Git can ignore a file that the modules load, such as `.env`. No commit has
 it. Its bytes of the working tree are then a part of the keys of both sides.
 
 The keys of a side match no other run and no other side when Mokly does not know
-each file. This is so when the trial fails or gives no answer in 30 seconds,
-when a module starts another Node process or a thread without these options, and when
-a base loads the working file for an absolute path, because its own file does not
-load. Changes then renders each page on both sides and compares them.
+each file. This is so in these cases:
+
+- The trial fails, ends early, or gives no answer in 30 seconds.
+- A file changes after a module read it in the trial.
+- A module starts another Node process, a script, such as the one of a package manager,
+  or a thread without these options.
+- A base loads the working file for an absolute path, because its own file does not
+  load.
+
+Changes then renders each page on both sides and compares them.
 
 A module can load a file later, such as in a function that a page calls. With the
 default compiler, the sidecar gives each file that Node loads after its start in the
@@ -137,9 +148,9 @@ edit, the keys of this run match no other run and no other side, because a rende
 hold the value from before or after the edit. A side whose keys are older than the
 edit then keeps no render for another side or a later run, and takes none.
 
-Mokly does not see these inputs: a file that code reads through `node:fs` after the
-start, a test of whether a file exists, a program other than Node that a
-module starts, and a file of the repository that a tool loads when the value names
+Mokly does not see these inputs: a file that code reads through `node:fs`, or that a
+thread loads, after the start, a test of whether a file exists, a program other than
+Node that a module starts, and a file of the repository that a tool loads when the value names
 only tools. A change in a package without a new version, or in a file outside the
 repository, moves no key too.
 

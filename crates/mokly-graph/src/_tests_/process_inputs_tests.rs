@@ -10,7 +10,7 @@ use crate::base_files::base_files_tests::files;
 use crate::cache::MemoryCache;
 use crate::cache_handle::{ProcessInputsMock, RenderCacheHandle};
 use crate::comparison_proof::{ComparisonRead, ProofMode};
-use crate::document_store::{DocumentStoreMock, Persistence};
+use crate::document_store::{DocumentStoreMock, OfferOutcome, Persistence, ReadOutcome, StoreKey};
 use crate::session::Session;
 use crate::types::RenderGeneration;
 use crate::view_validation::ViewValidation;
@@ -120,28 +120,52 @@ fn a_key_proves_no_equal_documents_after_an_edit() {
     assert_eq!(proof(&head), None);
 }
 
-#[test]
-fn a_store_gives_and_gets_no_document_after_an_edit() {
-    let (mut head, _) = sides();
-    Arc::get_mut(&mut head.session.state)
-        .unwrap()
-        .inputs
-        .persistence = Some(Persistence {
+/// Use this store for the documents of a side.
+fn store(side: &mut Side, clauses: impl unimock::Clause) {
+    let identity = (DocumentStoreMock::identity.each_call(matching!()))
+        .returns(Some("native-build".to_owned()));
+    let store = Unimock::new((identity, clauses)).no_verify_in_drop();
+    let state = Arc::get_mut(&mut side.session.state).unwrap();
+    state.inputs.persistence = Some(Persistence {
         javascript: None,
-        store: Arc::new(
-            Unimock::new((
-                DocumentStoreMock::identity
-                    .each_call(matching!())
-                    .returns(Some("native-build".into())),
-                DocumentStoreMock::contains
-                    .each_call(matching!(_))
-                    .returns(true),
-            ))
-            .no_verify_in_drop(),
-        ),
+        store: Arc::new(store),
     });
+}
+
+#[test]
+fn a_store_gives_no_document_after_an_edit() {
+    let (mut head, _) = sides();
+    let stored = (DocumentStoreMock::contains.each_call(matching!(_))).returns(true);
+    store(&mut head, stored);
     assert!(head.session.has_stored_document(head.route()));
     head.edit();
     assert!(!head.session.has_stored_document(head.route()));
     assert!(head.read().contains("head"));
+}
+
+#[test]
+fn a_store_gets_no_document_that_was_rendered_before_an_edit() {
+    for (edit, expected) in [(false, 1), (true, 0)] {
+        let (mut head, _) = sides();
+        let offers = Arc::new(AtomicUsize::new(0));
+        let count = offers.clone();
+        let offer = move |_: &Unimock, _, _| {
+            count.fetch_add(1, Ordering::Relaxed);
+            OfferOutcome::Queued
+        };
+        store(
+            &mut head,
+            (
+                (DocumentStoreMock::load.each_call(matching!(_)))
+                    .answers(&|_, _| ReadOutcome::Miss),
+                (DocumentStoreMock::offer.each_call(matching!(_, _))).answers_arc(Arc::new(offer)),
+            ),
+        );
+        head.session.raw(head.route()).unwrap();
+        if edit {
+            head.edit();
+        }
+        head.session.offer_document(head.route());
+        assert_eq!(offers.load(Ordering::Relaxed), expected);
+    }
 }

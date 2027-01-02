@@ -49,7 +49,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/preload-record.ts`](./preload-record.ts) is the `--require` module of
   a trial, which the package holds as `preload-record.cjs`. It writes each file that the
   modules of `NODE_OPTIONS` load or read, for the render keys, through
-  [`src/sidecar/preload-records.ts`](./preload-records.ts). For the thread of the
+  [`src/sidecar/preload-records.ts`](./preload-records.ts), and
+  [`src/sidecar/node-programs.ts`](./node-programs.ts) tells which commands can start
+  another Node process. For the thread of the
   asynchronous loaders,
   [`src/sidecar/preload-record-loader.ts`](./preload-record-loader.ts) does the same. The
   core marks the trial with the variable `MOKLY_PRELOAD_RECORDS`, which the module removes, so

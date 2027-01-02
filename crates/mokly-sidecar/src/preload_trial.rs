@@ -8,7 +8,7 @@ use std::process::{ChildStdout, Command, Stdio};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::{env, fs};
 
-use serde_json::Value;
+use mokly_model::material::digest;
 
 use crate::node_options::quoted;
 use crate::process_environment;
@@ -54,18 +54,8 @@ impl NodeFactory {
         record: &[String],
         value: &str,
     ) -> Option<Trial> {
-        let run = |record: &[String]| {
-            let mut trial = Command::new(side.node);
-            trial
-                .arg(program(side.entry, "preload-trial.js"))
-                .env("NODE_OPTIONS", with_options(&[start, record], value));
-            if !record.is_empty() {
-                trial.env("MOKLY_PRELOAD_RECORDS", "trial");
-            }
-            self.output(trial, side.root)
-        };
         if !record.is_empty()
-            && let Some(output) = run(record)
+            && let Some(output) = self.start(side, start, record, value)
             && output.ends_with(END)
         {
             return Some(Trial {
@@ -74,9 +64,37 @@ impl NodeFactory {
             });
         }
         Some(Trial {
-            starts: run(&[])?.ends_with(END),
+            starts: self.start(side, start, &[], value)?.ends_with(END),
             loads: None,
         })
+    }
+
+    /// The files that the modules of `value` load, or `None` when nobody knows all of them.
+    pub(super) fn recorded(
+        &self,
+        side: TrialSide<'_>,
+        record: &[String],
+        value: &str,
+    ) -> Option<BTreeSet<PathBuf>> {
+        let output = self.start(side, &[], record, value)?;
+        output.ends_with(END).then(|| loads(&output)).flatten()
+    }
+
+    fn start(
+        &self,
+        side: TrialSide<'_>,
+        start: &[String],
+        record: &[String],
+        value: &str,
+    ) -> Option<String> {
+        let mut trial = Command::new(side.node);
+        trial
+            .arg(program(side.entry, "preload-trial.js"))
+            .env("NODE_OPTIONS", with_options(&[start, record], value));
+        if !record.is_empty() {
+            trial.env("MOKLY_PRELOAD_RECORDS", "trial");
+        }
+        self.output(trial, side.root)
     }
 
     /// The output of a short Node process that starts in `folder`, to [`END`] or to the end of the
@@ -137,18 +155,22 @@ pub(super) fn with_options(options: &[&[String]], value: &str) -> String {
         + value
 }
 
-/// The real path of each file that the lines of a trial name, or `None` after an unknown load.
+/// Each file that the lines of a trial name, and its real path when it is another one. It is `None`
+/// after an unknown load, and when a file changed since a module saw it.
 fn loads(output: &str) -> Option<BTreeSet<PathBuf>> {
     let mut files = BTreeSet::new();
     for line in output.lines().filter_map(|line| line.strip_prefix(RECORD)) {
-        let Ok(Value::String(file)) = serde_json::from_str(line) else {
+        let (file, seen): (PathBuf, Option<String>) = serde_json::from_str(line).ok()?;
+        if seen
+            .is_some_and(|seen| seen != fs::read(&file).map(|now| digest(&now)).unwrap_or_default())
+        {
             return None;
-        };
-        files.extend(
-            dunce::canonicalize(file)
-                .ok()
-                .filter(|file| fs::metadata(file).is_ok_and(|file| file.is_file())),
-        );
+        }
+        let real = dunce::canonicalize(&file).ok();
+        let real = real.filter(|file| fs::metadata(file).is_ok_and(|file| file.is_file()));
+        if let Some(real) = real {
+            files.extend([file, real]);
+        }
     }
     Some(files)
 }

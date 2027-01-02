@@ -8,11 +8,15 @@ import fs from "node:fs";
 import promises from "node:fs/promises";
 import nodeModule, { registerHooks, syncBuiltinESMExports } from "node:module";
 import type { ResolveHookSync } from "node:module";
+import path from "node:path";
 import { isInternalThread } from "node:worker_threads";
 
+import { startsNode } from "./node-programs.js";
 import { recordFile, recordUnknown, startRecords } from "./preload-records.js";
 
 type Method = (this: unknown, ...args: unknown[]) => unknown;
+
+const { existsSync } = fs;
 
 if (startRecords()) {
   recordReads();
@@ -21,20 +25,24 @@ if (startRecords()) {
   syncBuiltinESMExports();
 }
 
-/** Call `observe` with the arguments of a method before it runs. */
+/** Call `before` with the arguments of a method, and `after` with its result. */
 function observe(
   target: object,
   name: string,
-  before: (...args: unknown[]) => void,
+  before?: (...args: unknown[]) => void,
+  after?: (result: unknown) => void,
 ): void {
-  const native = Reflect.get(target, name) as Method;
+  const native: unknown = Reflect.get(target, name);
+  if (typeof native !== "function") return;
   Reflect.set(
     target,
     name,
-    new Proxy(native, {
+    new Proxy(native as Method, {
       apply(method, self, args: unknown[]) {
-        before(...args);
-        return Reflect.apply(method, self, args);
+        before?.(...args);
+        const result = Reflect.apply(method, self, args);
+        after?.(result);
+        return result;
       },
     }),
   );
@@ -43,40 +51,69 @@ function observe(
 function recordReads(): void {
   for (const target of [fs, promises]) {
     for (const name of ["readFile", "readFileSync", "createReadStream"])
-      if (name in target) observe(target, name, recordFile);
+      observe(target, name, recordFile);
     for (const name of ["open", "openSync"])
-      if (name in target)
-        observe(target, name, (file, flags) => {
-          if (typeof flags !== "string" || flags.startsWith("r"))
-            recordFile(file);
-        });
+      observe(target, name, (file, flags) => {
+        if (typeof flags !== "string" || flags.startsWith("r"))
+          recordFile(file);
+        keepFree(file, flags);
+      });
+    for (const name of ["writeFile", "writeFileSync"])
+      observe(target, name, (file, _, options) =>
+        keepFree(file, (options as { flag?: unknown } | undefined)?.flag),
+      );
   }
+  observe(process, "loadEnvFile", (file) => recordFile(file ?? ".env"));
+}
+
+/**
+ * End the trial before it creates a file that must not exist yet, such as a lock. The process that
+ * renders creates it.
+ */
+function keepFree(file: unknown, flags: unknown): void {
+  const exclusive =
+    typeof flags === "number"
+      ? (flags & fs.constants.O_EXCL) !== 0
+      : typeof flags === "string" && flags.includes("x");
+  if (!exclusive || existsSync(file as string)) return;
+  recordUnknown();
+  process.exit();
 }
 
 /** Nobody knows which files another Node process loads. */
 function recordPrograms(): void {
-  const node = /(?:^|[\s"'\\/])node(?:\.exe)?(?:$|["'\s])/i;
-  const record = (...command: unknown[]) => {
-    const parts = command.flat().filter((part) => typeof part === "string");
-    if (parts.some((part) => part === process.execPath || node.test(part)))
-      recordUnknown();
+  const record = (parts: unknown[], folder: unknown) => {
+    if (startsNode({ parts, folder })) recordUnknown();
   };
   observe(ChildProcess.prototype, "spawn", (options) => {
-    const { file, args } = options as { file?: unknown; args?: unknown };
-    record(file, args);
+    const { file, args, cwd } = options as Record<string, unknown>;
+    record([file, args], cwd);
   });
   for (const name of ["spawnSync", "execFileSync", "execSync"])
-    observe(childProcess, name, record);
+    observe(childProcess, name, (...args) => {
+      const options = args.find(
+        (arg): arg is { cwd?: unknown } =>
+          arg !== null && typeof arg === "object" && !Array.isArray(arg),
+      );
+      record(args, options?.cwd);
+    });
 }
 
 function recordLookups(): void {
   const resolve: ResolveHookSync = (specifier, context, next) => {
     const found = next(specifier, context);
     recordFile(found.url);
+    // The name can lead through a link, which the address does not show.
+    if (/^\.{0,2}\//.test(specifier))
+      recordFile(URL.parse(specifier, context.parentURL));
     // A hook of the project can load a file without a lookup.
     recordFile(context.parentURL);
     return found;
   };
+  // Before Node 24.15, `require.resolve` runs no hook.
+  observe(nodeModule, "_resolveFilename", undefined, (file) => {
+    if (path.isAbsolute(String(file))) recordFile(file);
+  });
   if (!isInternalThread) registerHooks({ resolve });
   const { registerHooks: native, register } = nodeModule;
   // The last hook runs first, so this one sees the answers of the project.
