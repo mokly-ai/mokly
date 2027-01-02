@@ -1,11 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { registerHooks } from "node:module";
-import type { ModuleHooks, ResolveHookContext } from "node:module";
+import type { ResolveHookContext } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import { authoredImport, resolvesAddress } from "./vite-config-specifier.js";
+import { placeFirst } from "./vite-first-hooks.js";
 import { recordAnswer, selectedFile } from "./vite-hook-answers.js";
 import type { Lookup } from "./vite-late-choices.js";
 import {
@@ -67,7 +67,6 @@ const requests = new Map<string, Set<Target>>();
 /** The targets that a target reaches, for the number of `requests` at that time. */
 const reached = new WeakMap<Target, { edges: number; targets: Target[] }>();
 let edges = 0;
-let observer: ModuleHooks | undefined;
 let selection: Selection | undefined;
 let running: Request | undefined;
 /** The uses of the one transform whose plugins run without an async context. */
@@ -78,8 +77,7 @@ let shared: Uses | undefined;
  * oldest one. So the observer gets the module that Node loads, not one that a hook looked up.
  */
 export function observeSelections(): void {
-  observer?.deregister();
-  observer = registerHooks({
+  placeFirst({
     resolve(specifier, context, nextResolve) {
       const outer = selection;
       const own: Selection = { outer, failed: [], ways: new Map() };

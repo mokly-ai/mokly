@@ -1577,7 +1577,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node runs no resolve hook for a `require` that it answered before. So `startRequire`
   runs in the `require` of `compilePackages`, and it keeps what each request selected for
   the life of the process. `observeSelections` keeps a resolve hook before the hooks of
-  the project, which run from the newest to the oldest. So the record has the module that
+  the project, which run from the newest to the oldest. `placeFirst` of
+  [`vite-first-hooks.ts`](./vite-first-hooks.ts) puts it there again after each hook that the
+  project registers, also when that hook lives for one `import()` only. So the record has the module that
   Node loads, and not one that a hook of the project only looks up. `recordSelection`
   adds the lookups that Mokly made for it. When a hook gives the answer itself,
   `resolvesAddress` leaves out a native `import.meta.resolve`, which loads nothing.
