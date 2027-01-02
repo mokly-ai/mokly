@@ -22,16 +22,16 @@ export function decisionsSince(): number {
   return decisions;
 }
 
-/** Keep the files that decided about a load of `file`, or by `file`. */
+/** Keep `files` and the ignore files for `file`, which decided about a load of `owner` or by it. */
 export function keepEvidence(
   paths: ModulePaths,
+  owner: string,
   file: string,
-  compared: readonly string[],
+  files: readonly string[],
 ): void {
-  const root = repositoryRoot(paths, compared[0]!)!;
-  const files = [...compared, ...ruleFiles(root, compared[0]!)];
-  files.forEach(readWorkingFile);
-  add(evidence, file, files);
+  const decided = [...files, ...ruleFiles(repositoryRoot(paths, file)!, file)];
+  decided.forEach(readWorkingFile);
+  add(evidence, owner, decided);
 }
 
 /**

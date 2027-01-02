@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  build,
   built,
   load,
   source,
@@ -98,10 +97,9 @@ test("a refused load that a package handles gives the files that decided it at e
   );
   const first = await fixture.show();
   assert.equal(first.body, "first");
-  assert.ok(!first.rendered.includes(working(build)));
+  assert.ok(!first.rendered.includes(working(".gitignore")));
   const second = await fixture.show();
   await fixture.sidecar.call("shutdown");
   assert.equal(second.body, "MODULE_NOT_FOUND");
-  for (const file of [build, ".gitignore"])
-    assert.ok(second.rendered.includes(working(file)), file);
+  assert.ok(second.rendered.includes(working(".gitignore")));
 });

@@ -51,16 +51,22 @@ export function baseFile(
   const loads = (decision: Decision | undefined) => {
     // The bytes of a file that this process writes can differ in each run.
     if (decision?.loads && !wroteFile(file))
-      keepEvidence(paths, file, [file, ...decision.compared]);
+      keepEvidence(paths, file, file, [file, ...decision.compared]);
     return !!decision?.loads;
   };
   const build = withNativeFiles(() => unchangedBuild(paths, request));
   if (loads(build)) return undefined;
-  const replaced = (compared = build?.compared) => {
+  const replaced = (refused = false) => {
     replaceFile(paths, request);
     // The importer can handle the error, and then only its own evidence tells about the load.
-    if (compared)
-      keepEvidence(paths, realFile(request.importer), [file, ...compared]);
+    // The bytes of a file that a commit can have do not decide.
+    if (build || refused)
+      keepEvidence(
+        paths,
+        realFile(request.importer),
+        file,
+        build ? [file, ...build.compared] : [],
+      );
   };
   try {
     const own = mapped();
@@ -73,7 +79,7 @@ export function baseFile(
         wroteFile(file) ||
         loads(withNativeFiles(() => workingFile(paths, request)));
     } finally {
-      if (!loaded) replaced(build?.compared ?? []);
+      if (!loaded) replaced(true);
     }
     if (loaded) return undefined;
     throw error;
