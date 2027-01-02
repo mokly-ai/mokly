@@ -36,9 +36,14 @@ export function importAddress(
 ): string {
   const name = `${value as string}`;
   if (parent !== undefined && readsParent()) {
+    // Node refuses an importer that is neither a text nor a URL.
+    import.meta.resolve("node:fs", parent as string);
     const url = `${parent as string}`;
-    if (!url.startsWith("file:")) return import.meta.resolve(name, url);
-    file = fileURLToPath(url);
+    try {
+      file = fileURLToPath(url);
+    } catch {
+      return import.meta.resolve(name, url);
+    }
   }
   const address = sideAddress(sources, name, file);
   if (existing(address)) recordModulePath(address);

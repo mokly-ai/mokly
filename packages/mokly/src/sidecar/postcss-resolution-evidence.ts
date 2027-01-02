@@ -4,10 +4,14 @@ const findPackageJSON = nodeModule.findPackageJSON;
 const seen = new Set<string>();
 let collecting = false;
 
-/** Native manifest paths identify late inputs, never the bytes used by resolution. */
+/**
+ * Native manifest paths identify late inputs, never the bytes used by resolution. With
+ * `--experimental-import-meta-resolve`, Node passes the second argument of `import.meta.resolve` as
+ * `parent`, which can be a URL object.
+ */
 export function resolutionMetadata(
   specifier: string,
-  parent: string | undefined,
+  parent: unknown,
   resolved: string,
 ): string[] {
   if (
@@ -15,13 +19,14 @@ export function resolutionMetadata(
     (!resolved.startsWith("file:") && !specifier.startsWith("#"))
   )
     return [];
+  const importer = text(parent);
   const result: string[] = [];
   collecting = true;
   try {
     for (const [value, base] of [
-      [specifier, parent],
+      [specifier, importer],
       [resolved, undefined],
-      [parent, undefined],
+      [importer, undefined],
     ]) {
       if (!value || (!value.startsWith("file:") && !base)) continue;
       const key = JSON.stringify([value, base]);
@@ -38,4 +43,13 @@ export function resolutionMetadata(
     collecting = false;
   }
   return result;
+}
+
+/** A URL object of a plugin can have its own conversion, which can fail. */
+function text(parent: unknown): string | undefined {
+  try {
+    return parent ? String(parent) : undefined;
+  } catch {
+    return undefined;
+  }
 }
