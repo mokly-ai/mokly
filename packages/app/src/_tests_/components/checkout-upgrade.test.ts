@@ -7,10 +7,10 @@ import { setImmediate } from "node:timers/promises";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 
-import type { Workspace } from "../../api/types";
+import type { Configuration, Workspace } from "../../api/types";
 import { icons } from "../../components/icons";
 import {
   ResourceInvalidationProvider,
@@ -18,6 +18,7 @@ import {
   useResourceInvalidationVersions,
   workspaceResourceScope,
 } from "../../data/resource-invalidation";
+import { configuration } from "../data/agent-fixtures";
 import { forget, seen } from "../press-doubles";
 import type { DrawnButton } from "../press-doubles";
 
@@ -97,9 +98,13 @@ async function press(control: DrawnButton): Promise<void> {
  * Draw an owner's Upgrade on the repository step at `address`, inside the
  * invalidation boundary, with a probe that records the workspace's
  * invalidation version after each commit. Answers those versions, the popups
- * the page opened, and the Upgrade as it was last drawn.
+ * the page opened, and the Upgrade as it was last drawn. `configured` is what
+ * the page's configuration answer changes.
  */
-async function drawUpgrade(address: string) {
+async function drawUpgrade(
+  address: string,
+  configured: Partial<Configuration> = { billing: true },
+) {
   goTo(address);
   forget();
   const opened: unknown[][] = [];
@@ -108,6 +113,9 @@ async function drawUpgrade(address: string) {
     return null;
   };
   const { PlanConsequence } = await import("../../components/plan-consequence");
+  const { ConfigurationProvider } =
+    await import("../../data/configuration-provider");
+  const readAnswer = async () => configuration(configured);
   const versions: number[] = [];
   function Probe() {
     const all = useResourceInvalidationVersions();
@@ -130,7 +138,12 @@ async function drawUpgrade(address: string) {
         createElement(Probe),
       ),
     }),
+    {
+      wrapper: ({ children }) =>
+        createElement(ConfigurationProvider, { readAnswer, children }),
+    },
   );
+  await act(settled);
   const upgrade = (): DrawnButton => {
     const drawn = seen.buttons
       .filter((button) => button.testID === "setup-upgrade")
@@ -176,4 +189,16 @@ test("in the desktop app's window, Upgrade opens Checkout in the browser, and th
   await focus();
   assert.equal(boundary.reads, 1);
   assert.equal(subject.versions.at(-1), 2);
+});
+
+// Catches an Upgrade that says it only after a press, and one that stays
+// pressable beside the notice.
+test("a deployment without billing says before a press that billing opens soon, and Upgrade is disabled", async () => {
+  const subject = await drawUpgrade("https://app.example.test/acme/-/new", {
+    billing: false,
+  });
+  screen.getByText("Billing opens soon.");
+  assert.equal(subject.upgrade().label, "Upgrade");
+  assert.equal(subject.upgrade().disabled, true);
+  assert.equal(boundary.starts, 0);
 });

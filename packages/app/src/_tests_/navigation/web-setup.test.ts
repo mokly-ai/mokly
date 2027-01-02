@@ -8,6 +8,7 @@ import type { Installation, Session, Workspace } from "../../api/types";
 import { icons } from "../../components/icons";
 import { appOrigin } from "../../config";
 import type { SettingsContextValue } from "../../settings/context";
+import { ConfiguredPage } from "../data/configured-page";
 import { shellPage, tabAt, withWindow } from "../page-window";
 import { answers } from "../resource-doubles";
 import { draw, recordingPage } from "../server-render";
@@ -133,7 +134,8 @@ async function actions() {
 }
 
 test("each GitHub action in the window keeps its label and opens its own page on the web", async () => {
-  for (const { label, own, screen, path } of await actions()) {
+  for (const { label, own, screen: drawnScreen, path } of await actions()) {
+    const screen = createElement(ConfiguredPage, null, drawnScreen);
     const window = recordingPage(shellPage());
     const drawn = draw(window.page, screen).buttons.filter(
       (button) => button.label === label,

@@ -5,7 +5,7 @@ import { ConfigurationProvider } from "../../data/configuration-provider";
 
 import { configuration } from "./agent-fixtures";
 
-const readAnswer = async () => configuration();
+const readAnswer = async () => configuration({ billing: true });
 
 /**
  * The page's configuration around a surface whose test is not about it: every

@@ -187,9 +187,12 @@ the durable effect of each event.
 ## Configuration
 
 When billing is not configured, the five billing operations return
-`operation-unavailable`, the Billing pane says billing opens soon where it
-says the same for GitHub, and the free plan's rules still apply except for
-workspaces that a preview starts on Team.
+`operation-unavailable`, and the free plan's rules still apply except for
+workspaces that a preview starts on Team. The app learns it from `billing` of
+the [configuration answer](./rest-api-surface.md#configuration-answer). The
+Billing pane then says “Billing opens soon” and sends no billing read, and each
+**Upgrade** of a plan line is disabled under the same line before any press.
+When the configuration read fails, the refusal of a billing operation says it.
 Those workspaces use Team entitlements without a subscription; the Billing
 pane still reads “Billing opens soon”.
 

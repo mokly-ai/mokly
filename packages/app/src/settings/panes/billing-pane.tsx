@@ -8,6 +8,7 @@ import {
   readBilling,
   startCheckout,
 } from "../../data/billing";
+import { useOpening } from "../../data/optional-configuration";
 import { useResource } from "../../data/use-resource";
 import {
   useAddressPathname,
@@ -38,9 +39,11 @@ import { useFocusReads } from "./billing-watch";
  * Every amount is the API's: the read reports both seat counts with the unit
  * amount of the price the deployment verified, and the pane computes the
  * monthly total from them, so no number here is one Stripe has not agreed to.
- * A deployment with no billing configured answers `operation-unavailable`,
- * which is not a failure of this pane — nothing was pressed and nothing was
- * refused — so it says the one thing it knows where its facts would be.
+ * A deployment with no billing configured says so in the page's configuration
+ * answer, and the pane then sends no read. Where that answer is missing, the
+ * read answers `operation-unavailable`. Neither is a failure of this pane —
+ * nothing was pressed and nothing was refused — so it says the one thing it
+ * knows where its facts would be.
  *
  * `checkout` is the surface's: the page a Checkout started now returns to,
  * which the pane records in the same step as it sends the reader to
@@ -67,10 +70,11 @@ export function BillingPane({
   const confirmationRead = useRef(
     landing === "success" ? workspace.id : undefined,
   );
+  const unconfigured = useOpening("billing") === "opens-soon";
   const billing = useResource(
     () => readBilling(workspace.id),
     "billing:" + workspace.id,
-    confirmationRead.current !== workspace.id,
+    confirmationRead.current !== workspace.id && !unconfigured,
   );
   // Taken apart rather than held as one value: the resource object is rebuilt
   // every render, and the confirmation must not restart with it.
@@ -186,17 +190,21 @@ export function BillingPane({
       </section>
     );
   }
+  if (
+    (unconfigured && shown === undefined) ||
+    (billing.state.status === "error" &&
+      billing.state.error.reason === "operation-unavailable")
+  ) {
+    return (
+      <section className="fo-notice" role="status">
+        Billing opens soon.
+      </section>
+    );
+  }
   if (billing.state.status === "loading") {
     return <TeamPlanWait label="Loading billing" />;
   }
   if (billing.state.status === "error") {
-    if (billing.state.error.reason === "operation-unavailable") {
-      return (
-        <section className="fo-notice" role="status">
-          Billing opens soon.
-        </section>
-      );
-    }
     return (
       <PaneError
         title="Billing couldn’t load"

@@ -52,8 +52,8 @@ export function ChooseRepositoryPrivateRefusedScreen(_props: {
 }
 
 /**
- * Upgrade's write refused because the deployment has no billing: the notice
- * that billing opens soon, with no retry.
+ * The step where the deployment has no billing: the notice that billing opens
+ * soon, before any press and with no retry.
  */
 export function ChooseRepositoryPrivateOpensSoonScreen(_props: {
   viewport: Viewport;

@@ -137,7 +137,7 @@ and do not see the Billing pane.
 | Billing read failed        | "Billing couldn’t load" with its reference · **Try again**                                                                                                            |
 | Payment failed             | "Payment failed" · **Update payment method** (opens the Portal)                                                                                                       |
 | Ending                     | "Team ends <date>" · **Manage billing**                                                                                                                               |
-| Billing unavailable        | "Billing opens soon"; a plan line shows it above a disabled **Upgrade**                                                                                               |
+| Billing unavailable        | "Billing opens soon", before any press; a plan line shows it above a disabled **Upgrade**                                                                             |
 | Unverified price           | Team section without amounts · **Upgrade to Team** · **Pricing** link                                                                                                 |
 | Admin reads                | "An owner manages billing." beside the facts, with no action                                                                                                          |
 | Private visibility on free | "Private projects are on Team" · owner: **Upgrade**; others: "Ask an owner to upgrade to Team."                                                                       |

@@ -2,6 +2,7 @@ import { useCallback } from "react";
 
 import type { Billing } from "../api/types";
 import { readBilling, startCheckout } from "../data/billing";
+import { useOpening } from "../data/optional-configuration";
 import {
   useInvalidateResources,
   workspaceResourceScope,
@@ -72,9 +73,10 @@ function usePlanOnFocus(workspaceId: string): () => void {
  * While its write runs, the control keeps its place and reads Opening… until
  * the page leaves. A refused start says its cause above the control, which
  * reads the way back where the same start can succeed. A deployment with no
- * billing refuses every start, so that answer is a notice rather than a
- * refused write: billing opens soon stands where a cause would, with no
- * reference, and Upgrade stays disabled, because no press can succeed.
+ * billing refuses every start, which the page's configuration answer says
+ * before a press and the refusal says after one. Either is a notice rather
+ * than a refused write: billing opens soon stands where a cause would, with no
+ * reference, and Upgrade is disabled, because no press can succeed.
  */
 export function CheckoutUpgrade({
   checkout,
@@ -97,6 +99,7 @@ export function CheckoutUpgrade({
   const external = opensStripeOutside();
   const watchCheckout = usePlanOnFocus(id);
   const write = useWrite(nothingToDo, alwaysSendable);
+  const billing = useOpening("billing");
   // The record is made in the step that sends the reader to Checkout, so a
   // press whose screen has gone records nothing. It is the signed-in
   // account's, and a reader whom no session names keeps none.
@@ -118,7 +121,8 @@ export function CheckoutUpgrade({
   // Billing that this deployment has not opened is not a refused write: no
   // retry can succeed, so the fragment is never handed it, and the control
   // keeps its own label.
-  const opensSoon = write.error?.reason === "operation-unavailable";
+  const opensSoon =
+    billing === "opens-soon" || write.error?.reason === "operation-unavailable";
   const failure = formFailure(
     { pending: write.pending, error: opensSoon ? undefined : write.error },
     {},

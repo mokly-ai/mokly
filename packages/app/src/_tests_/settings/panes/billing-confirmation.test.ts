@@ -18,6 +18,7 @@ import { createElement } from "react";
 import { api } from "../../../api/client";
 import type { Billing, Workspace } from "../../../api/types";
 import { emptyAgentPool } from "../../agent-pool-fixture";
+import { ConfiguredPage } from "../../data/configured-page";
 
 /**
  * The real Billing pane on a Checkout landing in a browser tab, in a DOM,
@@ -95,6 +96,7 @@ async function land(t: TestContext, result: "success" | "cancelled") {
         },
       }),
     ),
+    { wrapper: ConfiguredPage },
   );
   await settled();
   return state;

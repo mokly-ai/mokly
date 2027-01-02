@@ -228,6 +228,14 @@ export const onboardingSituations = [
     pending: true,
   },
   {
+    path: "app/account/install-app/opens-soon",
+    family: "account",
+    screen: "install-app",
+    name: "opens-soon",
+    sibling: true,
+    states: ["default"],
+  },
+  {
     path: "app/account/install-app/connect",
     family: "account",
     screen: "install-app",
@@ -242,8 +250,9 @@ export const onboardingSituations = [
     parent: "app/account/install-app/connect",
     states: ["default"],
   },
-  // Continue on GitHub's write: the connect situation already draws five, so
-  // its write is a screen beside it, in its folder.
+  // Continue on GitHub's write, and a deployment with no GitHub App: the
+  // connect situation already draws five, so each is a screen beside it, in
+  // its folder.
   {
     path: "app/account/install-app/connect/connecting",
     family: "account",
@@ -253,5 +262,14 @@ export const onboardingSituations = [
     sibling: true,
     states: ["default"],
     pending: true,
+  },
+  {
+    path: "app/account/install-app/connect/opens-soon",
+    family: "account",
+    screen: "install-app",
+    name: "opens-soon",
+    parent: "app/account/install-app/connect",
+    sibling: true,
+    states: ["default"],
   },
 ] as const satisfies readonly ProductSituation[];

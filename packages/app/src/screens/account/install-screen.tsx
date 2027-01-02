@@ -28,7 +28,7 @@ import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 
 import { AccountShell } from "./account-shell";
 import type { ShellWait, WaitingIdentity } from "./account-shell";
-import { InstallRefusal } from "./install-refusal";
+import { InstallNotice } from "./install-refusal";
 import { Suspension } from "./install-suspension";
 import { completedSteps } from "./setup-progress";
 
@@ -186,7 +186,7 @@ function InstallAction({
       installed={false}
       below={cliLine(workspace)}
     >
-      {write.error && <InstallRefusal error={write.error} />}
+      <InstallNotice error={write.error} />
       {suspended &&
         (list.status === "loading" ? (
           <Pending

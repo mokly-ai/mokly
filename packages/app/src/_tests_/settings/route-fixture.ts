@@ -12,6 +12,7 @@ import type { Workspace } from "../../api/types";
 import { settingsPath } from "../../navigation/paths";
 import type { SurfaceId } from "../../settings/panes";
 import { apiFailure } from "../api-responses";
+import { ConfiguredPage } from "../data/configured-page";
 import { project } from "../screens/app-route-fixture";
 import { session } from "../session/fixture";
 
@@ -118,6 +119,7 @@ export async function openRoute(address: string, pane: SurfaceId = "billing") {
         }),
       }),
     }),
+    { wrapper: ConfiguredPage },
   );
   await settle();
   return route;

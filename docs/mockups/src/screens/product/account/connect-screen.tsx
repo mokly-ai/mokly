@@ -14,12 +14,14 @@ import { Action, Facts, StateMessage } from "../page-parts";
 import { ControlPlaceholder } from "../placeholders";
 
 import { AccountShell } from "./account-shell";
+import { InstallOpensSoon } from "./install-opens-soon";
 
 /**
  * The four states, the address that names one workspace or a reader with one,
- * and Continue on GitHub while its write runs.
+ * Continue on GitHub while its write runs, and a deployment that has no GitHub
+ * App yet.
  */
-type Situation = ScreenState | "one-workspace" | "connecting";
+type Situation = ScreenState | "one-workspace" | "connecting" | "opens-soon";
 
 /** Only a workspace the reader administers can take a GitHub account. */
 const administered = workspaces.filter((candidate) => candidate.administrator);
@@ -133,6 +135,13 @@ function ConnectBody({
     );
   if (situation === "connecting")
     return <Destination situation="default" connecting />;
+  if (situation === "opens-soon")
+    return (
+      <>
+        <InstallOpensSoon />
+        <Destination situation="default" />
+      </>
+    );
   return <Destination situation={situation} />;
 }
 
@@ -148,7 +157,8 @@ function ConnectPage({ situation }: { situation: Situation }) {
   const known =
     situation === "default" ||
     situation === "one-workspace" ||
-    situation === "connecting";
+    situation === "connecting" ||
+    situation === "opens-soon";
   if (situation === "loading")
     // The workspaces decide whether a select, a fact or Create a workspace is
     // drawn, so the step draws its most common form, the select, waiting.
@@ -205,4 +215,9 @@ export function ConnectOneWorkspaceScreen(_props: { viewport: Viewport }) {
 /** Continue on GitHub while its write runs, busy until the page leaves. */
 export function ConnectConnectingScreen(_props: { viewport: Viewport }) {
   return <ConnectPage situation="connecting" />;
+}
+
+/** The step where the deployment has no GitHub App, said before any press. */
+export function ConnectOpensSoonScreen(_props: { viewport: Viewport }) {
+  return <ConnectPage situation="opens-soon" />;
 }
