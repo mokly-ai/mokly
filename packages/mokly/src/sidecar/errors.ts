@@ -11,6 +11,8 @@ export class SidecarError extends Error {
   folders?: RemoteError["folders"];
   /** The files that changed during a failed Vite request, with their last states. */
   changedLayouts?: RemoteError["changedLayouts"];
+  /** The repository files that Node loaded for a failed render of a base. */
+  repositoryLoads?: RemoteError["repositoryLoads"];
 
   constructor(
     readonly code: RemoteCode,

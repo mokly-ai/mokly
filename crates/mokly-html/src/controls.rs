@@ -23,6 +23,7 @@ pub fn adapt(nodes: &mut [Node], route: &str) -> Result<Vec<Warning>> {
                     source: Box::new(source),
                 }),
                 warnings,
+                repository_loads: Default::default(),
             });
         }
     };

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
@@ -97,6 +98,53 @@ for (const [time, base] of [
     assert.equal(code, 1, stderr);
     assert.match(stderr, /Inputs changed during the build/u);
     assert.match(stderr, /packages\/local\/lib\.js/u);
+  });
+
+for (const [name, base, head, status] of [
+  [
+    "another file",
+    'module.exports = () => { throw new Error("base fails"); };',
+    'module.exports = () => "head";',
+    "unavailable",
+  ],
+  [
+    "the same file",
+    ...Array<string>(2).fill(
+      'module.exports = () => require("node:fs").readFileSync(__dirname + "/dist/text", "utf8");',
+    ),
+    "ready",
+  ],
+] as const)
+  test(`Changes shows no head page for a page of a Vite base that throws only when it loaded ${name}`, async (context) => {
+    const theme = "tools/theme.cjs";
+    const root = await project(context, {
+      [theme]: base!,
+      "src/late.mockup.ts": page("late()", 'import { late } from "late";'),
+    });
+    for (const [file, text] of Object.entries({
+      [theme]: head!,
+      "tools/dist/text": "head",
+      "src/node_modules/late/package.json": "{}",
+      "src/node_modules/late/index.js": `exports.late = () =>
+        require("lab-local").label + require("../../../${theme}")();`,
+    }))
+      await write(root, file, text);
+    const { code, stderr } = await command(root, "build", []).result;
+    assert.equal(code, 0, stderr);
+    const index = path.join(root, "mokly-static/mokly-viewer/index.json");
+    const { changesStatus, pages } = JSON.parse(
+      await fs.readFile(index, "utf8"),
+    ) as {
+      changesStatus: string;
+      pages: { path: string; changes?: { kind: string } }[];
+    };
+    assert.equal(changesStatus, status, stderr);
+    const late = pages.find((page) => page.path === "late");
+    assert.equal(
+      late?.changes?.kind,
+      status === "ready" ? "unmodified" : undefined,
+    );
+    assert.equal(/base fails/u.test(stderr), status === "unavailable", stderr);
   });
 
 test("Serve ends the use of an ignored build on the base when its package changes, and uses it again after that", async (context) => {

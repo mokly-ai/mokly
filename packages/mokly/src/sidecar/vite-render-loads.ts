@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import type { Generation } from "./bundle.js";
-import { SidecarError } from "./errors.js";
+import { detail, SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { partOfFile } from "./part-renderers.js";
 import {
@@ -64,8 +64,9 @@ export function withRepositoryLoads<T extends object>(
 }
 
 /**
- * Mark the failure of a base render that got other code than a build of the head. The head render
- * can show that build, so it does not stand in for this one.
+ * Run a render of a base. Its failure, a failed story or a thrown error, gets the repository files
+ * that Node loaded, and a file in whose place the base got other code or an error has no digest. The
+ * core compares them with the files of the head render before it shows that one in this place.
  */
 export async function baseRender<T extends object>(
   paths: ModulePaths,
@@ -73,24 +74,32 @@ export async function baseRender<T extends object>(
   handle: string,
   run: () => Promise<T>,
 ): Promise<T> {
-  const replaced = () => {
+  const failed = <F extends object>(failure: F): F => {
     const file = handle.slice(0, handle.lastIndexOf("#"));
     const roots = rootNames(generation, handle, file);
     const graph = graphOf(generation, file);
-    return replacedFiles(reached(moduleFiles(paths, graph, roots)));
+    const replaced = replacedFiles(reached(moduleFiles(paths, graph, roots)));
+    const repositoryLoads = {
+      ...Object.fromEntries(replaced.map((name) => [name, ""])),
+      ...withRepositoryLoads(generation, handle, {}).repositoryLoads,
+    };
+    return Object.keys(repositoryLoads).length
+      ? Object.assign(failure, { repositoryLoads })
+      : failure;
   };
+  let result: T;
   try {
-    const result = await run();
-    const files = "reason" in result ? replaced() : [];
-    if (!files.length) return result;
-    const loads = Object.fromEntries(files.map((file) => [file, ""]));
-    const own = "repositoryLoads" in result ? result.repositoryLoads : {};
-    return { ...result, repositoryLoads: { ...loads, ...(own as object) } };
+    result = await run();
   } catch (error) {
-    throw error instanceof SidecarError && replaced().length
-      ? new SidecarError("bundle-failed", error.message)
-      : error;
+    throw failed(
+      error instanceof SidecarError
+        ? error
+        : new SidecarError("render-failed", detail(error)),
+    );
   }
+  return "reason" in result
+    ? failed(result)
+    : withRepositoryLoads(generation, handle, result);
 }
 
 /** The graph names of the modules that a render starts from. */

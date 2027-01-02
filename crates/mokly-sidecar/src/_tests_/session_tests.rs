@@ -39,6 +39,7 @@ fn bundle_render_and_definition_errors_allow_another_request() {
                         lookups: None,
                         folders: Vec::new(),
                         changed_layouts: Default::default(),
+                        repository_loads: [("late.js".into(), "bytes".into())].into(),
                         code,
                         message: "source diagnostic".into(),
                     },
@@ -68,7 +69,8 @@ fn bundle_render_and_definition_errors_allow_another_request() {
                     storybook_entries: Default::default(),
                 })
             }),
-            Err(Error::Remote { .. })
+            Err(Error::Remote { repository_loads, .. })
+                if repository_loads == [("late.js".into(), "bytes".into())].into()
         ));
         assert!(matches!(
             client
@@ -103,6 +105,7 @@ fn a_remote_protocol_failure_retains_its_code() {
                     lookups: None,
                     folders: Vec::new(),
                     changed_layouts: Default::default(),
+                    repository_loads: Default::default(),
                     code: RemoteCode::Request(RequestCode::SidecarProtocol),
                     message: "invalid request".into(),
                 },
