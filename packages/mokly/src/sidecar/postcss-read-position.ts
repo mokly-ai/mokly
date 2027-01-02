@@ -21,7 +21,12 @@ type Ticket = {
   identity: PostcssFileIdentity | undefined;
 };
 const descriptors = new Map<number, Descriptor>();
-const syncReaders = new Set<unknown>([fs.openSync, fs.readSync]);
+const readersKey = Symbol.for("mokly.postcss.syncReaders");
+/** The preload and the worker each have a copy of this module, and they share the readers. */
+const syncReaders =
+  (Reflect.get(globalThis, readersKey) as Set<unknown> | undefined) ??
+  new Set<unknown>([fs.openSync, fs.readSync]);
+Reflect.set(globalThis, readersKey, syncReaders);
 let suppressed = 0;
 let opaqueCursors = false;
 const wholeIdentities: Array<(identity: PostcssFileIdentity) => void> = [];

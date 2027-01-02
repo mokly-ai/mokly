@@ -1,6 +1,6 @@
 # Sidecar Module Sources
 
-Status: When a project loads a file whose name equals another import with its suffix, such as `value.mjs#own.mjs` beside `value.mjs`, the module graph, the reuse evidence, and the source locations can still name the wrong one of the two. The suffixed name item (`plans/follow-ups/file-name-equals-suffixed-import.md`) decides whether that stays.
+Status: When a project loads a file whose name equals another import with its suffix, such as `value.mjs#own.mjs` beside `value.mjs`, the module graph, the reuse evidence, and the source locations can still name the wrong one of the two. The suffixed name item (`plans/follow-ups/file-name-equals-suffixed-import.md`) decides whether that stays. Serve can also miss a better file of a nearer package copy in two cases. In the first, the import takes a package that is one file, such as `node_modules/ui.js`, until the one-file package item (`plans/follow-ups/serve-misses-a-package-that-is-one-file.md`) records the better file. In the second, a folder has the place of the better file, until the folder place item (`plans/follow-ups/folder-in-place-of-a-package-file-hides-it.md`) records that place.
 
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots

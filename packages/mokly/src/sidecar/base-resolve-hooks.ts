@@ -1,11 +1,10 @@
-import { existsSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import nodeModule, {
   createRequire,
   isBuiltin,
   registerHooks,
 } from "node:module";
 import type { LoadHookSync } from "node:module";
-import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
@@ -17,10 +16,11 @@ import {
 } from "./hook-requests.js";
 import type { ActiveHook, Request } from "./hook-requests.js";
 import type { ModulePaths } from "./module-paths.js";
-import { inside, logical } from "./path-scope.js";
+import { inside } from "./path-scope.js";
 import {
   answerPaths,
   chainedHook,
+  hasBaseFile,
   searchPaths,
   sideFile,
 } from "./resolve-paths.js";
@@ -57,9 +57,9 @@ let running = false;
 /** Register module hooks, which `answerResolve` also uses. */
 export function registerSideHooks(
   side: HookSide,
-  { load, ...hook }: ActiveHook & { load: LoadHookSync },
+  { load, ...hook }: ActiveHook & { load?: LoadHookSync },
 ): void {
-  registerHooks({ resolve: chainedHook(hook.resolve), load });
+  registerHooks({ resolve: chainedHook(hook.resolve), ...(load && { load }) });
   hooks.unshift({ ...hook, side });
 }
 
@@ -75,7 +75,11 @@ export function answerResolve(): void {
   if (typeof native !== "function") return;
   const conditions = resolveConditions();
   if (!conditions)
-    return answerPaths(native, () => activeBases().map(({ paths }) => paths));
+    return answerPaths(
+      native,
+      () => activeBases().map(({ paths }) => paths),
+      () => decided(activeBases()),
+    );
   const answer = (...args: FilenameArguments) => {
     const active = hooks.filter(({ side }) => side());
     const [request, parent, isMain, options] = args;
@@ -156,10 +160,14 @@ function resolveConditions(): string[] | undefined {
 }
 
 function activeBases(from: readonly SideHook[] = hooks): ActiveBase[] {
-  return from.flatMap(({ resolve, side }) => {
+  return from.flatMap(({ side, ...hook }) => {
     const paths = side()?.base;
-    return paths ? [{ resolve, paths }] : [];
+    return paths ? [{ ...hook, paths }] : [];
   });
+}
+
+function decided(active: readonly ActiveHook[]): boolean {
+  return active.some(({ decides }) => decides);
 }
 
 /**
@@ -214,7 +222,9 @@ function baseFile(
   const { request, importer, options, find } = call;
   const chosen = searched(call);
   const hooked =
-    !chosen && active.some(({ paths }) => baseSource(paths, importer));
+    !chosen &&
+    (decided(active) ||
+      active.some(({ paths }) => baseSource(paths, importer)));
   let found: string | undefined;
   try {
     if (chosen && options?.paths)
@@ -240,6 +250,7 @@ function baseFile(
     recordFile(active, conditions, call, found);
     return found;
   }
+  if (decided(active)) return mapFile(active, conditions, call, found);
   const mapped = active.some(({ paths }) => hasBaseFile(paths, real));
   if (!mapped && !hooked) return found;
   try {
@@ -259,6 +270,8 @@ function mapFile(
   call: Request,
   found: string,
 ): string {
+  if (decided(active))
+    return runHooks(active, conditions, { ...call, find: () => found });
   const context = requestContext(conditions, call);
   const paths = active.map(({ paths }) => paths);
   const file = sideFile(paths, call.request, found, context);
@@ -281,19 +294,4 @@ function realFile(name: string): string {
 
 function baseSource(paths: ModulePaths, file: string): boolean {
   return inside(paths.sourceRoot, file) && paths.repositoryOwned(file);
-}
-
-/** Whether the base has the repository file of another side, such as the working tree. */
-function hasBaseFile(paths: ModulePaths, real: string): boolean {
-  if (
-    inside(paths.sourceRoot, real) ||
-    real.split(path.sep).includes("node_modules") ||
-    paths.dependencyDirectory(real)
-  )
-    return false;
-  const root = paths.repositoryRoots.find((root) => inside(root, real));
-  return (
-    root !== undefined &&
-    existsSync(path.join(paths.sourceRoot, logical(root, real)))
-  );
 }

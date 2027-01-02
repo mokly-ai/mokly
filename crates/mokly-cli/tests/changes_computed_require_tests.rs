@@ -86,16 +86,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 if (!existsSync(join(import.meta.dirname, "working.txt"))) {
-  const data = createRequire(import.meta.url).resolve("@acme/ui/data.txt");
+  const data = createRequire(import.meta.url).resolve("../packages/ui/data.txt");
   writeFileSync(data, `${readFileSync(data, "utf8")} changed`);
 }
 "#,
     );
     write(root.path(), "app/working.txt", "");
+    write(root.path(), "packages/ui/.gitignore", "data.txt\n");
     write(root.path(), "packages/ui/data.txt", "data");
-    let exports = r#""exports":{"./data.txt":"./data.txt","#;
-    let manifest = manifest("1.0.0").replace(r#""exports":{"#, exports);
-    write(root.path(), MANIFEST, &manifest);
     let output = build(root.path());
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_eq!(output.status.code(), Some(1), "{stderr}");

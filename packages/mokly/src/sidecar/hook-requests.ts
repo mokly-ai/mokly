@@ -30,6 +30,8 @@ export interface ActiveHook {
   resolve: ResolveHook;
   /** Whether the hook selects the module for the file `importer`, whatever Node finds. */
   selects?: (specifier: string, importer: string) => boolean;
+  /** Whether the hook also decides on a file of the working tree that the base lacks. */
+  decides?: boolean;
 }
 
 /** A `require.resolve` that runs no module hook of Node. */

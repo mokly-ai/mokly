@@ -113,7 +113,7 @@ a file, such as one of a `data:` address. These files are then inputs:
 
 - the module that Node loads, and each repository module that it loads while it starts. A file that
   a resolve hook of the project only looks up is no input. Each query of an ES module has its own imports;
-- for a workspace package that a name selects, also the `package.json` that selects the module;
+- for a workspace package that a name or a `#` import selects, also the `package.json` that selects the module;
 - for a path or a `#` import, also the `package.json` whose `main` or `imports` decides, and each path
   to these files through a link;
 - for a path or a `#` import that gives no file, the `package.json` that the lookup read, and each

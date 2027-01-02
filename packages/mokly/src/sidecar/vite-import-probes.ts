@@ -15,7 +15,8 @@ import type { PackageJson } from "./package-json.js";
 import { inside } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { pnpFileNames } from "./pnp-files.js";
-import { loaderImport, nodeFile } from "./vite-node-files.js";
+import { bareSpecifier, withoutSuffix } from "./specifier.js";
+import { loaderImport, nameQuery, nodeFile } from "./vite-node-files.js";
 import type { Probe, SetupRecord } from "./vite-setup-record.js";
 
 const nextConfigNames = [
@@ -147,7 +148,8 @@ export class ConfigImportProbes {
 
 /**
  * Record each repository file that Node tries for a path or `#` import, up to its result. With
- * `scoped`, also record the manifests that decide the format of the result.
+ * `scoped`, also record the manifests that decide the format of the result. Return the package
+ * name that a `#` import leads to.
  */
 export function probeNodeImport(
   record: SetupRecord,
@@ -156,22 +158,23 @@ export function probeNodeImport(
   parentURL: string | undefined,
   conditions: ReadonlySet<string>,
   scoped = true,
-): void {
+): string | undefined {
   const mapped = specifier.startsWith("#");
   const required = conditions.has("require");
+  // `tsx` tries TypeScript files too, and its query is no part of a file name.
+  const compiled = loaderImport(specifier, parentURL);
   const target = mapped
     ? repositoryModule(parentURL) &&
       importTarget(
         record,
         paths,
-        specifier,
+        compiled ? withoutSuffix(specifier, nameQuery(specifier)) : specifier,
         path.dirname(fileURLToPath(parentURL)),
         conditions,
         nodeTarget,
       )
     : importedPath(specifier, parentURL, required);
-  // `tsx` tries TypeScript files too, and its query is no part of a file name.
-  const compiled = loaderImport(specifier, parentURL);
+  if (mapped && target && bareSpecifier(target)) return target;
   const base =
     target && compiled ? nodeFile(pathToFileURL(target).href) : target;
   if (!base || !paths.repositoryOwned(base)) return;
@@ -240,14 +243,18 @@ function importTarget(
   }
 }
 
-/** Node reads the target of a `#` import as an address. Its query is no part of the file name. */
+/**
+ * The file or the package name of a `#` import. Node reads the target as an address, so its query
+ * is no part of the file name.
+ */
 function nodeTarget(
   ...[directory, json, specifier, conditions]: Parameters<
     typeof packageImportTarget
   >
 ): string | undefined {
   const target = packageImport(json, specifier, conditions);
-  if (!target?.startsWith("./")) return;
+  if (!target?.startsWith("./"))
+    return target && bareSpecifier(target) ? target : undefined;
   try {
     return fileURLToPath(new URL(target, pathToFileURL(directory + path.sep)));
   } catch {
