@@ -57,7 +57,7 @@ pub struct ViteCss {
     pub import_links: Vec<String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
-    /// The names of `metadataInputs` with no file where Serve limits the rebuilds of a new one.
+    /// The source names of the metadata inputs where Serve limits the rebuilds of a new file.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     #[ts(optional, as = "Option<BTreeSet<String>>")]
     pub limited_places: BTreeSet<String>,

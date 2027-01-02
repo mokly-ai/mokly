@@ -892,9 +892,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   passed copy when the lookup took a package that is one file, such as `ui.js`,
   which `oneFilePackage` finds. Only an esbuild bundle and a stylesheet lookup of
   Vite can take such a package. `limitedFiles` of
-  [`resolution-lookups.ts`](./resolution-lookups.ts) adds the absent files below
-  each of them, and leaves out a place that another lookup needs. A recipe, a
-  transformed stylesheet, and a failure name these files as
+  [`resolution-lookups.ts`](./resolution-lookups.ts) leaves out a place that
+  another lookup needs. A recipe, a transformed stylesheet, and a failure name
+  the others as
   [limited package places](../../../../docs/protocol/mokly-watch-denial.md#limited-package-places).
 - [`src/sidecar/package-supplier.ts`](./package-supplier.ts) holds
   `recordSupplyingCopy`, which records the better absent files of the copy that

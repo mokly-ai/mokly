@@ -111,7 +111,7 @@ templateStarts?: { [key in string]: string },
  */
 passedFolders?: Array<string>,
 /**
- * The names of `metadataInputs` with no file where Serve limits the rebuilds of a new one: a
- * folder is there, or the package that the import takes is one file.
+ * The source names of the metadata inputs with no file where Serve limits the rebuilds of a new
+ * one: a folder is there, or the package that the import takes is one file.
  */
 limitedPlaces?: Array<string>, };

@@ -38,7 +38,7 @@ importLinks?: Array<string>,
  */
 metadataInputs: { [key in string]: string | null },
 /**
- * The names of `metadataInputs` with no file where Serve limits the rebuilds of a new one.
+ * The source names of the metadata inputs where Serve limits the rebuilds of a new file.
  */
 limitedPlaces?: Array<string>,
 /**
