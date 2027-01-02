@@ -17,10 +17,18 @@ const writers = {
   writeFile: 0,
 } as const;
 
-/** The real path of each file that a call of this process wrote. */
-const written = new Set<string>();
+/**
+ * The state of each file after the last call of this process that wrote it, by the real path.
+ * A descriptor can still write, so a file that a call opened has no state. The state of a file
+ * that nobody can read, such as a link that leads back to itself, is `null`. So is the state of
+ * a file that a folder copy left as it was.
+ */
+const written = new Map<string, string | null | undefined>();
 const realPath = fs.realpathSync.native;
+// The setup load watches the calls of `fs`, and these reads must stay out of its record.
+const { closeSync, openSync, readSync, statSync } = fs;
 let observed = false;
+let keepsStates = true;
 
 /**
  * Whether the code of this process wrote `file`, a real path. No time tells this, because a
@@ -31,10 +39,27 @@ export function wroteFile(file: string): boolean {
   return written.has(file);
 }
 
-/** Keep the name of each file that a later `fs` call of this process writes. */
-export function observeWrittenFiles(): void {
+/** Whether `file`, a real path, still has the text that this process wrote. */
+export function madeFile(file: string): boolean {
+  const state = written.get(file);
+  if (state === undefined) return written.has(file);
+  return state !== null && state === fileState(file);
+}
+
+/** Whether the code of this process wrote a file. */
+export function wroteFiles(): boolean {
+  return written.size > 0;
+}
+
+/**
+ * Keep the name of each file that a later `fs` call of this process writes, and with `states` also
+ * its state. A PostCSS process uses only the names. It records each read before this module loads,
+ * so the check of a copied file would count there as a read of the plugin.
+ */
+export function observeWrittenFiles({ states = true } = {}): void {
   if (observed) return;
   observed = true;
+  keepsStates = states;
   for (const [name, place] of Object.entries(writers)) {
     observe(fs, `${name}Sync`, place);
     observe(fs, name, place);
@@ -49,24 +74,25 @@ function observe(target: object, name: string, place: number): void {
     const file = filename(args[place]);
     const source = name.startsWith("cp") ? filename(args[0]) : undefined;
     const done = args.at(-1);
+    const opens = name.startsWith("open");
     const flags = typeof args[1] === "function" ? undefined : args[1];
-    if (file === undefined || (name.startsWith("open") && readOnly(flags)))
+    if (file === undefined || (opens && readOnly(flags)))
       return Reflect.apply(original, this, args);
     if (typeof done === "function")
       return Reflect.apply(original, this, [
         ...args.slice(0, -1),
         function (this: unknown, ...values: unknown[]): unknown {
-          if (!values[0]) keep(file, source);
+          if (!values[0]) keep(file, source, opens);
           return Reflect.apply(done, this, values);
         },
       ]);
     const result = Reflect.apply(original, this, args);
     if (!(result instanceof Promise)) {
-      keep(file, source);
+      keep(file, source, opens);
       return result;
     }
     return result.then((value: unknown) => {
-      keep(file, source);
+      keep(file, source, opens);
       return value;
     });
   };
@@ -74,14 +100,56 @@ function observe(target: object, name: string, place: number): void {
   Reflect.set(target, name, observed);
 }
 
+function fileState(file: string): string | null {
+  try {
+    const { ino, size, mtimeNs } = statSync(file, { bigint: true });
+    return [ino, size, mtimeNs].join(" ");
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a copy wrote `file`. With `force: false` or a filter it leaves some files as they are. */
+function sameText(from: string, file: string): boolean {
+  try {
+    const { size } = statSync(from);
+    const written = statSync(file);
+    if (!written.isFile() || written.size !== size) return false;
+    return bytes(from, size).equals(bytes(file, size));
+  } catch {
+    return false;
+  }
+}
+
+function bytes(file: string, size: number): Buffer {
+  const handle = openSync(file, "r");
+  try {
+    const content = Buffer.alloc(size);
+    for (let place = 0; place < size;) {
+      const read = readSync(handle, content, place, size - place, place);
+      if (!read) break;
+      place += read;
+    }
+    return content;
+  } finally {
+    closeSync(handle);
+  }
+}
+
 /** Keep `file`, or each file below this folder that the call took from `source`. */
-function keep(file: string, source = file): void {
+function keep(file: string, source = file, opens = false): void {
+  const write = (file: string, from = file) => {
+    if (keepsStates && (from === file || sameText(from, file)))
+      written.set(file, opens ? undefined : fileState(file));
+    else if (!written.has(file)) written.set(file, null);
+  };
   try {
     const real = realPath(file);
-    if (!fs.statSync(source).isDirectory()) written.add(real);
+    if (!statSync(source).isDirectory())
+      write(real, source === file ? real : source);
     else
       for (const name of fs.readdirSync(source, { recursive: true }))
-        written.add(path.join(real, String(name)));
+        write(path.join(real, String(name)), path.join(source, String(name)));
   } catch {
     // The file is gone again.
   }
