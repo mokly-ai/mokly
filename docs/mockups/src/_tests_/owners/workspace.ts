@@ -123,6 +123,19 @@ export const workspaceOwners = {
       "settings/panes/workspace-projects.tsx",
     ],
   },
+  // The pane read by a reviewer, who creates no project.
+  "app/settings/workspace/reviewer": {
+    region: "pane",
+    files: [
+      "settings/panes/workspace-pane.tsx",
+      "settings/panes/workspace-projects.tsx",
+    ],
+  },
+  // The same reader with no project: the projects section says whom to ask.
+  "app/settings/workspace/reviewer/empty": {
+    region: "pane",
+    files: ["settings/panes/workspace-projects.tsx"],
+  },
   // The pane asked for by its address while the settings scope loads. The
   // scope's wait names the read; the pane's own wait draws Create project
   // disabled, and every other control waits as a placeholder.

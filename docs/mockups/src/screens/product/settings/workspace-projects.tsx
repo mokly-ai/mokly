@@ -12,8 +12,11 @@ import { paneBilling } from "./billing-destinations";
 /** Which plan this drawing reads, which one fact and one sentence report. */
 export type Plan = "team" | "free";
 
-/** Who reads the pane: only an owner starts Checkout. */
-export type Role = "owner" | "admin" | "member";
+/**
+ * Who reads the pane: only an owner starts Checkout, and a reviewer creates no
+ * project.
+ */
+export type Role = "owner" | "admin" | "member" | "reviewer";
 
 /**
  * Where a new project starts, named for the step it opens: the repository
@@ -67,7 +70,8 @@ function ProjectsTableWait() {
  * will be: public. A workspace that has returned to the free plan keeps its
  * projects and its publications, and is told where its private ones stand,
  * with an owner's Upgrade, which starts Stripe's Checkout from the pane and
- * leads to the Checkout landing over its page.
+ * leads to the Checkout landing over its page. A reviewer creates no project,
+ * so the section offers a reviewer neither step and says whom to ask.
  * While the settings scope loads, the section is part of the pane's waiting
  * region: Create project, whose label is known, draws itself disabled, and the
  * list draws its one placeholder row before its own read has started.
@@ -86,17 +90,20 @@ export function Projects({
   scopeLoading?: boolean;
 }) {
   const step = nextStep(installation);
+  const creates = role !== "reviewer";
   return (
     <Section
       title="Projects"
       action={
-        <Action
-          label="Create project"
-          to={step.to}
-          size="sm"
-          icon="start"
-          disabled={scopeLoading}
-        />
+        creates && (
+          <Action
+            label="Create project"
+            to={step.to}
+            size="sm"
+            icon="start"
+            disabled={scopeLoading}
+          />
+        )
       }
     >
       {scopeLoading ? (
@@ -110,19 +117,25 @@ export function Projects({
         </Pending>
       ) : state === "empty" ? (
         <>
-          <StateMessage
-            title="Create your first project"
-            icon="project"
-            action={
-              <Action
-                instance="workspace-next-step"
-                label={step.label}
-                to={step.to}
-                tone="primary"
-                size="md"
-              />
-            }
-          />
+          {creates ? (
+            <StateMessage
+              title="Create your first project"
+              icon="project"
+              action={
+                <Action
+                  instance="workspace-next-step"
+                  label={step.label}
+                  to={step.to}
+                  tone="primary"
+                  size="md"
+                />
+              }
+            />
+          ) : (
+            <StateMessage title="No projects yet" icon="project">
+              Ask an owner or admin to create the first project.
+            </StateMessage>
+          )}
           <p className="fo-copy">{billing.publicProjects}</p>
         </>
       ) : (

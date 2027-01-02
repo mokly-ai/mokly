@@ -115,6 +115,8 @@ five drawings:
 | `app/settings/workspace/slug-recovery`           | `app/settings/workspace/slug`           | Screen   | Address conflict recovery, with its own default and error states                                   |
 | `app/settings/workspace/plan`                    | `app/settings/workspace`                | Screen   | A downgraded workspace whose private project takes no new publication, with Upgrade for its owner  |
 | `app/settings/workspace/plan-member`             | `app/settings/workspace`                | Screen   | The same consequence read by a member, with the sentence to ask an owner                           |
+| `app/settings/workspace/reviewer`                | `app/settings/workspace`                | Screen   | The pane read by a reviewer, with no Create project and no control that changes the workspace      |
+| `app/settings/workspace/reviewer/empty`          | `app/settings/workspace/reviewer`       | Variant  | The same reader in a workspace with no project: No projects yet, and whom to ask                   |
 | `app/settings/workspace/scope-loading`           | `app/settings/workspace`                | Screen   | The pane asked for by address while the scope loads: bars for its facts, one waiting row           |
 | `app/settings/workspace/saving`                  | `app/settings/workspace`                | Screen   | Save changes busy with Saving…, with the name it sends kept in its field                           |
 | `app/settings/billing/scope-loading`             | `app/settings/billing`                  | Screen   | The pane asked for by address while settings loads, as Stripe returns: every fact a bar            |

@@ -112,6 +112,23 @@ export const workspaceSettingsSituations = [
     name: "plan-member",
     states: ["default"],
   },
+  // The Workspace pane read by a reviewer, with its own empty pane as its
+  // variant.
+  {
+    path: "app/settings/workspace/reviewer",
+    family: "settings",
+    screen: "workspace",
+    name: "reviewer",
+    states: ["default"],
+  },
+  {
+    path: "app/settings/workspace/reviewer/empty",
+    family: "settings",
+    screen: "workspace",
+    name: "empty",
+    parent: "app/settings/workspace/reviewer",
+    states: ["default"],
+  },
   // The Workspace pane asked for by its address while the settings scope
   // loads, and Save's write.
   {
