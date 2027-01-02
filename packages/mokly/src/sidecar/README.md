@@ -2090,6 +2090,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `import()` in a module without a bundle uses that copy when it is also the one
   of the project, or when the project has none. `otherSide` refuses a file of
   the working tree for a base.
+- [`src/sidecar/postcss-base-loads.ts`](./postcss-base-loads.ts) holds
+  `mapBaseLoads`, the module hooks that give a base its own
+  [repository files](../../../../docs/protocol/mokly-imported-styles-postcss.md#repository-files-that-node-loads-on-a-base)
+  when Node loads them. It uses the mapping of
+  [`vite-node-files.ts`](./vite-node-files.ts). Only a base loads this module.
+  [`postcss-own-lookups.ts`](./postcss-own-lookups.ts) marks the lookups of
+  Mokly itself, which move their result to the side without the hooks.
+  [`postcss-working-files.ts`](./postcss-working-files.ts) decides when the base
+  takes an ignored file or an unchanged build from the working tree. It reads
+  each file that decides this with `fs`, so that the read evidence has it.
+  [`postcss-ignored-files.ts`](./postcss-ignored-files.ts) asks Git whether a
+  commit can have a file.
+  [`postcss-base-packages.ts`](./postcss-base-packages.ts) selects the file of a
+  workspace package when its manifest on the base has other `exports` or another
+  `main`.
 - [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the

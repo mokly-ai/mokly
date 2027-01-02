@@ -1,4 +1,4 @@
-import { createRequire } from "node:module";
+import nodeModule, { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -13,11 +13,13 @@ import { commonJsNames, importedNames } from "./postcss-common-js.js";
 import { moduleBytes } from "./postcss-evidence.js";
 import { importAddress } from "./postcss-import-address.js";
 import { localModule } from "./postcss-local-imports.js";
+import { ownLookups } from "./postcss-own-lookups.js";
 import { moklyCopy, otherSide, samePackage } from "./postcss-package-copy.js";
 import { ownJsonRequire, postcssNativeImport } from "./postcss-path-hooks.js";
 import { postcssRequireTarget } from "./postcss-require-target.js";
 import { resolutionOptions } from "./resolution.js";
 import { bareSpecifier } from "./specifier.js";
+import { mappedSide } from "./vite-node-files.js";
 
 let sources: ModulePaths;
 const dynamicFiles = new Set<string>();
@@ -31,6 +33,8 @@ export async function configureResolution(
   params: ModuleSources,
 ): Promise<ModulePaths> {
   sources = await ModulePaths.create(params);
+  if (mappedSide(sources) && typeof nodeModule.registerHooks === "function")
+    (await import("./postcss-base-loads.js")).mapBaseLoads(sources);
   return sources;
 }
 
@@ -147,12 +151,14 @@ async function importProject(
       ? import(new URL(name, pathToFileURL(file)).href, options)
       : absentPackage();
   let target;
-  const copy = bareSpecifier(name) ? moklyCopy(name) : undefined;
+  const copy = bareSpecifier(name)
+    ? ownLookups.run(() => moklyCopy(name))
+    : undefined;
   try {
     target = await resolvePlugin(name, file);
   } catch (error) {
     if (!copy || !otherSide(sources, copy)) return absent();
-    importAddress(sources, name, file);
+    ownLookups.run(() => importAddress(sources, name, file));
     throw error;
   }
   // One copy of a package stays one instance.
@@ -185,7 +191,8 @@ async function importProject(
 export function context(file: string) {
   const native = createRequire(file);
   const resolve = (name: string, options?: { paths?: string[] }) =>
-    postcssRequireTarget(sources, name, file, options).file;
+    ownLookups.run(() => postcssRequireTarget(sources, name, file, options))
+      .file;
   const require = Object.assign(
     (name: string) => {
       if (
@@ -193,12 +200,8 @@ export function context(file: string) {
         fileURLToPath(new URL("./postcss-resolution.js", import.meta.url))
       )
         return { context };
-      const { file: target, named } = postcssRequireTarget(
-        sources,
-        name,
-        file,
-        undefined,
-        true,
+      const { file: target, named } = ownLookups.run(() =>
+        postcssRequireTarget(sources, name, file, undefined, true),
       );
       if (!path.isAbsolute(target) || !sources.repositoryOwned(target))
         return native(target);
@@ -219,7 +222,7 @@ export function context(file: string) {
   return {
     require,
     resolve: (name: unknown, parent?: unknown) =>
-      importAddress(sources, name, file, parent),
+      ownLookups.run(() => importAddress(sources, name, file, parent)),
     async import(value: unknown, options?: ImportCallOptions) {
       const name = String(value);
       const resolved = name.startsWith("file:")
