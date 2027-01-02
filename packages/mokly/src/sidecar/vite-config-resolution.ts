@@ -13,7 +13,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { resolvePaths } from "./resolve-paths.js";
 import { bareSpecifier, withoutSuffix } from "./specifier.js";
-import { withNativePackagePaths } from "./storybook-vite-files.js";
+import { withNativeFiles } from "./storybook-vite-files.js";
 import { authoredImport } from "./vite-config-specifier.js";
 import { probeNodeImport } from "./vite-import-probes.js";
 import { observeSelections, recordSelection } from "./vite-late-loads.js";
@@ -100,7 +100,7 @@ async function recordSetup<T>(
     return await active.run(scope, run);
   } finally {
     compiled.join(record);
-    resolved.joinResolved(record);
+    withNativeFiles(() => resolved.joinResolved(record, scope.storybook));
     delete scope.record;
   }
 }
@@ -160,14 +160,16 @@ function registerSetupHooks(): void {
           select();
         selected = result.url;
         recordSetupReact(specifier, context, result.url);
-        if (scope) recordNodeImport(context, result.url);
-        if (scope?.record)
-          recordLocalModule(
-            scope.record,
-            scope.lookup.paths,
-            result.url,
-            scope.storybook,
-          );
+        withNativeFiles(() => {
+          if (scope) recordNodeImport(context, result.url);
+          if (scope?.record)
+            recordLocalModule(
+              scope.record,
+              scope.lookup.paths,
+              result.url,
+              scope.storybook,
+            );
+        });
         if (setup && !finds) load?.add(result.url, setup);
         return result;
       } finally {
@@ -265,7 +267,7 @@ function resolveConfigModule(
     return nextResolve(specifier, context);
   // The query of `tsx` is no part of a package name.
   const source = withoutSuffix(specifier, nameQuery(specifier));
-  const url = withNativePackagePaths(() =>
+  const url = withNativeFiles(() =>
     scope.lookup.sync(source, importer, (_, parentURL) =>
       active.exit(() =>
         Array.from(context.conditions).includes("require")
