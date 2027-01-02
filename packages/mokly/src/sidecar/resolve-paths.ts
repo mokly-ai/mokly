@@ -32,7 +32,7 @@ interface Chain {
 }
 
 /** The module that makes a request, as `Module._resolveFilename` gets it. */
-export type Parent = { filename?: string | null } | undefined;
+export type Parent = { filename?: string | null; paths?: string[] } | undefined;
 
 let answering = false;
 let chain: Chain | undefined;
